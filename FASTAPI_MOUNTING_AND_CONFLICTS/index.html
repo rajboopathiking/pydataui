@@ -509,6 +509,8 @@
       
         
       
+        
+      
     
     
     
@@ -569,6 +571,34 @@
     
   
     10-Second Quickstart & Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_INTEGRATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI + PyDataUI Complete Guide
   
 
     
@@ -711,6 +741,8 @@
   
     
     
+      
+        
       
         
       
@@ -891,6 +923,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../FASTAPI_INTEGRATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI + PyDataUI Complete Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../FASTAPI_AND_INTERNAL_TOOLING_GUIDE/" class="md-nav__link">
         
   
@@ -898,7 +958,7 @@
   <span class="md-ellipsis">
     
   
-    FastAPI & REST Integration
+    FastAPI & REST Integration (Track 2)
   
 
     
@@ -2567,7 +2627,10 @@
 
 
 <h1 id="fastapi-mounting-architecture-conflict-handling">FastAPI Mounting, Architecture &amp; Conflict Handling</h1>
-<p>PyDataUI is designed from the ground up to be a <strong>first-class citizen in the FastAPI ecosystem</strong>. Rather than requiring a separate Node.js frontend server or fragile iframe embeds, PyDataUI applications are standard ASGI applications that can be mounted directly into existing FastAPI backends with a single line of code.</p>
+<blockquote>
+<p><strong>Looking for Track 1 (<code>pdu.get_fastapi()</code>), <code>Depends()</code>, CORS, CSRF, Lifespan &amp; Gotchas?</strong> See the complete <strong><a href="../FASTAPI_INTEGRATION_GUIDE/">FastAPI + PyDataUI Integration Guide</a></strong> for all unified and mounted patterns in v1.8.0.</p>
+</blockquote>
+<p>PyDataUI is designed from the ground up to be a <strong>first-class citizen in the FastAPI ecosystem</strong>. Rather than requiring a separate Node.js frontend server or fragile iframe embeds, PyDataUI applications are standard ASGI applications that can be mounted directly into existing FastAPI backends with a single line of code (works for both Track 1 <code>pdu.mount(api, pdu.get_app(), path="/dashboard")</code> and Track 2 <code>App</code> instances).</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">mount</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>

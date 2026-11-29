@@ -1990,6 +1990,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#jupyter-vs-code-notebooks-google-colab-sharetrue-without-nest_asyncio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jupyter, VS Code Notebooks &amp; Google Colab (share=True Without nest_asyncio)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tunnel-architecture-providers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2622,6 +2633,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#jupyter-vs-code-notebooks-google-colab-sharetrue-without-nest_asyncio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jupyter, VS Code Notebooks &amp; Google Colab (share=True Without nest_asyncio)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tunnel-architecture-providers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2996,6 +3018,22 @@ Read <a href="../PRODUCTION_READINESS/">the production readiness guide</a> for a
 <p>Or launch directly from the CLI:
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pydataui<span class="w"> </span>run<span class="w"> </span>app.py<span class="w"> </span>--share
 </span></code></pre></div></p>
+<h3 id="jupyter-vs-code-notebooks-google-colab-sharetrue-without-nest_asyncio">Jupyter, VS Code Notebooks &amp; Google Colab (<code>share=True</code> Without <code>nest_asyncio</code>)</h3>
+<p>You do <strong>not</strong> need <code>nest_asyncio</code> or manual <code>threading.Thread(...)</code> calls in notebooks. <code>pdu.run(share=True)</code> automatically detects active notebook event loops, binds Uvicorn on a clean background thread before opening the Cloudflare tunnel, restarts cleanly on cell re-runs, and stops cleanly with <code>pdu.stop()</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">pdu</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>  <span class="c1"># Clear previous cell widgets when re-running a cell</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"AI &amp; Sales Intelligence"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"zinc"</span><span class="p">,</span> <span class="n">dark_mode</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="k">with</span> <span class="n">pdu</span><span class="o">.</span><span class="n">sidebar</span><span class="p">():</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="k">with</span> <span class="n">pdu</span><span class="o">.</span><span class="n">flex</span><span class="p">(</span><span class="n">direction</span><span class="o">=</span><span class="s2">"col"</span><span class="p">,</span> <span class="n">justify</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span> <span class="n">align</span><span class="o">=</span><span class="s2">"center"</span><span class="p">,</span> <span class="n">gap</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>        <span class="n">pdu</span><span class="o">.</span><span class="n">subheader</span><span class="p">(</span><span class="s2">"Hi welcome to the Demo"</span><span class="p">)</span>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>        <span class="n">pdu</span><span class="o">.</span><span class="n">header</span><span class="p">(</span><span class="s2">"Hello"</span><span class="p">)</span>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="n">pdu</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">share</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>           <span class="c1"># Prints &amp; displays live https://*.trycloudflare.com link (non-blocking)</span>
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="c1"># pdu.run(share=True, inline=True)  # Also embeds the app inside the notebook cell</span>
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="c1"># pdu.stop()                  # Stops the background server and Cloudflare tunnel</span>
+</span></code></pre></div>
 <h3 id="tunnel-architecture-providers">Tunnel Architecture &amp; Providers</h3>
 <p><code>TunnelManager</code> automatically prioritizes Cloudflare Quick Tunnels and falls back seamlessly:
 1. <strong>Cloudflare Quick Tunnels (<code>cloudflared</code>)</strong> <em>(Default, Free, Zero-Account)</em>: Uses local <code>cloudflared</code> or auto-downloads the official binary into <code>~/.pydataui/bin/</code>, exposing <code>https://&lt;id&gt;.trycloudflare.com</code> over IPv4 <code>127.0.0.1</code>.
@@ -3004,18 +3042,18 @@ Read <a href="../PRODUCTION_READINESS/">the production readiness guide</a> for a
 <hr />
 <h2 id="8-automated-nginx-reverse-proxy-generator">8. Automated Nginx Reverse Proxy Generator</h2>
 <p>For permanent production deployments on your own VPS or server, PyDataUI provides a built-in configuration generator that outputs an optimized Nginx reverse proxy configuration:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="c1"># Generate production Nginx configuration with WebSockets &amp; SSL</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">nginx_config</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">generate_nginx_config</span><span class="p">(</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="n">port</span><span class="o">=</span><span class="mi">8000</span><span class="p">,</span>
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="n">domain</span><span class="o">=</span><span class="s2">"analytics.yourcompany.com"</span><span class="p">,</span>
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">ssl</span><span class="o">=</span><span class="kc">True</span>
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="p">)</span>
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>
-</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="c1"># Save to file or inspect</span>
-</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"pydataui_nginx.conf"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>    <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">nginx_config</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="c1"># Generate production Nginx configuration with WebSockets &amp; SSL</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="n">nginx_config</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">generate_nginx_config</span><span class="p">(</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="n">port</span><span class="o">=</span><span class="mi">8000</span><span class="p">,</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    <span class="n">domain</span><span class="o">=</span><span class="s2">"analytics.yourcompany.com"</span><span class="p">,</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="n">ssl</span><span class="o">=</span><span class="kc">True</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="p">)</span>
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="c1"># Save to file or inspect</span>
+</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"pydataui_nginx.conf"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>    <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">nginx_config</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>Features built into the generated Nginx config:</strong>
 - <strong>Streaming &amp; SSE</strong>: <code>proxy_buffering off;</code> and extended read timeouts for real-time HTMX updates and streaming AI tokens.

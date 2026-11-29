@@ -77,7 +77,7 @@ With PyDataUI:
 
 ### Comparison with Existing Frameworks
 
-| Capability | PyDataUI (v1.8.0 Stable) | Streamlit | Reflex (Transpiler) | FastAPI (Backend Only) |
+| Capability | PyDataUI (v1.9.0 Stable) | Streamlit | Reflex (Transpiler) | FastAPI (Backend Only) |
 |---|---|---|---|---|
 | **Main Workflow** | **Track 1 (`pdu.*`) + TUI** | `st.*` procedural | Component trees | API endpoints only |
 | **Programming Language** | **100% Pure Python** | 100% Python | Python (Requires Node.js/npm) | Python backend only |

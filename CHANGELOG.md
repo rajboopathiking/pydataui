@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [1.9.0] - 2026-11-29 - Native Notebook / Colab Runner, Fearless FastAPI Guide & Safe TUI Parity
+
+- **1. Native Jupyter / Google Colab Support (Zero `nest_asyncio` Needed)**:
+  - Upgraded `FastAPIEngine` (`pydataui/backend.py`) and `App.run()` (`pydataui/app.py`) to detect running asyncio event loops (`Jupyter`, `Google Colab`, `VS Code Notebooks`) and run Uvicorn safely on a clean `loop="asyncio"` background thread (`install_signal_handlers` disabled), eliminating `RuntimeError: Runner.run() cannot be called from a running event loop`.
+  - Re-running notebook cells now cleanly stops any prior in-process server/tunnel on the host/port (or auto-selects the next open port) and renders clickable HTML URLs (plus optional `inline=True` IFrame).
+  - Exposed top-level `pdu.stop()` and `App.stop()`.
+- **2. Server-Before-Tunnel Startup & Version Banner Fix**:
+  - Updated `App.run(share=True)` to start Uvicorn and verify `/_pdu/health` *before* launching Cloudflare Quick Tunnels (`*.trycloudflare.com`), preventing first-request 502 races.
+  - Fixed `App.__init__` to default `version` to `__version__` instead of `'1.3.1'`.
+- **3. Safe TUI Attribute Resolution (`DataFrameTable` & `Card`)**:
+  - Added `_raw_attr()` in `pydataui/tui.py` so rendering `pdu.dataframe(...)` and `pdu.card()` without an explicit title inspects raw instance attributes/props cleanly instead of invoking `Component.__getattr__`.
+- **4. Comprehensive FastAPI Integration Hub**:
+  - Added `docs/FASTAPI_INTEGRATION_GUIDE.md` and `examples/fastapi_track1_unified.py` covering `pdu.get_fastapi()`, `APIRouter`, `Depends()`, `CORSMiddleware`, `lifespan`, `@app.api` RBAC/CSRF, mounted Track 1/2 sandboxing, and `TestClient` recipes.
+
 ## [1.8.0] - 2026-11-29 - Track 1 Streamlit-Superior Release, Full Native TUI & Free Cloudflare Quick Tunnels
 
 - **1. Track 1 Main Track Built-in Collapsible Sidebar (`Hide` & `Expand` + `⌘B`)**:

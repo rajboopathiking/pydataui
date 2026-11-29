@@ -1040,7 +1040,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.8.0 (Track 1 Main + TUI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.0 (Track 1 Main + TUI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Execution on Click** | ❌ **Reruns script lines 1-500** | WebSocket roundtrip | N/A (REST endpoint) | **Surgical HTMX swap (0 full rerun)** |

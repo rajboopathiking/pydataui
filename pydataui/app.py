@@ -1,12 +1,20 @@
 import os
 import json
 import time
+import threading
 from contextlib import contextmanager
 import secrets
 import inspect
-from typing import Callable, Optional, Dict, Any, List, Union
+from typing import Callable, Optional, Dict, Any, List, Union, Tuple
 from collections.abc import Mapping
-from .backend import create_engine
+from .backend import (
+    create_engine,
+    _has_running_event_loop,
+    _is_notebook_env,
+    _normalize_connect_host,
+    _port_is_in_use,
+    _pick_available_port,
+)
 from .responses import JSONResponse, HTMLResponse, Response, RedirectResponse, PlainTextResponse, StreamingResponse
 
 from .request import request_context
@@ -22,6 +30,9 @@ from .channels import default_hub, ChannelHub
 
 class App:
     """PyDataUI Application."""
+
+    _active_servers: Dict[Tuple[str, int], 'App'] = {}
+    _active_servers_lock = threading.Lock()
     
     def __init__(
         self,
@@ -40,11 +51,12 @@ class App:
         backend: Optional[str] = None,
         **kwargs
     ):
+        from . import __version__
         effective_backend = (backend or os.environ.get("PYDATAUI_BACKEND", "fastapi")).lower()
         self.config = AppConfig(
             title=title,
             description=description,
-            version=version or '1.3.1',
+            version=version or __version__,
             debug=debug,
             theme=theme,
             palette=palette,
@@ -95,6 +107,8 @@ class App:
         self.channel_hub: ChannelHub = default_hub
         self._boot_id = f"{int(time.time())}_{secrets.token_hex(4)}"
         self._api_generator = APIGenerator(self.config, self)
+        self._tunnel = None
+        self._public_url: Optional[str] = None
         self._custom_api_routes = []
         self._setup_internal_routes()
         self._register_api_endpoints()
@@ -1287,8 +1301,73 @@ self.addEventListener('fetch', (event) => {
                 return PlainTextResponse('Key not found', status_code=404)
             return {'status': 'ok'}
 
-    def run(self, host: Optional[str] = None, port: Optional[int] = None, reload: bool = False, workers: int = 1, share: bool = False, auth: Optional[Any] = None, desktop: bool = False, mobile_preview: bool = False):
-        """Run the application."""
+    def stop(self) -> None:
+        """Stop any running background ASGI server and public tunnel owned by this App."""
+        tunnel = getattr(self, "_tunnel", None)
+        if tunnel is not None:
+            try:
+                tunnel.stop_tunnel()
+            except Exception:
+                pass
+            self._tunnel = None
+        self._public_url = None
+
+        if hasattr(self._engine, "stop"):
+            try:
+                self._engine.stop()
+            except Exception:
+                pass
+
+        with App._active_servers_lock:
+            stale_keys = [k for k, v in App._active_servers.items() if v is self]
+            for k in stale_keys:
+                App._active_servers.pop(k, None)
+
+    def _display_notebook_banner(
+        self,
+        local_url: str,
+        public_url: Optional[str] = None,
+        inline: bool = False,
+        height: int = 640,
+    ) -> None:
+        """Render clickable URLs (and optional inline iframe) cleanly in Jupyter / Google Colab."""
+        try:
+            from IPython.display import display, HTML, IFrame
+            links_html = f'<a href="{local_url}" target="_blank" style="color:#60a5fa;font-weight:600;">{local_url}</a>'
+            pub_block = ""
+            if public_url:
+                pub_block = (
+                    f'<div style="margin-top:6px;">Public URL (Cloudflare Quick Tunnel): '
+                    f'<a href="{public_url}" target="_blank" style="color:#34d399;font-weight:700;">{public_url}</a></div>'
+                )
+            card_html = (
+                '<div style="padding:12px 16px;border-radius:10px;border:1px solid #3f3f46;'
+                'background:#18181b;color:#f4f4f5;font-family:system-ui,sans-serif;font-size:13px;">'
+                f'<div style="font-weight:700;margin-bottom:4px;">PyDataUI v{self.config.version} running</div>'
+                f'<div>Local URL: {links_html}</div>'
+                f'{pub_block}'
+                '</div>'
+            )
+            display(HTML(card_html))
+            if inline:
+                display(IFrame(src=public_url or local_url, width="100%", height=height))
+        except Exception:
+            pass
+
+    def run(
+        self,
+        host: Optional[str] = None,
+        port: Optional[int] = None,
+        reload: bool = False,
+        workers: int = 1,
+        share: bool = False,
+        auth: Optional[Any] = None,
+        desktop: bool = False,
+        mobile_preview: bool = False,
+        inline: Optional[bool] = None,
+        block: Optional[bool] = None,
+    ) -> 'App':
+        """Run the application (supports standard scripts, CLI, threads, and Jupyter/Colab notebooks)."""
         if reload:
             self.config.reload = True
             os.environ["PYDATAUI_RELOAD"] = "1"
@@ -1328,53 +1407,115 @@ self.addEventListener('fetch', (event) => {
                 print(f'  [Storage] Multi-worker mode enabled ({workers} workers). Auto-configured SQLite WAL storage at {default_db}', flush=True)
 
         h = host or self.config.host
-        p = port or self.config.port
+        p = int(port or self.config.port)
+        in_loop = _has_running_event_loop()
+        in_notebook = _is_notebook_env()
+        in_subthread = threading.current_thread() is not threading.main_thread()
+        is_preview = mobile_preview or getattr(self.config, 'mobile_preview', False)
+        should_block = bool(block) if block is not None else not (in_loop or in_notebook or bool(inline))
+
+        # Stop any earlier PyDataUI notebook/background server on this host/port so cell re-runs never fail
+        with App._active_servers_lock:
+            prev_app = App._active_servers.get((h, p))
+        if prev_app is not None:
+            prev_app.stop()
+            time.sleep(0.15)
+
+        if (in_loop or in_notebook or in_subthread) and _port_is_in_use(h, p):
+            free_p = _pick_available_port(h, p)
+            if free_p != p:
+                print(f'  [Port] Port {p} already in use; automatically switched to http://{h}:{free_p}', flush=True)
+                p = free_p
+
+        connect_host = _normalize_connect_host(h)
+        can_run_background = (workers == 1 and not reload and hasattr(self._engine, "start_background"))
+
+        if can_run_background:
+            from .shell.tauri import wait_for_server
+
+            # Start ASGI server FIRST so local port is live before creating any public tunnel
+            log_level = "warning" if (in_notebook or in_loop or desktop) else "info"
+            server, thread, _ = self._engine.start_background(host=h, port=p, log_level=log_level)
+            with App._active_servers_lock:
+                App._active_servers[(h, p)] = self
+            wait_for_server(f"http://{connect_host}:{p}{self.config.internal_prefix}/health", timeout=8.0)
+
+            print(f'\n  PyDataUI v{self.config.version}', flush=True)
+            print(f'  Running on http://{h}:{p}', flush=True)
+
+            if share:
+                from .tunnel import TunnelManager
+                self._tunnel = TunnelManager(port=p, host=h)
+                url = self._tunnel.create_tunnel(p, host=h)
+                self._public_url = url
+                if url:
+                    provider_label = f" ({self._tunnel._provider_name})" if getattr(self._tunnel, '_provider_name', None) else ""
+                    print(f'  Public URL{provider_label}: {url}', flush=True)
+                else:
+                    print('  [Warning] Could not establish public tunnel. Falling back to local URL.', flush=True)
+
+            print(f'  API docs at http://{h}:{p}/docs and http://{h}:{p}{self.config.api_prefix}/docs', flush=True)
+            print(f'  REST API root at http://{h}:{p}{self.config.api_prefix}\n', flush=True)
+
+            if is_preview:
+                print(f'  📱 Mobile Simulator: http://{h}:{p}{self.config.internal_prefix}/preview', flush=True)
+                print('  📲 Scan QR code on preview page to test on physical phone (No Xcode / Android Studio needed!)\n', flush=True)
+
+            if in_notebook:
+                self._display_notebook_banner(
+                    local_url=f"http://{connect_host}:{p}",
+                    public_url=self._public_url,
+                    inline=bool(inline),
+                )
+
+            if desktop:
+                from .shell.window import open_desktop_window
+                window_target = f"http://{connect_host}:{p}{self.config.internal_prefix}/preview" if is_preview else f"http://{connect_host}:{p}"
+                proc = open_desktop_window(window_target, title=self.config.title)
+                if proc:
+                    try:
+                        proc.wait()
+                    except KeyboardInterrupt:
+                        proc.terminate()
+                else:
+                    try:
+                        while thread.is_alive() and not getattr(server, "should_exit", False):
+                            time.sleep(0.5)
+                    except KeyboardInterrupt:
+                        pass
+                self.stop()
+                return self
+
+            if should_block:
+                try:
+                    while thread.is_alive() and not getattr(server, "should_exit", False):
+                        time.sleep(0.25)
+                except KeyboardInterrupt:
+                    pass
+                finally:
+                    self.stop()
+            return self
+
+        # Fallback path for multi-worker (`workers > 1`), `--reload`, or RustAPIEngine
         print(f'\n  PyDataUI v{self.config.version}', flush=True)
         print(f'  Running on http://{h}:{p}', flush=True)
         if share:
             from .tunnel import TunnelManager
             self._tunnel = TunnelManager(port=p, host=h)
             url = self._tunnel.create_tunnel(p, host=h)
+            self._public_url = url
             if url:
                 provider_label = f" ({self._tunnel._provider_name})" if getattr(self._tunnel, '_provider_name', None) else ""
                 print(f'  Public URL{provider_label}: {url}', flush=True)
             else:
-                print(f'  [Warning] Could not establish public tunnel. Falling back to local URL.', flush=True)
-                
+                print('  [Warning] Could not establish public tunnel. Falling back to local URL.', flush=True)
+
         print(f'  API docs at http://{h}:{p}/docs and http://{h}:{p}{self.config.api_prefix}/docs', flush=True)
         print(f'  REST API root at http://{h}:{p}{self.config.api_prefix}\n', flush=True)
 
-        is_preview = mobile_preview or getattr(self.config, 'mobile_preview', False)
         if is_preview:
             print(f'  📱 Mobile Simulator: http://{h}:{p}{self.config.internal_prefix}/preview', flush=True)
-            print(f'  📲 Scan QR code on preview page to test on physical phone (No Xcode / Android Studio needed!)\n', flush=True)
-
-        if desktop:
-            import threading
-            import time
-            from .shell.window import open_desktop_window
-            from .shell.tauri import wait_for_server
-
-            server_thread = threading.Thread(
-                target=lambda: self._engine.run(host=h, port=p, reload=False, workers=1),
-                daemon=True,
-            )
-            server_thread.start()
-            wait_for_server(f"http://{h}:{p}/_pdu/health", timeout=15.0)
-
-            window_target = f"http://{h}:{p}{self.config.internal_prefix}/preview" if is_preview else f"http://{h}:{p}"
-            proc = open_desktop_window(window_target, title=self.config.title)
-            if proc:
-                try:
-                    proc.wait()
-                except KeyboardInterrupt:
-                    proc.terminate()
-            else:
-                try:
-                    while server_thread.is_alive():
-                        time.sleep(0.5)
-                except KeyboardInterrupt:
-                    pass
-            return
+            print('  📲 Scan QR code on preview page to test on physical phone (No Xcode / Android Studio needed!)\n', flush=True)
 
         self._engine.run(host=h, port=p, reload=reload, workers=workers)
+        return self

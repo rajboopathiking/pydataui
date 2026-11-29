@@ -4898,20 +4898,42 @@ def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable
     return decorator
 
 
-def run(host: str = "127.0.0.1", port: int = 8000, reload: bool = False, share: bool = False, backend: Optional[str] = None, **kwargs) -> None:
+def run(
+    host: str = "127.0.0.1",
+    port: int = 8000,
+    reload: bool = False,
+    share: bool = False,
+    backend: Optional[str] = None,
+    inline: Optional[bool] = None,
+    block: Optional[bool] = None,
+    **kwargs
+) -> App:
     """
     Launch the high-performance ASGI application server.
+    Works seamlessly in terminal scripts, threads, and Jupyter / Google Colab notebooks
+    without needing `nest_asyncio`.
 
     :param host: Host address to bind (default 127.0.0.1).
     :param port: Port number to bind (default 8000).
     :param reload: Enable auto-reloading during development.
-    :param share: Launch zero-config public HTTPS tunnel (e.g. for demos).
+    :param share: Launch zero-config public HTTPS tunnel (Cloudflare Quick Tunnel).
     :param backend: Engine backend ("fastapi" or "pyrustapi").
+    :param inline: Display an inline preview iframe when running inside Jupyter / Colab.
+    :param block: Override automatic non-blocking notebook behavior.
     """
     if backend:
         set_page_config(backend=backend)
     app = get_app()
-    app.run(host=host, port=port, reload=reload, share=share, **kwargs)
+    return app.run(host=host, port=port, reload=reload, share=share, inline=inline, block=block, **kwargs)
+
+
+def stop() -> None:
+    """Stop the running background PyDataUI server and public tunnel (e.g., in Jupyter / Colab)."""
+    app = App.get_active_app()
+    if app is not None and hasattr(app, "stop"):
+        app.stop()
+    if _default_app is not None and hasattr(_default_app, "stop"):
+        _default_app.stop()
 
 
 def run_tui(app: Optional[App] = None, **kwargs) -> None:

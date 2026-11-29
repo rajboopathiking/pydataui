@@ -327,6 +327,25 @@ Or launch directly from the CLI:
 pydataui run app.py --share
 ```
 
+### Jupyter, VS Code Notebooks & Google Colab (`share=True` Without `nest_asyncio`)
+You do **not** need `nest_asyncio` or manual `threading.Thread(...)` calls in notebooks. `pdu.run(share=True)` automatically detects active notebook event loops, binds Uvicorn on a clean background thread before opening the Cloudflare tunnel, restarts cleanly on cell re-runs, and stops cleanly with `pdu.stop()`:
+
+```python
+import pydataui as pdu
+
+pdu.reset()  # Clear previous cell widgets when re-running a cell
+pdu.set_page_config(title="AI & Sales Intelligence", layout="wide", theme="zinc", dark_mode=True)
+
+with pdu.sidebar():
+    with pdu.flex(direction="col", justify="center", align="center", gap=4):
+        pdu.subheader("Hi welcome to the Demo")
+        pdu.header("Hello")
+
+pdu.run(share=True)           # Prints & displays live https://*.trycloudflare.com link (non-blocking)
+# pdu.run(share=True, inline=True)  # Also embeds the app inside the notebook cell
+# pdu.stop()                  # Stops the background server and Cloudflare tunnel
+```
+
 ### Tunnel Architecture & Providers
 `TunnelManager` automatically prioritizes Cloudflare Quick Tunnels and falls back seamlessly:
 1. **Cloudflare Quick Tunnels (`cloudflared`)** *(Default, Free, Zero-Account)*: Uses local `cloudflared` or auto-downloads the official binary into `~/.pydataui/bin/`, exposing `https://<id>.trycloudflare.com` over IPv4 `127.0.0.1`.

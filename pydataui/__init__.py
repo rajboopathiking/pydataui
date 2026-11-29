@@ -324,6 +324,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'is_authenticated': ('.dx', 'is_authenticated'),
     'create_user': ('.dx', 'create_user'),
     'run': ('.dx', 'run'),
+    'stop': ('.dx', 'stop'),
     'reset': ('.dx', 'reset'),
     'get_app': ('.dx', 'get_app'),
     'get_fastapi': ('.dx', 'get_fastapi'),
@@ -447,7 +448,7 @@ if TYPE_CHECKING:
         spinner, loader, skeleton, progress, fragment, wizard, model_viewer, client_toggle,
         set_page_config, theme_toggle, page, page_link, switch_page, rerun,
         form, form_submit_button, dialog, status, empty, cache_data, cache_resource, navigation,
-        login, logout, is_authenticated, create_user, run,
+        login, logout, is_authenticated, create_user, run, stop,
         get_app, get_fastapi, get_default_app
     )
     from . import html, templates, components

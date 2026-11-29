@@ -3,9 +3,14 @@ Backend abstraction layer for PyDataUI.
 Provides FastAPI as the default backend with optional PyRustAPI support.
 """
 from __future__ import annotations
+import asyncio
 import inspect
 import functools
 import json
+import socket
+import sys
+import threading
+import time
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
@@ -13,6 +18,63 @@ import httpx
 
 
 DEFAULT_MAX_REQUEST_SIZE = 10 * 1024 * 1024
+
+
+def _has_running_event_loop() -> bool:
+    """Return True if the current thread already has a running asyncio event loop."""
+    try:
+        asyncio.get_running_loop()
+        return True
+    except RuntimeError:
+        return False
+
+
+def _is_notebook_env() -> bool:
+    """Detect interactive Jupyter, Google Colab, or IPython kernel environments."""
+    if "google.colab" in sys.modules:
+        return True
+    ipy = sys.modules.get("IPython")
+    if ipy is not None and hasattr(ipy, "get_ipython"):
+        try:
+            shell = ipy.get_ipython()
+            if shell is not None:
+                shell_name = type(shell).__name__
+                if any(tok in shell_name for tok in ("ZMQInteractiveShell", "Shell", "Colab")):
+                    return True
+        except Exception:
+            pass
+    return False
+
+
+def _normalize_connect_host(host: Optional[str]) -> str:
+    if not host or host in ("0.0.0.0", "::", ""):
+        return "127.0.0.1"
+    return host
+
+
+def _port_is_in_use(host: str, port: int) -> bool:
+    connect_host = _normalize_connect_host(host)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.25)
+        if s.connect_ex((connect_host, int(port))) == 0:
+            return True
+    return False
+
+
+def _pick_available_port(host: str, preferred_port: int, attempts: int = 25) -> int:
+    bind_host = _normalize_connect_host(host) if host in ("", "localhost") else host
+    for candidate in range(int(preferred_port), int(preferred_port) + attempts):
+        if _port_is_in_use(host, candidate):
+            continue
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind((bind_host, candidate))
+                return candidate
+            except OSError:
+                continue
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind((bind_host, 0))
+        return int(s.getsockname()[1])
 
 
 def _body_limit_response() -> bytes:
@@ -166,6 +228,8 @@ class FastAPIEngine:
         self.auth = None
         self.gzip = gzip
         self.swagger_ui_parameters = kwargs.get("swagger_ui_parameters")
+        self._active_server: Any = None
+        self._active_thread: Optional[threading.Thread] = None
 
         self.app = FastAPI(
             title=title,
@@ -325,14 +389,83 @@ class FastAPIEngine:
                 text_body = resp.content.decode("utf-8", errors="replace")
             return resp.status_code, text_body, resp_headers
 
-    def run(self, host: str = "127.0.0.1", port: int = 8000, reload: bool = False, workers: int = 1):
+    def start_background(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 8000,
+        log_level: str = "warning",
+    ) -> Tuple[Any, threading.Thread, List[BaseException]]:
+        """Run Uvicorn on a clean asyncio event loop inside a daemon thread (safe for Jupyter/Colab)."""
+        import uvicorn
+
+        config = uvicorn.Config(
+            self.app,
+            host=host,
+            port=int(port),
+            loop="asyncio",
+            log_level=log_level,
+        )
+        server = uvicorn.Server(config)
+        # Signal handlers may only be registered on the main interpreter thread
+        server.install_signal_handlers = lambda: None
+        errors: List[BaseException] = []
+
+        def _serve() -> None:
+            try:
+                server.run()
+            except BaseException as exc:
+                errors.append(exc)
+
+        thread = threading.Thread(target=_serve, daemon=True)
+        thread.start()
+
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            if getattr(server, "started", False):
+                break
+            if errors or not thread.is_alive():
+                break
+            time.sleep(0.05)
+
+        if errors and not getattr(server, "started", False):
+            err = errors[0]
+            raise RuntimeError(f"PyDataUI server failed to start on {host}:{port}: {err}") from err
+
+        self._active_server = server
+        self._active_thread = thread
+        return server, thread, errors
+
+    def stop(self, timeout: float = 3.0) -> None:
+        """Stop an active background Uvicorn server started via `start_background`."""
+        server = getattr(self, "_active_server", None)
+        thread = getattr(self, "_active_thread", None)
+        if server is not None:
+            try:
+                server.should_exit = True
+            except Exception:
+                pass
+        if thread is not None and thread.is_alive():
+            try:
+                thread.join(timeout=timeout)
+            except Exception:
+                pass
+        self._active_server = None
+        self._active_thread = None
+
+    def run(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 8000,
+        reload: bool = False,
+        workers: int = 1,
+        blocking: Optional[bool] = None,
+    ):
         import uvicorn
         if workers > 1 or reload:
             import os
             from pathlib import Path
             app_file = os.environ.get("PYDATAUI_APP_FILE")
             if not app_file:
-                import sys
                 main_mod = sys.modules.get("__main__")
                 if main_mod and hasattr(main_mod, "__file__") and main_mod.__file__:
                     app_file = os.path.abspath(main_mod.__file__)
@@ -353,7 +486,6 @@ class FastAPIEngine:
                 )
                 return
 
-            import sys
             main_mod = sys.modules.get("__main__")
             app_attr = None
             if main_mod:
@@ -362,11 +494,27 @@ class FastAPIEngine:
                         app_attr = k
                         break
             if app_attr and hasattr(main_mod, "__file__") and main_mod.__file__:
-                import os
                 mod_name = os.path.splitext(os.path.basename(main_mod.__file__))[0]
                 target = f"{mod_name}:{app_attr}.asgi_app" if hasattr(getattr(main_mod, app_attr), "asgi_app") else f"{mod_name}:{app_attr}"
                 uvicorn.run(target, host=host, port=port, reload=reload, workers=workers)
                 return
+
+        use_thread_runner = (
+            blocking is False
+            or _has_running_event_loop()
+            or _is_notebook_env()
+            or threading.current_thread() is not threading.main_thread()
+        )
+        if use_thread_runner:
+            server, thread, _ = self.start_background(host=host, port=port)
+            if blocking is True:
+                try:
+                    while thread.is_alive() and not getattr(server, "should_exit", False):
+                        time.sleep(0.25)
+                except KeyboardInterrupt:
+                    self.stop()
+            return
+
         uvicorn.run(self.app, host=host, port=port)
 
     async def __call__(self, scope: Dict[str, Any], receive: Callable, send: Callable) -> None:

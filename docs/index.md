@@ -14,6 +14,7 @@
 <div style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 8px; padding: 1.25rem; margin: 1.5rem 0;" markdown="1">
 
 ### 📖 Featured Architecture & Implementation Guides
+- **[⚡ FastAPI + PyDataUI Complete Guide](FASTAPI_INTEGRATION_GUIDE.md)** — Use `pdu.get_fastapi()`, `pdu.mount()`, `APIRouter`, `Depends()`, CORS, WebSockets, and `TestClient` without fear.
 - **[📱 Native Offline & Standalone Mobile](NATIVE_OFFLINE_AND_STANDALONE.md)** — React Native-parity offline builds, bundled assets, and in-process JNI routing.
 - **[🎨 UI Customization, shadcn/ui & GSAP](CUSTOMIZATION.md)** — Tailwind CSS, Radix HSL design tokens, and 60fps GSAP timelines.
 - **[🔌 FastAPI Mounting & Multi-App Routing](FASTAPI_MOUNTING_AND_CONFLICTS.md)** — Seamless mounting onto existing FastAPI/Starlette applications.

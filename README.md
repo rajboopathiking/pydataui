@@ -538,7 +538,7 @@ Here is the architectural reason why:
 
 ## 🔌 Full FastAPI & Starlette Production Integration
 
-Because PyDataUI runs on native FastAPI and Starlette, **100% of FastAPI and Starlette features work out of the box**:
+Because PyDataUI runs on native FastAPI and Starlette, **100% of FastAPI and Starlette features work out of the box**. Read the full **[FastAPI + PyDataUI Complete Integration Guide](docs/FASTAPI_INTEGRATION_GUIDE.md)** (covers `pdu.get_fastapi()`, `APIRouter`, `Depends()`, `lifespan`, CORS, CSRF, sub-mount guarantees, and `TestClient` recipes) or jump straight into [`examples/fastapi_track1_unified.py`](examples/fastapi_track1_unified.py).
 
 ### 1. Direct Access to Underlying FastAPI Application
 Access the underlying FastAPI instance at any time to register routers, background tasks, custom exception handlers, or dependency injection:
@@ -584,10 +584,10 @@ Take full control over API documentation when moving to production:
 ```python
 import pydataui as pdu
 
-# Option A: Completely remove /docs and /openapi.json in production
-pdu.set_page_config(docs_url=None, openapi_url=None)
+# Option A: Completely remove /docs and /openapi.json in production (404)
+hardened_app = pdu.App(title="Production Service", docs_url=None, openapi_url=None)
 
-# Option B: Filter and customize Swagger UI parameters
+# Option B: Filter and customize Swagger UI parameters (Track 1)
 pdu.set_page_config(
     swagger_ui_parameters={
         "filter": True,                              # Enable instant search filter in Swagger
@@ -603,11 +603,11 @@ pdu.set_page_config(docs_roles=["admin"])
 ```
 
 ### 4. 1-Line FastAPI Mounting
-Already have an existing FastAPI backend or microservice? Mount PyDataUI with a single line:
+Already have an existing FastAPI backend or microservice? Mount PyDataUI cleanly with `mount()` (sets `root_path` automatically for sub-mounted static assets and events):
 
 ```python
 from fastapi import FastAPI
-from pydataui import App, Container, Heading
+from pydataui import App, Container, Heading, mount
 
 # 1. Existing Enterprise FastAPI Application
 api = FastAPI(title="Core Microservice")
@@ -616,15 +616,15 @@ api = FastAPI(title="Core Microservice")
 def health():
     return {"status": "healthy"}
 
-# 2. Build PyDataUI Dashboard
+# 2. Build PyDataUI Dashboard (or mount Track 1 via `mount(api, pdu.get_app(), path="/dashboard")`)
 dashboard = App(title="Ops Portal")
 
 @dashboard.page("/")
 def ops_home():
     return Container(Heading("Operations Portal"))
 
-# 3. Mount directly — 1 process, 1 port, 0ms in-memory access!
-api.mount("/dashboard", dashboard.fastapi)
+# 3. Mount cleanly — 1 process, 1 port, 0ms in-memory access!
+mount(api, dashboard, path="/dashboard")
 ```
 
 Run with standard Uvicorn:
@@ -1110,7 +1110,7 @@ granian --interface asgi app:app.asgi_app --workers 4 --host 0.0.0.0 --port 8000
 Mount PyDataUI into your existing microservices in a single line:
 ```python
 from fastapi import FastAPI
-from pydataui import App, Container, Heading
+from pydataui import App, Container, Heading, mount
 
 api = FastAPI(title="Enterprise Gateway")
 dashboard = App(title="Internal Admin")
@@ -1119,8 +1119,8 @@ dashboard = App(title="Internal Admin")
 def home():
     return Container(Heading("Enterprise Ops Portal"))
 
-# Mount directly: 1 process, 1 port, zero latency hops!
-api.mount("/dashboard", dashboard.fastapi)
+# Mount cleanly: 1 process, 1 port, zero latency hops!
+mount(api, dashboard, path="/dashboard")
 ```
 
 ---

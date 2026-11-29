@@ -2,6 +2,8 @@
 
 > **A Comprehensive Guide for Python Developers, Data Scientists & AI Engineers.**  
 > Learn how to turn any FastAPI AI service into a complete, enterprise-grade application with an embedded modern dashboard—**in pure Python, with zero JavaScript, zero Node.js, and running on a single unified server.**
+>
+> 💡 **Using Track 1 (`import pydataui as pdu`) or want the full `pdu.get_fastapi()`, `Depends()`, CORS, CSRF, Lifespan & No-Fear Gotchas Checklist?** Read the **[FastAPI + PyDataUI Complete Integration Guide](FASTAPI_INTEGRATION_GUIDE.md)** first.
 
 ---
 

@@ -6,13 +6,13 @@ Run with:
 
 Highlights:
 - Unlike Streamlit (which runs on Tornado and CANNOT be mounted into FastAPI without subprocess hacks),
-  PyDataUI is a 100% standard ASGI application with a compiled Rust HTTP core.
+  PyDataUI is a 100% standard ASGI application powered by FastAPI/Starlette under the hood.
 - You can mount a complete reactive PyDataUI dashboard inside any existing FastAPI backend
-  using standard `fastapi_app.mount("/ui", pdu_app)`.
+  using `mount(app, pdu_app, path="/dashboard")`.
 - Shares the same process, same memory, and same port!
 """
 from fastapi import FastAPI
-from pydataui import App, Container, Heading, Text, Button, Table, state
+from pydataui import App, Container, Heading, Text, Button, Table, mount, state
 
 # 1. Your Existing Enterprise FastAPI Application
 app = FastAPI(
@@ -55,8 +55,8 @@ def admin_home():
 
 
 # 3. Mount PyDataUI into FastAPI with 1 Line!
-# PyDataUI's underlying FastAPIEngine/Starlette ASGI app mounts cleanly:
-app.mount("/dashboard", pdu_app._engine.app)
+# `mount()` sets `pdu_app.config.root_path = "/dashboard"` and mounts `pdu_app.asgi_app`:
+mount(app, pdu_app, path="/dashboard")
 
 
 if __name__ == "__main__":

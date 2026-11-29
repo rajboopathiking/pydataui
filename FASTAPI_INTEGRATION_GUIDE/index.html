@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#fastapi-pydataui-complete-integration-guide-v180" class="md-skip">
+        <a href="#fastapi-pydataui-complete-integration-guide-v190" class="md-skip">
           Skip to content
         </a>
       
@@ -3184,7 +3184,7 @@
   
 
 
-<h1 id="fastapi-pydataui-complete-integration-guide-v180">FastAPI + PyDataUI Complete Integration Guide (v1.8.0)</h1>
+<h1 id="fastapi-pydataui-complete-integration-guide-v190">FastAPI + PyDataUI Complete Integration Guide (v1.9.0)</h1>
 <blockquote>
 <p><strong>Build APIs and UIs on the exact same <code>FastAPI</code> instance — same process, same event loop, same Pydantic models, same dependencies, and zero fear.</strong></p>
 </blockquote>
@@ -3570,7 +3570,7 @@
 </tbody>
 </table>
 <h3 id="openapi-swagger-ui-docs-configuration">OpenAPI &amp; Swagger UI (<code>/docs</code>) Configuration</h3>
-<p>Understand the exact rules verified in PyDataUI v1.8.0:</p>
+<p>Understand the exact rules verified in PyDataUI v1.9.0:</p>
 <ul>
 <li><strong>Customize or role-protect Swagger UI at runtime</strong> (<code>Track 1</code> or <code>Track 2</code>):
   <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span>
@@ -3595,7 +3595,7 @@
 </ul>
 <hr />
 <h2 id="8-no-fear-guarantees-gotchas-checklist">8. No-Fear Guarantees &amp; Gotchas Checklist</h2>
-<p>Read these <strong>6 real engineering behaviors</strong> verified directly against PyDataUI <code>1.8.0</code> so nothing surprises you in staging or production:</p>
+<p>Read these <strong>6 real engineering behaviors</strong> verified directly against PyDataUI <code>1.9.0</code> so nothing surprises you in staging or production:</p>
 <ol>
 <li><strong>Sub-mounted (<code>path="/ui"</code>) Track 1 helper URLs:</strong></li>
 <li>Track 2 <code>EventHandler</code> actions and core Track 1 <code>EventHandler</code>-backed controls (<code>pdu.button</code>, <code>pdu.slider</code>, <code>pdu.selectbox</code>, <code>pdu.checkbox</code>, <code>pdu.radio</code>, <code>pdu.switch</code>) automatically prefix <code>_current_root_path</code> (emitting <code>/ui/_pdu/event/...</code>), and static assets / PWA files / login redirects also prefix <code>/ui</code>.</li>

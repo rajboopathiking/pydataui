@@ -7,35 +7,35 @@
 [![PyPI version](https://img.shields.io/pypi/v/pydataui.svg?color=6366f1&label=PyPI%20Version)](https://pypi.org/project/pydataui/)
 [![PyPI Downloads](https://img.shields.io/pypi/dm/pydataui?color=blue&label=Downloads)](https://pypi.org/project/pydataui/)
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://pypi.org/project/pydataui/)
-[![Tests](https://img.shields.io/badge/tests-258%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
+[![Tests](https://img.shields.io/badge/tests-278%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-indigo.svg)](https://rajboopathiking.github.io/pydataui/)
 
-**The Full-Stack Python Framework: Streamlit Simplicity for Rapid Prototyping, Reflex-Grade Declarative Power Underneath.**  
-*Data Scientists • AI Engineers • Backend Developers • Full-Stack Pythonistas*
+**The Direct, Production-Grade Streamlit Competitor: Familiar Procedural Python (`pdu.*`) + Native Terminal UI (`pdu.run_tui()`) + FastAPI Core Underneath.**  
+*Data Scientists • AI Engineers • MLOps Teams • Full-Stack Pythonistas*
 
-[🌐 Documentation Website](https://rajboopathiking.github.io/pydataui/) • [📖 Developer Cookbook (PDF)](docs/PyDataUI_Developer_Cookbook_Final.pdf) • [10s Quickstart](#-track-1-streamlit-style-rapid-prototyping) • [Reflex Declarative Track](#-track-2-reflex-style-declarative-apps) • [Community Components & JSX](#-community-components--developer-contributions-build--publish-with-pdufrom_jsx) • [20 Visual Themes](#-20-modern-themes--infinite-custom-palettes) • [FastAPI Mounting](#-native-fastapi-mounting)
+[🌐 Documentation Website](https://rajboopathiking.github.io/pydataui/) • [📖 Developer Cookbook (PDF)](docs/PyDataUI_Developer_Cookbook_Final.pdf) • [🚀 Main Track (Streamlit DX)](#-track-1-main-track-streamlit-style-dx--upgraded-for-production) • [📟 Terminal UI (TUI)](#-dual-surface-native-terminal-ui-tui-with-pdurun_tui) • [Track 2 (Declarative)](#-track-2-reflex-style-declarative-apps-optional-scale-tier) • [Community JSX](#-community-components--developer-contributions-build--publish-with-pdufrom_jsx)
 
 </div>
 
 ---
 
-## 💡 Why PyDataUI?
+## 💡 Why PyDataUI Beats Streamlit (and Transpilers)
 
-In modern web development, developers are forced to choose between two painful trade-offs:
-1. **Streamlit**: Great 10-second procedural prototyping DX, but re-executes lines 1–100 on every user click, leading to laggy UIs, session bugs, and zero built-in REST API capabilities.
-2. **Reflex / Transpilers**: Clean declarative Python syntax, but compiles through a heavy Node.js/npm toolchain, generates bulky JavaScript bundles, consumes 500+ MB RAM idle, and depends on stateful WebSockets for every single button click.
+Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`, `st.sidebar`), **until it hits real workloads**:
+1. **Streamlit**: Re-executes your entire Python script from line 1 on every click, bottlenecks at low concurrency, lacks REST/OpenAPI endpoints, has **zero Terminal UI (TUI)**, and restricts layout freedom.
+2. **Reflex / Transpilers**: Requires Node.js/npm build toolchains, 450+ MB `node_modules`, and heavy WebSocket round-trips for every UI interaction.
 
-**PyDataUI eliminates this trade-off completely:**
+**PyDataUI keeps Streamlit's ergonomic `pdu.*` procedural API as its MAIN Track — and makes every layer faster and richer:**
 
 ![Architecture Comparison](assets/architecture_comparison.svg)
 
-* **10-Second Procedural Simplicity**: Write `pdu.write(df)`, `with pdu.sidebar():`, and `pdu.columns([1, 2])` just like Streamlit.
-* **Zero Full-Script Re-runs**: Powered by server-side HTMX DOM morphing — only the affected UI fragment updates.
-* **0ms In-Memory Model Access**: Your UI and your AI models (PyTorch, LangChain, Ollama, Pandas) share the exact same process memory.
-* **Native FastAPI Engine**: Every state action can automatically expose an OpenAPI 3.1 REST route with interactive Swagger UI at `/docs`.
-* **20 Curated Themes + Custom Palettes**: Gorgeous out-of-the-box Shadcn/Tailwind design with seamless dark mode.
-* **One-Command Public Tunnel**: Run with `share=True` and get a secure public HTTPS demo link in **3.5 seconds**.
+* **Familiar Track 1 Procedural Simplicity (Main Track)**: Write `pdu.write(df)`, `with pdu.sidebar():`, `pdu.metric(...)`, and `pdu.chat_input(...)` just like Streamlit — with full parity including `pdu.password_input`, `pdu.download_button`, and `pdu.link_button`.
+* **Built-In Hide & Expand Sidebar (`⌘B`)**: Every `with pdu.sidebar():` app includes a smooth collapsible drawer button and `localStorage` state persistence out of the box.
+* **One Codebase, Two Surfaces (Web + Native Terminal UI)**: Call `pdu.run()` for Chrome or **`pdu.run_tui()`** for an interactive Rich/ASCII terminal dashboard (charts, sparklines, tables, markdown, code, status containers, sidebar, and command dock over SSH) — something Streamlit cannot do.
+* **Zero Full-Script Re-runs**: Powered by surgical HTMX DOM morphing — only affected UI fragments update.
+* **Native FastAPI + WebSockets Engine**: OpenAPI 3.1 Swagger docs at `/docs`, `@pdu.channel` WebSockets, and multi-worker Uvicorn / Granian execution.
+* **20 Curated Themes + `pdu.from_jsx()`**: Modern Shadcn/Tailwind design, Flexbox/Grid layouts, plus instant `share=True` HTTPS tunnels.
 
 ---
 
@@ -66,9 +66,9 @@ pip install pydataui
 
 ---
 
-## 🚀 Track 1: Streamlit-Style Rapid Prototyping
+## 🚀 Track 1 (Main Track): Streamlit-Style DX — Upgraded for Production
 
-Build complete data dashboards and AI interfaces with top-to-bottom procedural Python. **No component trees, no classes, no decorators required:**
+PyDataUI's **primary workflow** gives you the exact top-to-bottom Python simplicity you already know from Streamlit—upgraded with a **built-in Hide/Expand sidebar (`⌘B`)**, **0 script re-runs**, **FastAPI OpenAPI routes**, and **1-line Terminal UI (`pdu.run_tui()`)**:
 
 ```python
 import pydataui as pdu
@@ -122,13 +122,44 @@ if __name__ == "__main__":
     pdu.run(port=8000, share=True)  # Ready in 3.5s with instant public HTTPS link!
 ```
 
-Run it directly:
+Run it in **Web Mode** or **Terminal UI (TUI) Mode** without changing a line of UI code:
 ```bash
-python app.py
+python app.py              # Launch Web UI (http://127.0.0.1:8000) + /docs
+pydataui tui app.py        # Launch Interactive Terminal UI (ideal over SSH!)
 ```
-* 🌐 **Local Web UI:** `http://127.0.0.1:8000`
-* 🔗 **Instant Public Tunnel:** `https://a1d60ba6d715e7.app.lhr.life`
+* 🌐 **Local Web UI:** `http://127.0.0.1:8000` (with built-in Hide/Expand Sidebar `⌘B`)
+* 📟 **Terminal UI (TUI):** Same `pdu.*` dashboard rendered with Rich tables, charts, sparklines & live dock
+* 🔗 **Free Cloudflare Public Tunnel (`share=True`):** `https://<your-app>.trycloudflare.com` (zero account needed!)
 * 📖 **Interactive Swagger UI:** `http://127.0.0.1:8000/docs`
+
+---
+
+### 📟 Dual-Surface: Native Terminal UI (`TUI`) with `pdu.run_tui()`
+
+Streamlit is locked inside a web browser. **PyDataUI runs the exact same Track 1 script in your terminal** — complete with Sidebar panels, Rich tables, Unicode bar/sparkline charts, syntax-highlighted code blocks, markdown, expanders, tabs, and an interactive Command Dock to trigger buttons or mutate `pdu.session_state`:
+
+```python
+import pydataui as pdu
+
+with pdu.sidebar():
+    pdu.header("Controls")
+    pdu.selectbox("Cluster", ["us-east", "eu-west"], key="cluster")
+
+pdu.title("GPU Cluster Ops")
+pdu.metric("Throughput", "38.4k/s", delta="+18%")
+pdu.bar_chart({"A100": 42, "H100": 88, "L40S": 64})
+pdu.button("Scale Cluster", on_click=lambda: pdu.session_state.update({"scaled": True}))
+
+if __name__ == "__main__":
+    pdu.run_tui()          # Run interactive TUI directly (or pass once=True / web pdu.run())
+```
+
+```bash
+# Run any Track 1 or Track 2 app in Terminal UI:
+pydataui tui app.py          # Interactive TUI Command Dock
+pydataui tui app.py --watch  # Live auto-refreshing monitor over SSH
+pydataui tui app.py --once   # Single-shot formatted terminal report
+```
 
 ---
 
@@ -431,9 +462,9 @@ if __name__ == "__main__":
 
 ---
 
-## ⚡ Track 2: Reflex-Style Declarative Data Apps
+## ⚡ Track 2: Reflex-Style Declarative Apps (Optional Scale Tier)
 
-When building modular, component-driven data applications, PyDataUI provides a **Reflex-grade declarative component tree and state model in pure Python with zero Node.js or npm dependencies**:
+Prefer explicit declarative component trees (`Container`, `Card`, `AppShell`) instead of Track 1 procedural Python? PyDataUI also includes a **Reflex-grade declarative component & state engine in pure Python with zero Node.js or npm dependencies**:
 
 ```python
 from pydataui import App, Container, Card, Heading, Text, Button, Table, Row, state
@@ -1009,19 +1040,18 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Reflex (Python + Node.js) | FastAPI (Backend Only) | Streamlit (Python) | PyDataUI v1.7.0 (Full-Stack) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.8.0 (Track 1 Main + TUI) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Languages Required** | Python (requires Node.js/npm) | 1 (Python backend only) | 1 (Python) | **1 (Pure Python Full-Stack)** |
-| **UI Presentation Layer** | React SPA (Transpiled) | ❌ None (API only) | Python procedural widgets | **Server-Side HTMX DOM Morphing** |
-| **Execution on Click** | WebSocket state roundtrip | N/A (REST endpoint) | ❌ **Reruns script lines 1-100** | **Surgical fragment swap (0 rerun)** |
-| **Model / Data Latency** | 15ms–60ms (WebSocket/JSON) | 0.02ms (In-Memory) | 0.02ms (In-Memory) | **0.02ms (Direct process memory)** |
-| **Build & Dependencies** | 450 MB+ `node_modules` | Clean Python | Clean Python | **Clean Python (Zero npm / 0 MB)** |
-| **Built-in REST API & Docs** | Separate FastAPI backend | OpenAPI 3.1 Swagger | ❌ None | **Auto OpenAPI 3.1 Swagger UI** |
-| **WebSockets Streaming** | Mandatory for every click | Manual WebSockets | Internal session | **Native `@pdu.channel` / `live_channel`** |
-| **Responsive Flex & Grid** | Chakra / Tailwind | ❌ None | ❌ Primitive columns only | **Native `pdu.flex` & `pdu.grid`** |
-| **Coordinate Positioning** | CSS props | ❌ None | ❌ None | **Native props (`top`, `right`, etc.)** |
-| **Public Sharing Demos** | Manual hosting | Manual cloud hosting | Cloud login required | **`share=True` (3.5s instant tunnel)** |
-| **Memory per User Session** | 300–500 MB+ RAM (Node + Py) | Stateless | ❌ High (Duplicate DataFrames) | **Ultra-Low (25–45 MB base)** |
+| **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
+| **Execution on Click** | ❌ **Reruns script lines 1-500** | WebSocket roundtrip | N/A (REST endpoint) | **Surgical HTMX swap (0 full rerun)** |
+| **Terminal UI (TUI)** | ❌ **None (Browser only)** | ❌ **None (Browser only)** | ❌ None | **✅ Built-in `pdu.run_tui()` + SSH Dock** |
+| **Collapsible Sidebar** | Static toggle | Manual CSS/props | ❌ None | **✅ Built-in Hide/Expand + `⌘B` Persisted** |
+| **Build & Dependencies** | Clean Python | 450 MB+ `node_modules` | Clean Python | **Clean Python (Zero npm / 0 MB)** |
+| **Built-in REST API & Docs** | ❌ None | Separate backend | OpenAPI 3.1 Swagger | **Auto OpenAPI 3.1 Swagger UI (`/docs`)** |
+| **WebSockets Streaming** | Internal session | Mandatory every click | Manual WebSockets | **Native `@pdu.channel` / `live_channel`** |
+| **Responsive Flex & Grid** | ❌ Primitive columns only | Chakra / Tailwind | ❌ None | **Native `pdu.flex` & `pdu.grid`** |
+| **Public Sharing Demos** | Cloud login required | Manual hosting | Manual cloud hosting | **`share=True` (3.5s instant tunnel)** |
+| **Memory per User Session** | ❌ High (Duplicate DataFrames) | 300–500 MB+ (Node + Py) | Stateless | **Ultra-Low (25–45 MB base)** |
 
 ---
 

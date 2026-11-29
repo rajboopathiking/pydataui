@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [1.8.0] - 2026-11-29 - Track 1 Streamlit-Superior Release, Full Native TUI & Free Cloudflare Quick Tunnels
+
+- **1. Track 1 Main Track Built-in Collapsible Sidebar (`Hide` & `Expand` + `⌘B`)**:
+  - Upgraded `_ProceduralPageLayout` in `pydataui.dx` so every `with pdu.sidebar():` app includes a smooth 300ms Hide button (`#pdu-dx-sidebar`), floating Expand pill button (`#pdu-dx-sidebar-expand`), `Cmd+B`/`Ctrl+B` keyboard shortcut, and `localStorage` persistence across HTMX swaps.
+- **2. Full Native Terminal UI (`pdu.run_tui()`) & Track 1 Parity**:
+  - Added `rich>=12.0.0` to base `pyproject.toml` dependencies so Rich color TUI works out of the box on every `pip install pydataui`.
+  - Zero-arg `pdu.run_tui()` automatically launches Track 1 scripts via `get_app()`.
+  - Full Rich + ASCII rendering for `_ProceduralPageLayout` (`Sidebar` panel), `Chart`/`Sparkline` (Unicode horizontal bars & sparklines), `Progress`, `Markdown`, `CodeBlock`/`CodeEditor`, `JSONViewer`, `Select`, `Checkbox`, `Radio`, `Switch`, `Slider`, `DatePicker`, `_ExpanderWrapper`, `_StatusWrapper`, `_TabsWrapper`, chat wrappers, and `RawHtml`/`ParsedComponent` widgets (`badge`, `success`/`info`/`warning`/`error`, `stat_card`, `link_button`, `download_button`).
+  - Interactive TUI dock now discovers inline Track 1 callbacks and synchronizes `set <k>=<v>` with `pdu.session_state`.
+- **3. Track 1 & Top-Level API Completeness + Bug Fixes**:
+  - Added `pdu.password_input()`, `pdu.download_button()`, `pdu.link_button()`, `DatePicker`, and top-level `pdu.*` exports for Charts, Data Science, Layout, and Shadcn components.
+  - Fixed `StatusContext.__enter__` wrapper attachment order and `_normalize_chart_data` support for pre-formatted Chart.js dicts.
+- **4. Zero-Config Free Cloudflare Quick Tunnels (`share=True`)**:
+  - Upgraded `TunnelManager` (`pydataui/tunnel.py`) to prioritize free `trycloudflare.com` quick tunnels with automatic cross-platform `cloudflared` binary bootstrap into `~/.pydataui/bin/`, IPv4 `127.0.0.1` binding, and non-blocking async pipe draining.
+- **5. Community JSX Contribution Showcase**:
+  - Added `examples/community_modern_sidebar.py` and `docs/COMMUNITY_COMPONENTS_AND_JSX_GUIDE.md`.
+
+
 ## [1.7.0] - 2026-11-23 - Milestone v1.7.0: Native Bi-Directional WebSockets Engine & Community JSX Extensibility
 
 - **1. Native Bi-Directional WebSocket Streaming Engine (`@pdu.channel` / `pdu.live_channel` / `pdu.broadcast`)**:

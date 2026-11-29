@@ -6,8 +6,8 @@
 
 </div>
 
-> **The Production-Grade Full-Stack Python Framework: Streamlit Simplicity for Rapid Prototyping, Reflex-Grade Declarative Power Underneath.**  
-> Powered by native FastAPI & Starlette ASGI, HTMX surgical DOM morphing, Tailwind CSS, and 20 Shadcn themes.
+> **The Direct, Production-Grade Streamlit Competitor: Familiar Procedural Python (`pdu.*`) + Native Terminal UI (`pdu.run_tui()`) + FastAPI Core Underneath.**  
+> Powered by native FastAPI & Starlette ASGI, HTMX surgical DOM morphing, Rich/ASCII Terminal UI, Tailwind CSS, and 20 Shadcn themes.
 
 ![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
 
@@ -76,13 +76,16 @@ With PyDataUI:
 
 ### Comparison with Existing Frameworks
 
-| Capability | PyDataUI (v1.7.0 Stable) | Streamlit | Reflex (Transpiler) | FastAPI (Backend Only) |
+| Capability | PyDataUI (v1.8.0 Stable) | Streamlit | Reflex (Transpiler) | FastAPI (Backend Only) |
 |---|---|---|---|---|
+| **Main Workflow** | **Track 1 (`pdu.*`) + TUI** | `st.*` procedural | Component trees | API endpoints only |
 | **Programming Language** | **100% Pure Python** | 100% Python | Python (Requires Node.js/npm) | Python backend only |
+| **Terminal UI (TUI)** | ✅ **Native `pdu.run_tui()` + Dock** | ❌ None | ❌ None | ❌ None |
+| **Sidebar UX** | ✅ **Hide/Expand + `⌘B` Persisted** | Basic toggle | Manual CSS/props | ❌ None |
 | **Default HTTP Engine** | ⚡ **FastAPI / Starlette ASGI** | 🐍 Tornado | 🐍 FastAPI + Node.js | 🐍 Starlette / Uvicorn |
 | **Real-Time WebSockets** | ✅ **Native (`@pdu.channel`)** | ⚠️ Internal only | ⚠️ Mandatory on every click | ⚠️ Manual config |
 | **Mount in FastAPI App** | ✅ **Native (`mount()`)** | ❌ Separate process | ❌ Separate front/backend | ✅ Native |
-| **Streamlit-like DX (`pdu.*`)** | ✅ **Yes (`pdu.write`)** | ✅ Yes | ❌ Component classes only | ❌ No |
+| **Streamlit-like DX (`pdu.*`)** | ✅ **Yes (`pdu.write`, full parity)** | ✅ Yes | ❌ Component classes only | ❌ No |
 | **Mobile Apps (APK & IPA)** | ✅ **Native (Capacitor) + PWA** | ❌ None | ⚠️ WebSockets tethered | ⚠️ Custom React Native |
 | **Desktop Executables** | ✅ **Tauri 2.0 & Native Window** | ❌ None | ⚠️ Heavy Electron bundle | ❌ None |
 | **P99 Response Latency** | **~2.5ms** (Native ASGI) | > 25ms | ~ 15ms | ~ 2.5ms |

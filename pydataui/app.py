@@ -1333,10 +1333,11 @@ self.addEventListener('fetch', (event) => {
         print(f'  Running on http://{h}:{p}', flush=True)
         if share:
             from .tunnel import TunnelManager
-            self._tunnel = TunnelManager(port=p)
-            url = self._tunnel.create_tunnel(p)
+            self._tunnel = TunnelManager(port=p, host=h)
+            url = self._tunnel.create_tunnel(p, host=h)
             if url:
-                print(f'  Public URL: {url}', flush=True)
+                provider_label = f" ({self._tunnel._provider_name})" if getattr(self._tunnel, '_provider_name', None) else ""
+                print(f'  Public URL{provider_label}: {url}', flush=True)
             else:
                 print(f'  [Warning] Could not establish public tunnel. Falling back to local URL.', flush=True)
                 

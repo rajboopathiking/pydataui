@@ -62,12 +62,13 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Rapid Prototyping (Streamlit Track):
+  - Main Track (Better Than Streamlit):
       - 10-Second Quickstart & Cheat Sheet: STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE.md
       - Streamlit to PyDataUI Cookbook: STREAMLIT_TO_PYDATAUI_COOKBOOK.md
+      - Terminal UI (TUI & SSH Dashboards): PYTHON_DX_AND_MODERN_UI_GUIDE.md
       - PyDataUI vs. Streamlit & React: PYDATAUI_VS_REACT_AND_STREAMLIT.md
       - Quick Reference: QUICKREF.md
-  - Declarative Web (Reflex Track):
+  - Declarative Scale (Reflex Track):
       - PyDataUI vs. Reflex Deep Dive: PYDATAUI_VS_REFLEX.md
       - Clean Modular Architecture: MODULAR_ARCHITECTURE_AND_ORGANIZATION_GUIDE.md
       - Architecture & Request Lifecycle: ARCHITECTURE.md

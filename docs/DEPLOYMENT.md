@@ -306,25 +306,20 @@ server {
 
 ---
 
-## 7. Zero-Config Public Tunnels (`share=True`)
+## 7. Zero-Config Public Tunnels (`share=True`) via Free Cloudflare Tunnel
 
-PyDataUI features Gradio-like public internet sharing with zero configuration, requiring no account, API key, or credit card. It automatically establishes a resilient, TLS-terminated public HTTPS tunnel forwarding traffic to your local development server:
+PyDataUI features Gradio-like public internet sharing with **zero configuration, $0 cost, and no account or API key required**. When `share=True` is set, PyDataUI automatically uses **Cloudflare Quick Tunnels (`*.trycloudflare.com`)** (auto-bootstrapping the official `cloudflared` binary into `~/.pydataui/bin/` if needed):
 
 ```python
 import pydataui as pdu
 
-app = pdu.App(title="Public Demo App")
-
-@app.page("/")
-def home():
-    return pdu.Container(
-        pdu.Heading("Live PyDataUI Public Tunnel!"),
-        pdu.Text("Share this link with stakeholders, clients, or testers anywhere.")
-    )
+pdu.set_page_config(title="Public Demo App")
+pdu.title("Live PyDataUI Public Tunnel!")
+pdu.write("Share this HTTPS URL with stakeholders, clients, or testers anywhere.")
 
 if __name__ == "__main__":
-    # Generates a live public HTTPS URL in seconds
-    app.run(share=True)
+    # Generates a free live https://<subdomain>.trycloudflare.com URL in seconds
+    pdu.run(share=True)
 ```
 
 Or launch directly from the CLI:
@@ -333,10 +328,10 @@ pydataui run app.py --share
 ```
 
 ### Tunnel Architecture & Providers
-`TunnelManager` automatically detects and cascades through high-availability providers:
-1. **Cloudflare Quick Tunnels** (`cloudflared`): Auto-selected if `cloudflared` is installed locally on the system.
-2. **SSH Reverse Tunnels** (`localhost.run`, `pinggy.io`, `serveo.net`): Cross-platform pseudo-terminal (`pty`) reverse SSH tunneling with TLS termination and automatic connection recovery.
-3. **Ngrok** (`pyngrok`): Optional integration if an auth token is provided (`TunnelManager(auth_token="...")`).
+`TunnelManager` automatically prioritizes Cloudflare Quick Tunnels and falls back seamlessly:
+1. **Cloudflare Quick Tunnels (`cloudflared`)** *(Default, Free, Zero-Account)*: Uses local `cloudflared` or auto-downloads the official binary into `~/.pydataui/bin/`, exposing `https://<id>.trycloudflare.com` over IPv4 `127.0.0.1`.
+2. **SSH Reverse Tunnels** (`localhost.run`, `pinggy.io`, `serveo.net`): Cross-platform fallback reverse SSH tunneling with TLS termination.
+3. **Ngrok** (`pyngrok`): Optional integration when an explicit `auth_token` is supplied (`TunnelManager().create_tunnel(auth_token="...")`).
 
 ---
 

@@ -809,17 +809,93 @@ class _ProceduralPageLayout(Component):
 
         if self.sidebar_components:
             sidebar_html = "".join(c.render(state_snapshot) for c in self.sidebar_components)
+            sidebar_toggle_script = (
+                "<script>"
+                "(function(){"
+                "  function applyDxSidebarState(hidden){"
+                "    var sb=document.getElementById('pdu-dx-sidebar');"
+                "    var ex=document.getElementById('pdu-dx-sidebar-expand');"
+                "    if(!sb||!ex) return;"
+                "    if(hidden){"
+                "      sb.setAttribute('data-hidden','true');"
+                "      sb.classList.remove('w-72','min-w-[18rem]','p-6','opacity-100','border-r');"
+                "      sb.classList.add('w-0','min-w-0','p-0','opacity-0','border-r-0','pointer-events-none');"
+                "      sb.style.width='0px';"
+                "      sb.style.minWidth='0px';"
+                "      sb.style.padding='0px';"
+                "      ex.classList.remove('hidden');"
+                "      ex.classList.add('inline-flex');"
+                "    }else{"
+                "      sb.setAttribute('data-hidden','false');"
+                "      sb.classList.remove('w-0','min-w-0','p-0','opacity-0','border-r-0','pointer-events-none');"
+                "      sb.classList.add('w-72','min-w-[18rem]','p-6','opacity-100','border-r');"
+                "      sb.style.width='';"
+                "      sb.style.minWidth='';"
+                "      sb.style.padding='';"
+                "      ex.classList.add('hidden');"
+                "      ex.classList.remove('inline-flex');"
+                "    }"
+                "  }"
+                "  window.__pduToggleDxSidebar=function(){"
+                "    var sb=document.getElementById('pdu-dx-sidebar');"
+                "    if(!sb) return;"
+                "    var nextHidden=sb.getAttribute('data-hidden')!=='true';"
+                "    applyDxSidebarState(nextHidden);"
+                "    try{localStorage.setItem('pdu-dx-sidebar-hidden', nextHidden?'true':'false');}catch(e){}"
+                "  };"
+                "  try{"
+                "    if(localStorage.getItem('pdu-dx-sidebar-hidden')==='true'){applyDxSidebarState(true);}"
+                "  }catch(e){}"
+                "  if(!window.__pduDxSidebarShortcutBound){"
+                "    window.__pduDxSidebarShortcutBound=true;"
+                "    document.addEventListener('keydown',function(e){"
+                "      if((e.metaKey||e.ctrlKey)&&e.key&&e.key.toLowerCase()==='b'){"
+                "        if(document.getElementById('pdu-dx-sidebar')){"
+                "          e.preventDefault();"
+                "          window.__pduToggleDxSidebar();"
+                "        }"
+                "      }"
+                "    });"
+                "  }"
+                "})();"
+                "</script>"
+            )
+            hide_btn_html = (
+                "<div class='flex items-center justify-between pb-3 mb-2 border-b border-border/50'>"
+                "<span class='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground select-none'>Menu</span>"
+                "<button type='button' onclick='window.__pduToggleDxSidebar()' "
+                "title='Hide sidebar (Ctrl+B / Cmd+B)' aria-label='Hide sidebar' "
+                "class='pdu-sidebar-hide-btn inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer'>"
+                "<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+                "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M9 3v18'/><path d='m16 15-3-3 3-3'/></svg>"
+                "</button>"
+                "</div>"
+            )
+            expand_btn_html = (
+                "<div class='px-6 md:px-8 pt-4 pb-0'>"
+                "<button id='pdu-dx-sidebar-expand' type='button' onclick='window.__pduToggleDxSidebar()' "
+                "title='Expand sidebar (Ctrl+B / Cmd+B)' aria-label='Expand sidebar' "
+                "class='pdu-sidebar-expand-btn hidden items-center gap-2 rounded-xl border border-border bg-card/80 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground transition-all cursor-pointer'>"
+                "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+                "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M9 3v18'/><path d='m14 9 3 3-3 3'/></svg>"
+                "<span>Sidebar</span><kbd class='rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground'>⌘B</kbd>"
+                "</button>"
+                "</div>"
+            )
             return (
                 f"{theme_html}"
                 f"{restore_theme_script}"
                 f"<div class='pdu-dx-shell flex flex-row min-h-screen w-full bg-background text-foreground' "
                 f"style='display: flex !important; flex-direction: row !important; min-height: 100vh; width: 100%; background-color: var(--pdu-color-bg, hsl(var(--background))); color: var(--pdu-color-text, hsl(var(--foreground)));'>"
-                f"<aside class='w-72 min-w-[18rem] border-r border-border bg-card/60 backdrop-blur-md p-6 space-y-6 shrink-0 h-screen sticky top-0 overflow-y-auto flex flex-col justify-start z-20 shadow-sm' style='background-color: var(--pdu-color-card, var(--pdu-color-bg-secondary, hsl(var(--card))));'>"
-                f"{sidebar_html}"
+                f"<aside id='pdu-dx-sidebar' data-hidden='false' class='w-72 min-w-[18rem] border-r border-border bg-card/60 backdrop-blur-md p-6 space-y-4 shrink-0 h-screen sticky top-0 overflow-y-auto overflow-x-hidden flex flex-col justify-start z-20 shadow-sm transition-all duration-300 ease-in-out opacity-100' style='background-color: var(--pdu-color-card, var(--pdu-color-bg-secondary, hsl(var(--card))));'>"
+                f"{hide_btn_html}"
+                f"<div class='space-y-6 w-60'>{sidebar_html}</div>"
                 f"</aside>"
-                f"<div class='flex-1 min-w-0 {content_wrap} flex flex-col min-h-screen' style='flex: 1 1 0%; min-width: 0; background-color: var(--pdu-color-bg, hsl(var(--background))); color: var(--pdu-color-text, hsl(var(--foreground)));'>"
+                f"<div class='flex-1 min-w-0 {content_wrap} flex flex-col min-h-screen transition-all duration-300' style='flex: 1 1 0%; min-width: 0; background-color: var(--pdu-color-bg, hsl(var(--background))); color: var(--pdu-color-text, hsl(var(--foreground)));'>"
+                f"{expand_btn_html}"
                 f"<main class='flex-1 p-6 md:p-8 space-y-6 overflow-y-auto'>{main_html}</main>"
                 f"</div>"
+                f"{sidebar_toggle_script}"
                 f"</div>"
             )
         else:
@@ -2186,6 +2262,8 @@ def _normalize_chart_data(
     if isinstance(data, dict):
         if not data:
             return {"labels": [], "datasets": []}
+        if "datasets" in data and isinstance(data["datasets"], list):
+            return data
 
         first_val = next(iter(data.values()))
         if isinstance(first_val, (int, float)) or (isinstance(first_val, str) and not isinstance(first_val, (list, tuple, dict))):
@@ -4362,9 +4440,9 @@ class StatusContext:
         self._wrapper: Optional[_StatusWrapper] = None
 
     def __enter__(self):
-        _get_container_stack().append(self.children)
         self._wrapper = _StatusWrapper(self.label, self.state, self.expanded, self.children, self.status_id)
         _add_component(self._wrapper)
+        _get_container_stack().append(self.children)
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -4834,6 +4912,12 @@ def run(host: str = "127.0.0.1", port: int = 8000, reload: bool = False, share: 
         set_page_config(backend=backend)
     app = get_app()
     app.run(host=host, port=port, reload=reload, share=share, **kwargs)
+
+
+def run_tui(app: Optional[App] = None, **kwargs) -> None:
+    """Launch the current Track 1 (or provided App) in Terminal UI mode."""
+    from .tui import run_tui as _tui_runner
+    _tui_runner(app=app or get_app(), **kwargs)
 
 
 def reset() -> None:

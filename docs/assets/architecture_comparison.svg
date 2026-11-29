@@ -56,15 +56,15 @@
     <rect width="280" height="320" rx="12" fill="url(#pduBg)" stroke="#6366f1" stroke-width="2" />
     <rect x="0" y="0" width="280" height="6" rx="3" fill="#6366f1" />
     <text x="24" y="29" fill="#a5b4fc" font-family="-apple-system, sans-serif" font-size="14" font-weight="800">⚡ PYDATAUI (v1.9.0)</text>
-    <text x="24" y="54" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="16" font-weight="700">Track 1 Main + Native TUI</text>
+    <text x="24" y="54" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="16" font-weight="700">Embedded Streamlit DX on FastAPI</text>
     
     <text x="24" y="92" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Streamlit DX + Hide/Expand Sidebar</text>
-    <text x="24" y="116" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Native Terminal UI (pdu.run_tui)</text>
+    <text x="24" y="116" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Native FastAPI (mount &amp; get_fastapi)</text>
     <text x="24" y="140" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ 0 Full-Script Re-runs (HTMX SSR)</text>
-    <text x="24" y="164" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Native FastAPI &amp; WebSockets</text>
-    <text x="24" y="188" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Auto Swagger UI at /docs</text>
-    <text x="24" y="212" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ 20 Themes + pdu.from_jsx()</text>
-    <text x="24" y="236" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Zero Node.js / Zero npm (0 MB)</text>
+    <text x="24" y="164" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Auto Swagger /docs + Depends + WS</text>
+    <text x="24" y="188" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ 20 Themes + pdu.from_jsx()</text>
+    <text x="24" y="212" fill="#34d399" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">✓ Zero Node.js / Zero npm (0 MB)</text>
+    <text x="24" y="236" fill="#9ca3af" font-family="-apple-system, sans-serif" font-size="13" font-weight="600">+ Optional TUI, Desktop &amp; Mobile</text>
     
     <rect x="24" y="270" width="232" height="32" rx="8" fill="#4338ca" />
     <text x="140" y="291" fill="#ffffff" font-family="-apple-system, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Ship in Days, Not Weeks 🚀</text>

@@ -6,8 +6,8 @@
 
 </div>
 
-> **The Direct, Production-Grade Streamlit Competitor: Familiar Procedural Python (`pdu.*`) + Native Terminal UI (`pdu.run_tui()`) + FastAPI Core Underneath.**  
-> Powered by native FastAPI & Starlette ASGI, HTMX surgical DOM morphing, Rich/ASCII Terminal UI, Tailwind CSS, and 20 Shadcn themes.
+> **The Embedded Streamlit-Like Python Web Framework Built Natively Into FastAPI.**  
+> Write familiar procedural Python (`pdu.*`) directly inside your FastAPI backend — with 0 script re-runs, Hide/Expand sidebar (`⌘B`), OpenAPI `/docs`, Tailwind/shadcn themes, and optional TUI / Desktop / Mobile surfaces.
 
 ![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
 
@@ -54,22 +54,16 @@
 
 ## 1. Overview
 
-**PyDataUI** is a modern full-stack web, mobile, and desktop framework designed for Data Engineers, Data Analysts, AI/ML Engineers, and Python developers. It bridges the gap between toy prototype libraries (Streamlit, Gradio) and complex multi-language web stacks (React + TypeScript + FastAPI).
+**PyDataUI** is an **embedded, Streamlit-like Python web framework built natively on FastAPI**. Designed for AI engineers, data teams, and Python backend developers, it turns any FastAPI service into a complete interactive application—or runs standalone with full FastAPI access underneath—without maintaining a separate React/Next.js frontend.
 
 With PyDataUI:
-- 🐍 **100% Python Code**: Build responsive web, mobile (Android/iOS), and desktop apps without writing JavaScript, Swift, or Kotlin.
-- ⚡ **Native FastAPI & Starlette Engine**: Standard ASGI foundation running on high-concurrency Uvicorn workers with zero compilation requirements.
-- 📡 **Native Bi-Directional WebSockets**: Sub-millisecond real-time streaming via `@pdu.channel` and `with pdu.live_channel("...")` without polling overhead.
-- 🔌 **Native FastAPI Mounting**: Mount PyDataUI dashboards, admin consoles, and AI tools directly inside existing FastAPI backends via `mount(api, app, path="/dashboard")`.
-- 🪄 **Dual Developer Experience**: Use the rapid procedural API (`import pydataui as pdu; pdu.title(...); pdu.run()`) for Streamlit-like prototyping, or the declarative Component & State system for Reflex-grade enterprise applications.
-- 📱 **Cross-Platform Mobile & Desktop**: Built-in Progressive Web App (PWA), Capacitor mobile shell (Android `.apk` and iOS `.ipa`), and standalone desktop apps (`--desktop` or Tauri 2.0).
-- 🎨 **Tailwind CSS + shadcn/ui**: Modern design system with dark mode, CSS variables, and accessible components.
-- ⚡ **Reactive SSR via HTMX**: State changes trigger hypermedia fragment responses that update the DOM dynamically without client-side virtual DOM overhead.
-- 🤖 **AI & Agent Ready**: Built-in `Chat`, `Markdown`, and `CodeEditor` components compatible with LangGraph, UnifiedNexus, and LLMs.
-- 🔒 **Auth & API Keys**: Built-in JWT authentication, RBAC (`@require_auth(roles=[...])`), and secure API keys (`pdu_live_...`).
-- 📊 **Enterprise Page Templates**: Pre-packaged analyst, data quality, pipeline, and ML model registry templates via `pydataui.templates`.
-- 🌐 **One-Click Sharing (`share=True`)**: Create public internet tunnels instantly via Cloudflare or ngrok for remote client demos.
-- 📖 **Automatic REST APIs**: Every reactive State class automatically creates OpenAPI-documented REST endpoints for external data integration.
+- 🚀 **Streamlit-Style Procedural UI (`pdu.*`)**: Write top-to-bottom Python (`pdu.title`, `with pdu.sidebar():`, `pdu.metric`, `pdu.chat_input`)—with a built-in Hide/Expand sidebar (`⌘B`) and **0 full-script re-runs** via HTMX DOM morphing.
+- 🔌 **Native FastAPI Engine & Mounting**: Use `pdu.get_fastapi()` to add `APIRouter`, `Depends()`, and middleware directly, or mount cleanly inside an existing FastAPI backend via `pdu.mount(api, ui_app, path="/ui")`.
+- 📖 **Auto OpenAPI (`/docs`) & WebSockets**: Automatic OpenAPI 3.1 Swagger docs, FastAPI dependencies, and sub-millisecond streaming via `@pdu.channel` and `with pdu.live_channel("...")`.
+- 🌐 **Zero-Config Notebooks & Sharing (`share=True`)**: Runs smoothly in Jupyter & Google Colab without `nest_asyncio` and shares via free Cloudflare Quick Tunnels (`*.trycloudflare.com`).
+- 🎨 **Tailwind CSS + shadcn/ui + `pdu.from_jsx()`**: 20 curated dark/light themes out of the box, plus JSX snippet ingestion without Node.js or npm.
+- 🔒 **Auth & API Keys**: Built-in JWT authentication, RBAC (`@require_auth(roles=[...])`), and `pdu_live_...` API keys.
+- 📦 **Secondary / Optional Bonus Surfaces**: Need extra delivery targets later? Optionally run the same app in **Terminal UI (`pdu.run_tui()`)** over SSH or package it for **Desktop (`desktop=True` / Tauri)** and **Mobile (PWA / Capacitor)**.
 
 ---
 
@@ -79,20 +73,15 @@ With PyDataUI:
 
 | Capability | PyDataUI (v1.9.0 Stable) | Streamlit | Reflex (Transpiler) | FastAPI (Backend Only) |
 |---|---|---|---|---|
-| **Main Workflow** | **Track 1 (`pdu.*`) + TUI** | `st.*` procedural | Component trees | API endpoints only |
-| **Programming Language** | **100% Pure Python** | 100% Python | Python (Requires Node.js/npm) | Python backend only |
-| **Terminal UI (TUI)** | ✅ **Native `pdu.run_tui()` + Dock** | ❌ None | ❌ None | ❌ None |
-| **Sidebar UX** | ✅ **Hide/Expand + `⌘B` Persisted** | Basic toggle | Manual CSS/props | ❌ None |
+| **Main Workflow** | **Streamlit DX (`pdu.*`) on FastAPI** | `st.*` procedural | Component trees | API endpoints only |
+| **Embed Inside FastAPI App** | ✅ **Native (`mount()` & `get_fastapi()`)** | ❌ Separate process | ❌ Separate front/backend | ✅ Core backend only |
 | **Default HTTP Engine** | ⚡ **FastAPI / Starlette ASGI** | 🐍 Tornado | 🐍 FastAPI + Node.js | 🐍 Starlette / Uvicorn |
+| **Zero Full-Script Re-runs** | ✅ **Surgical HTMX swaps** | ❌ Reruns whole script | ✅ State diffs | N/A |
+| **Sidebar UX** | ✅ **Hide/Expand + `⌘B` Persisted** | Basic toggle | Manual CSS/props | ❌ None |
 | **Real-Time WebSockets** | ✅ **Native (`@pdu.channel`)** | ⚠️ Internal only | ⚠️ Mandatory on every click | ⚠️ Manual config |
-| **Mount in FastAPI App** | ✅ **Native (`mount()`)** | ❌ Separate process | ❌ Separate front/backend | ✅ Native |
-| **Streamlit-like DX (`pdu.*`)** | ✅ **Yes (`pdu.write`, full parity)** | ✅ Yes | ❌ Component classes only | ❌ No |
-| **Mobile Apps (APK & IPA)** | ✅ **Native (Capacitor) + PWA** | ❌ None | ⚠️ WebSockets tethered | ⚠️ Custom React Native |
-| **Desktop Executables** | ✅ **Tauri 2.0 & Native Window** | ❌ None | ⚠️ Heavy Electron bundle | ❌ None |
-| **P99 Response Latency** | **~2.5ms** (Native ASGI) | > 25ms | ~ 15ms | ~ 2.5ms |
-| **Multi-User Session Isolation** | ✅ **Per-user session state** | ❌ Script reruns | ✅ Session state | ✅ Full JWT / sessions |
-| **Auto-Generated REST APIs** | ✅ **Full OpenAPI CRUD per State** | ❌ None | ❌ Custom routes only | ⚠️ Manual routes |
-| **UI Design System** | ✅ **Tailwind + shadcn/ui** | ⚠️ Custom opinionated | ⚠️ Custom Chakra UI | ❌ None |
+| **Auto OpenAPI `/docs` + `Depends`** | ✅ **Full FastAPI OpenAPI** | ❌ None | ⚠️ Separate API | ✅ Native |
+| **Jupyter / Colab + `share=True`** | ✅ **Zero `nest_asyncio` + Cloudflare** | ⚠️ Hacky proxies | ❌ Manual deploy | ❌ API only |
+| **Optional Bonus Surfaces** | ✅ **TUI (`run_tui`), Desktop & Mobile** | ❌ Browser only | ❌ Browser only | ❌ None |
 | **Zero Node.js Dependencies** | ✅ **100% Clean Python (0 MB npm)** | ✅ Clean Python | ❌ 450 MB+ `node_modules` | ✅ Clean Python |
 
 ---

@@ -62,11 +62,10 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Main Track (Better Than Streamlit):
+  - Main Track (Streamlit DX on FastAPI):
       - 10-Second Quickstart & Cheat Sheet: STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE.md
       - FastAPI + PyDataUI Complete Guide: FASTAPI_INTEGRATION_GUIDE.md
       - Streamlit to PyDataUI Cookbook: STREAMLIT_TO_PYDATAUI_COOKBOOK.md
-      - Terminal UI (TUI & SSH Dashboards): PYTHON_DX_AND_MODERN_UI_GUIDE.md
       - PyDataUI vs. Streamlit & React: PYDATAUI_VS_REACT_AND_STREAMLIT.md
       - Quick Reference: QUICKREF.md
   - Declarative Scale (Reflex Track):
@@ -92,11 +91,11 @@ nav:
       - Building an AI Agent Copilot: tutorials/BUILDING_AI_AGENT_CHAT.md
       - High-Performance Analytics Dashboard: tutorials/BUILDING_ANALYTICS_DASHBOARD.md
       - Developer Cookbook: COOKBOOK.md
-  - Extensions & Packaging:
-      - Standalone Native Architecture: NATIVE_OFFLINE_AND_STANDALONE.md
+  - Secondary & Optional Surfaces:
+      - Terminal UI (Headless TUI & SSH Dashboards): PYTHON_DX_AND_MODERN_UI_GUIDE.md
       - Mobile & Desktop Apps (Tauri & Capacitor): MOBILE_AND_DESKTOP.md
+      - Standalone Native Architecture: NATIVE_OFFLINE_AND_STANDALONE.md
       - Mobile Performance & PWA Architecture: MOBILE_OPTIMIZATION_AND_ARCHITECTURE.md
-      - Terminal UI (Headless Telemetry & DevTools): PYTHON_DX_AND_MODERN_UI_GUIDE.md
   - Production & Deployment:
       - Production Deployment (Docker, Nginx, Tunnels): DEPLOYMENT.md
       - Production Readiness & Security Audit: PRODUCTION_READINESS.md

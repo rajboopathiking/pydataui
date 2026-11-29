@@ -7,14 +7,14 @@
 [![PyPI version](https://img.shields.io/pypi/v/pydataui.svg?color=6366f1&label=PyPI%20Version)](https://pypi.org/project/pydataui/)
 [![PyPI Downloads](https://img.shields.io/pypi/dm/pydataui?color=blue&label=Downloads)](https://pypi.org/project/pydataui/)
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://pypi.org/project/pydataui/)
-[![Tests](https://img.shields.io/badge/tests-278%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
+[![Tests](https://img.shields.io/badge/tests-288%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-indigo.svg)](https://rajboopathiking.github.io/pydataui/)
 
-**The Direct, Production-Grade Streamlit Competitor: Familiar Procedural Python (`pdu.*`) + Native Terminal UI (`pdu.run_tui()`) + FastAPI Core Underneath.**  
-*Data Scientists • AI Engineers • MLOps Teams • Full-Stack Pythonistas*
+**The Embedded Streamlit-Like Python Web Framework Built Natively Into FastAPI.**  
+*Data Scientists • AI Engineers • FastAPI Teams • MLOps Engineers*
 
-[🌐 Documentation Website](https://rajboopathiking.github.io/pydataui/) • [📖 Developer Cookbook (PDF)](docs/PyDataUI_Developer_Cookbook_Final.pdf) • [🚀 Main Track (Streamlit DX)](#-track-1-main-track-streamlit-style-dx--upgraded-for-production) • [📟 Terminal UI (TUI)](#-dual-surface-native-terminal-ui-tui-with-pdurun_tui) • [Track 2 (Declarative)](#-track-2-reflex-style-declarative-apps-optional-scale-tier) • [Community JSX](#-community-components--developer-contributions-build--publish-with-pdufrom_jsx)
+[🌐 Documentation Website](https://rajboopathiking.github.io/pydataui/) • [🚀 Main Track (Streamlit DX)](#-track-1-main-track-streamlit-style-dx--upgraded-for-production) • [🔌 FastAPI Integration](#-full-fastapi--starlette-production-integration) • [⚡ Track 2 (Declarative)](#-track-2-reflex-style-declarative-apps-optional-scale-tier) • [🌐 Community JSX](#-community-components--developer-contributions-build--publish-with-pdufrom_jsx) • [📦 Optional Surfaces (TUI, Desktop, Mobile)](#-secondary--optional-surfaces-tui-desktop--mobile)
 
 </div>
 
@@ -22,20 +22,20 @@
 
 ## 💡 Why PyDataUI Beats Streamlit (and Transpilers)
 
-Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`, `st.sidebar`), **until it hits real workloads**:
-1. **Streamlit**: Re-executes your entire Python script from line 1 on every click, bottlenecks at low concurrency, lacks REST/OpenAPI endpoints, has **zero Terminal UI (TUI)**, and restricts layout freedom.
-2. **Reflex / Transpilers**: Requires Node.js/npm build toolchains, 450+ MB `node_modules`, and heavy WebSocket round-trips for every UI interaction.
+Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`, `st.sidebar`), **until it hits real FastAPI backends and production workloads**:
+1. **Streamlit**: Runs on an isolated Tornado server (`port 8501`) that **cannot embed cleanly into FastAPI**, re-executes your entire Python script from line 1 on every click, bottlenecks concurrency, and exposes zero OpenAPI REST routes.
+2. **Reflex / Transpilers**: Require Node.js/npm build toolchains, 450+ MB `node_modules`, and a separate JS runtime alongside your FastAPI backend.
 
-**PyDataUI keeps Streamlit's ergonomic `pdu.*` procedural API as its MAIN Track — and makes every layer faster and richer:**
+**PyDataUI keeps Streamlit's ergonomic `pdu.*` procedural API as its MAIN Track — embedded directly inside a real `fastapi.FastAPI` instance:**
 
 ![Architecture Comparison](assets/architecture_comparison.svg)
 
-* **Familiar Track 1 Procedural Simplicity (Main Track)**: Write `pdu.write(df)`, `with pdu.sidebar():`, `pdu.metric(...)`, and `pdu.chat_input(...)` just like Streamlit — with full parity including `pdu.password_input`, `pdu.download_button`, and `pdu.link_button`.
+* **Familiar Streamlit-Like Procedural UI (Main Track)**: Write `pdu.write(df)`, `with pdu.sidebar():`, `pdu.metric(...)`, and `pdu.chat_input(...)` just like Streamlit — with `pdu.password_input`, `pdu.download_button`, and `pdu.link_button`.
+* **Embedded Directly Inside FastAPI (Single Process)**: Access `pdu.get_fastapi()`, attach `APIRouter` / `Depends()` / `CORSMiddleware` / `BackgroundTasks`, or mount inside an existing microservice via `pdu.mount(api, pdu.get_app(), path="/ui")` with zero CORS or serialization hops.
 * **Built-In Hide & Expand Sidebar (`⌘B`)**: Every `with pdu.sidebar():` app includes a smooth collapsible drawer button and `localStorage` state persistence out of the box.
-* **One Codebase, Two Surfaces (Web + Native Terminal UI)**: Call `pdu.run()` for Chrome or **`pdu.run_tui()`** for an interactive Rich/ASCII terminal dashboard (charts, sparklines, tables, markdown, code, status containers, sidebar, and command dock over SSH) — something Streamlit cannot do.
-* **Zero Full-Script Re-runs**: Powered by surgical HTMX DOM morphing — only affected UI fragments update.
-* **Native FastAPI + WebSockets Engine**: OpenAPI 3.1 Swagger docs at `/docs`, `@pdu.channel` WebSockets, and multi-worker Uvicorn / Granian execution.
-* **20 Curated Themes + `pdu.from_jsx()`**: Modern Shadcn/Tailwind design, Flexbox/Grid layouts, plus instant `share=True` HTTPS tunnels.
+* **Zero Full-Script Re-runs**: Powered by surgical HTMX DOM morphing — ML models, DB pools, and FastAPI services stay resident in memory.
+* **Native OpenAPI (`/docs`), Notebooks & `share=True`**: Auto Swagger docs, Jupyter/Google Colab zero-config execution (`pdu.run(share=True)`), and instant free Cloudflare Quick Tunnels.
+* **Secondary / Optional Bonus Surfaces**: Need headless SSH inspection or native shells later? Optionally render the exact same app in **Terminal UI (`pdu.run_tui()`)** or package it for **Desktop / Mobile (PWA, Tauri, Capacitor)** without changing your core stack.
 
 ---
 
@@ -68,7 +68,7 @@ pip install pydataui
 
 ## 🚀 Track 1 (Main Track): Streamlit-Style DX — Upgraded for Production
 
-PyDataUI's **primary workflow** gives you the exact top-to-bottom Python simplicity you already know from Streamlit—upgraded with a **built-in Hide/Expand sidebar (`⌘B`)**, **0 script re-runs**, **FastAPI OpenAPI routes**, and **1-line Terminal UI (`pdu.run_tui()`)**:
+PyDataUI's **primary workflow** gives you the exact top-to-bottom Python simplicity you already know from Streamlit—embedded natively on **FastAPI** with a **built-in Hide/Expand sidebar (`⌘B`)**, **0 script re-runs**, **OpenAPI `/docs` routes**, and **instant notebook / Cloudflare sharing**:
 
 ```python
 import pydataui as pdu
@@ -122,44 +122,15 @@ if __name__ == "__main__":
     pdu.run(port=8000, share=True)  # Ready in 3.5s with instant public HTTPS link!
 ```
 
-Run it in **Web Mode** or **Terminal UI (TUI) Mode** without changing a line of UI code:
+Run it with PyDataUI or directly via standard Uvicorn:
 ```bash
-python app.py              # Launch Web UI (http://127.0.0.1:8000) + /docs
-pydataui tui app.py        # Launch Interactive Terminal UI (ideal over SSH!)
+python app.py                           # Launch Web UI (http://127.0.0.1:8000) + /docs
+uvicorn app:pdu.get_fastapi --reload    # Or mount directly inside your existing FastAPI backend
 ```
 * 🌐 **Local Web UI:** `http://127.0.0.1:8000` (with built-in Hide/Expand Sidebar `⌘B`)
-* 📟 **Terminal UI (TUI):** Same `pdu.*` dashboard rendered with Rich tables, charts, sparklines & live dock
-* 🔗 **Free Cloudflare Public Tunnel (`share=True`):** `https://<your-app>.trycloudflare.com` (zero account needed!)
-* 📖 **Interactive Swagger UI:** `http://127.0.0.1:8000/docs`
-
----
-
-### 📟 Dual-Surface: Native Terminal UI (`TUI`) with `pdu.run_tui()`
-
-Streamlit is locked inside a web browser. **PyDataUI runs the exact same Track 1 script in your terminal** — complete with Sidebar panels, Rich tables, Unicode bar/sparkline charts, syntax-highlighted code blocks, markdown, expanders, tabs, and an interactive Command Dock to trigger buttons or mutate `pdu.session_state`:
-
-```python
-import pydataui as pdu
-
-with pdu.sidebar():
-    pdu.header("Controls")
-    pdu.selectbox("Cluster", ["us-east", "eu-west"], key="cluster")
-
-pdu.title("GPU Cluster Ops")
-pdu.metric("Throughput", "38.4k/s", delta="+18%")
-pdu.bar_chart({"A100": 42, "H100": 88, "L40S": 64})
-pdu.button("Scale Cluster", on_click=lambda: pdu.session_state.update({"scaled": True}))
-
-if __name__ == "__main__":
-    pdu.run_tui()          # Run interactive TUI directly (or pass once=True / web pdu.run())
-```
-
-```bash
-# Run any Track 1 or Track 2 app in Terminal UI:
-pydataui tui app.py          # Interactive TUI Command Dock
-pydataui tui app.py --watch  # Live auto-refreshing monitor over SSH
-pydataui tui app.py --once   # Single-shot formatted terminal report
-```
+* 🔌 **FastAPI + OpenAPI Docs:** `http://127.0.0.1:8000/docs` (use `pdu.get_fastapi()` or `pdu.mount(api, pdu.get_app(), path="/ui")`)
+* 🔗 **Free Cloudflare Public Tunnel (`share=True`):** `https://<your-app>.trycloudflare.com` (works in Jupyter/Colab too, zero account needed!)
+* 📟 **Optional Secondary TUI:** `pydataui tui app.py` renders the same app inside headless terminals/SSH if needed
 
 ---
 
@@ -1040,17 +1011,18 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.0 (Track 1 Main + TUI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.0 (Embedded Streamlit DX on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
+| **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |
 | **Execution on Click** | ❌ **Reruns script lines 1-500** | WebSocket roundtrip | N/A (REST endpoint) | **Surgical HTMX swap (0 full rerun)** |
-| **Terminal UI (TUI)** | ❌ **None (Browser only)** | ❌ **None (Browser only)** | ❌ None | **✅ Built-in `pdu.run_tui()` + SSH Dock** |
 | **Collapsible Sidebar** | Static toggle | Manual CSS/props | ❌ None | **✅ Built-in Hide/Expand + `⌘B` Persisted** |
 | **Build & Dependencies** | Clean Python | 450 MB+ `node_modules` | Clean Python | **Clean Python (Zero npm / 0 MB)** |
 | **Built-in REST API & Docs** | ❌ None | Separate backend | OpenAPI 3.1 Swagger | **Auto OpenAPI 3.1 Swagger UI (`/docs`)** |
 | **WebSockets Streaming** | Internal session | Mandatory every click | Manual WebSockets | **Native `@pdu.channel` / `live_channel`** |
 | **Responsive Flex & Grid** | ❌ Primitive columns only | Chakra / Tailwind | ❌ None | **Native `pdu.flex` & `pdu.grid`** |
-| **Public Sharing Demos** | Cloud login required | Manual hosting | Manual cloud hosting | **`share=True` (3.5s instant tunnel)** |
+| **Optional Bonus Surfaces** | ❌ Browser only | ❌ Browser only | ❌ None | **Built-in TUI (`pdu.run_tui()`) + Desktop/Mobile** |
+| **Public Sharing Demos** | Cloud login required | Manual hosting | Manual cloud hosting | **`share=True` (Cloudflare + Notebooks)** |
 | **Memory per User Session** | ❌ High (Duplicate DataFrames) | 300–500 MB+ (Node + Py) | Stateless | **Ultra-Low (25–45 MB base)** |
 
 ---
@@ -1205,13 +1177,13 @@ Did you build a cool component library, dashboard template, or AI agent UI with 
 
 ---
 
-## 📦 Optional Extensions (Mobile, Desktop, TUI)
+## 📦 Secondary / Optional Surfaces (TUI, Desktop & Mobile)
 
-PyDataUI keeps its web core ultra-lean. Specialized native deployment targets are available as optional extensions:
+PyDataUI focuses first on being **the cleanest embedded Streamlit-like UI layer inside FastAPI**. Whenever you also need extra delivery targets without switching frameworks, the same component tree supports optional secondary surfaces:
 
-* 📱 **Mobile Apps (Capacitor / iOS / Android)**: Package as native mobile apps with camera, GPS, and offline PWA support ([Documentation](https://rajboopathiking.github.io/pydataui/MOBILE_AND_DESKTOP/)).
-* 💻 **Desktop Apps (Tauri / pywebview)**: Package into a standalone ~15 MB desktop `.app` or `.exe` with zero Electron bloat.
-* 📟 **Terminal UI (TUI)**: Run headless telemetry monitors on remote SSH GPU clusters via `pydataui tui app.py`.
+* 📟 **Terminal UI (TUI)**: Run interactive Rich/ASCII dashboards (`pdu.run_tui()` / `pydataui tui app.py --once`) directly over SSH or in headless GPU clusters without opening web ports.
+* 💻 **Desktop Apps (Tauri / pywebview)**: Package into a standalone ~15 MB desktop `.app` or `.exe` (`pdu.run(desktop=True)`) with zero Electron bloat.
+* 📱 **Mobile Apps & PWA (Capacitor / iOS / Android)**: Wrap as PWA or native mobile apps when needed ([Documentation](https://rajboopathiking.github.io/pydataui/MOBILE_AND_DESKTOP/)).
 
 ---
 

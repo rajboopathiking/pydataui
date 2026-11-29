@@ -254,7 +254,7 @@
   
     
   
-  Rapid Prototyping (Streamlit Track)
+  Main Track (Better Than Streamlit)
 
         </a>
       </li>
@@ -276,7 +276,7 @@
   
     
   
-  Declarative Web (Reflex Track)
+  Declarative Scale (Reflex Track)
 
         </a>
       </li>
@@ -507,6 +507,8 @@
       
         
       
+        
+      
     
     
     
@@ -530,7 +532,7 @@
   <span class="md-ellipsis">
     
   
-    Rapid Prototyping (Streamlit Track)
+    Main Track (Better Than Streamlit)
   
 
     
@@ -546,7 +548,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Rapid Prototyping (Streamlit Track)
+    Main Track (Better Than Streamlit)
   
 
           </label>
@@ -595,6 +597,34 @@
     
   
     Streamlit to PyDataUI Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PYTHON_DX_AND_MODERN_UI_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal UI (TUI & SSH Dashboards)
   
 
     
@@ -715,7 +745,7 @@
   <span class="md-ellipsis">
     
   
-    Declarative Web (Reflex Track)
+    Declarative Scale (Reflex Track)
   
 
     
@@ -731,7 +761,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Declarative Web (Reflex Track)
+    Declarative Scale (Reflex Track)
   
 
           </label>
@@ -1615,7 +1645,7 @@
   <span class="md-ellipsis">
     
   
-    Terminal UI (Headless Telemetry & DevTools)
+    Terminal UI (TUI & SSH Dashboards)
   
 
     
@@ -1888,15 +1918,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-zero-config-public-tunnels-sharetrue" class="md-nav__link">
+  <a href="#7-zero-config-public-tunnels-sharetrue-via-free-cloudflare-tunnel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Zero-Config Public Tunnels (share=True)
+        7. Zero-Config Public Tunnels (share=True) via Free Cloudflare Tunnel
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="7. Zero-Config Public Tunnels (share=True)">
+    <nav class="md-nav" aria-label="7. Zero-Config Public Tunnels (share=True) via Free Cloudflare Tunnel">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2520,15 +2550,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-zero-config-public-tunnels-sharetrue" class="md-nav__link">
+  <a href="#7-zero-config-public-tunnels-sharetrue-via-free-cloudflare-tunnel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Zero-Config Public Tunnels (share=True)
+        7. Zero-Config Public Tunnels (share=True) via Free Cloudflare Tunnel
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="7. Zero-Config Public Tunnels (share=True)">
+    <nav class="md-nav" aria-label="7. Zero-Config Public Tunnels (share=True) via Free Cloudflare Tunnel">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2891,31 +2921,26 @@ Read <a href="../PRODUCTION_READINESS/">the production readiness guide</a> for a
 </span><span id="__span-10-36"><a id="__codelineno-10-36" name="__codelineno-10-36" href="#__codelineno-10-36"></a><span class="p">}</span>
 </span></code></pre></div>
 <hr />
-<h2 id="7-zero-config-public-tunnels-sharetrue">7. Zero-Config Public Tunnels (<code>share=True</code>)</h2>
-<p>PyDataUI features Gradio-like public internet sharing with zero configuration, requiring no account, API key, or credit card. It automatically establishes a resilient, TLS-terminated public HTTPS tunnel forwarding traffic to your local development server:</p>
+<h2 id="7-zero-config-public-tunnels-sharetrue-via-free-cloudflare-tunnel">7. Zero-Config Public Tunnels (<code>share=True</code>) via Free Cloudflare Tunnel</h2>
+<p>PyDataUI features Gradio-like public internet sharing with <strong>zero configuration, $0 cost, and no account or API key required</strong>. When <code>share=True</code> is set, PyDataUI automatically uses <strong>Cloudflare Quick Tunnels (<code>*.trycloudflare.com</code>)</strong> (auto-bootstrapping the official <code>cloudflared</code> binary into <code>~/.pydataui/bin/</code> if needed):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">app</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Public Demo App"</span><span class="p">)</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">home</span><span class="p">():</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="k">return</span> <span class="n">pdu</span><span class="o">.</span><span class="n">Container</span><span class="p">(</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>        <span class="n">pdu</span><span class="o">.</span><span class="n">Heading</span><span class="p">(</span><span class="s2">"Live PyDataUI Public Tunnel!"</span><span class="p">),</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>        <span class="n">pdu</span><span class="o">.</span><span class="n">Text</span><span class="p">(</span><span class="s2">"Share this link with stakeholders, clients, or testers anywhere."</span><span class="p">)</span>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    <span class="p">)</span>
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>    <span class="c1"># Generates a live public HTTPS URL in seconds</span>
-</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">share</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Public Demo App"</span><span class="p">)</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">pdu</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Live PyDataUI Public Tunnel!"</span><span class="p">)</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="n">pdu</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="s2">"Share this HTTPS URL with stakeholders, clients, or testers anywhere."</span><span class="p">)</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="c1"># Generates a free live https://&lt;subdomain&gt;.trycloudflare.com URL in seconds</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">share</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Or launch directly from the CLI:
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pydataui<span class="w"> </span>run<span class="w"> </span>app.py<span class="w"> </span>--share
 </span></code></pre></div></p>
 <h3 id="tunnel-architecture-providers">Tunnel Architecture &amp; Providers</h3>
-<p><code>TunnelManager</code> automatically detects and cascades through high-availability providers:
-1. <strong>Cloudflare Quick Tunnels</strong> (<code>cloudflared</code>): Auto-selected if <code>cloudflared</code> is installed locally on the system.
-2. <strong>SSH Reverse Tunnels</strong> (<code>localhost.run</code>, <code>pinggy.io</code>, <code>serveo.net</code>): Cross-platform pseudo-terminal (<code>pty</code>) reverse SSH tunneling with TLS termination and automatic connection recovery.
-3. <strong>Ngrok</strong> (<code>pyngrok</code>): Optional integration if an auth token is provided (<code>TunnelManager(auth_token="...")</code>).</p>
+<p><code>TunnelManager</code> automatically prioritizes Cloudflare Quick Tunnels and falls back seamlessly:
+1. <strong>Cloudflare Quick Tunnels (<code>cloudflared</code>)</strong> <em>(Default, Free, Zero-Account)</em>: Uses local <code>cloudflared</code> or auto-downloads the official binary into <code>~/.pydataui/bin/</code>, exposing <code>https://&lt;id&gt;.trycloudflare.com</code> over IPv4 <code>127.0.0.1</code>.
+2. <strong>SSH Reverse Tunnels</strong> (<code>localhost.run</code>, <code>pinggy.io</code>, <code>serveo.net</code>): Cross-platform fallback reverse SSH tunneling with TLS termination.
+3. <strong>Ngrok</strong> (<code>pyngrok</code>): Optional integration when an explicit <code>auth_token</code> is supplied (<code>TunnelManager().create_tunnel(auth_token="...")</code>).</p>
 <hr />
 <h2 id="8-automated-nginx-reverse-proxy-generator">8. Automated Nginx Reverse Proxy Generator</h2>
 <p>For permanent production deployments on your own VPS or server, PyDataUI provides a built-in configuration generator that outputs an optimized Nginx reverse proxy configuration:</p>

@@ -106,6 +106,7 @@ nav:
       - Core API & Methods Reference: API_REFERENCE.md
       - Documentation Developer Guide: DOCS_DEVELOPER_GUIDE.md
       - PyDataUI Launch Announcement: BLOG_POST_LAUNCH.md
+      - Next.js vs PyDataUI: BLOG_POST_NEXTJS_VS_PYDATAUI.md
       - Migration Guide (v0.3.0): MIGRATION_0_3_0.md
       - Migration Guide (v0.2.1): MIGRATION_0_2_1.md
       - Contributing Guide: CONTRIBUTING.md

@@ -71,7 +71,7 @@ flowchart TD
 
 When building a new AI tool or data service, **Pattern A is the simplest and most ergonomic setup**: keep your UI in PyDataUI Track 1 (`import pydataui as pdu`) and use `api = pdu.get_fastapi()` for any FastAPI endpoints, routers, dependencies, and background tasks.
 
-A full runnable version lives at [`examples/fastapi_track1_unified.py`](../examples/fastapi_track1_unified.py).
+A full runnable version lives at [`examples/fastapi_track1_unified.py`](examples/fastapi_track1_unified.py).
 
 ```python
 import pydataui as pdu
@@ -234,7 +234,7 @@ mount(api, portal, path="/portal")
 admin.mount_to(api, path="/admin")
 ```
 
-For a runnable Track 2 example, see [`examples/fastapi_mounting_example.py`](../examples/fastapi_mounting_example.py).
+For a runnable Track 2 example, see [`examples/fastapi_mounting_example.py`](examples/fastapi_mounting_example.py).
 
 ---
 

@@ -3714,7 +3714,10 @@
 </span></code></pre></div>
 <hr />
 <h2 id="10-hybrid-client-server-mode-offlinetrue-v191">10. Hybrid Client + Server Mode &amp; <code>offline=True</code> (v1.9.1)</h2>
-<p>Like Next.js App Router, PyDataUI <code>1.9.1</code> lets you keep heavy queries/auth on FastAPI while running filters, KPIs, and <code>Plotly.react()</code> redraws instantaneously inside the browser via bundled Alpine.js:</p>
+<p>In the spirit of Livewire and Hotwire, PyDataUI <code>1.9.1</code> lets you keep heavy queries and auth on FastAPI while running filters, KPIs, and <code>Plotly.react()</code> redraws instantaneously inside the browser via the bundled Alpine.js runtime:</p>
+<blockquote>
+<p><strong>Scope note:</strong> this is server-rendered HTML with client islands — not a Next.js clone. There is no file-system router, bundler, or React Server Components; routes are decorator-based (<code>@ui.page</code>) and components render to HTML in Python.</p>
+</blockquote>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ui</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>

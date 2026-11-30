@@ -65,6 +65,7 @@ nav:
   - Main Track (Streamlit DX on FastAPI):
       - 10-Second Quickstart & Cheat Sheet: STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE.md
       - FastAPI + PyDataUI Complete Guide: FASTAPI_INTEGRATION_GUIDE.md
+      - Client-Side Reactivity & SSR Guide: CLIENT_SIDE_AND_SSR_GUIDE.md
       - Streamlit to PyDataUI Cookbook: STREAMLIT_TO_PYDATAUI_COOKBOOK.md
       - PyDataUI vs. Streamlit & React: PYDATAUI_VS_REACT_AND_STREAMLIT.md
       - Quick Reference: QUICKREF.md

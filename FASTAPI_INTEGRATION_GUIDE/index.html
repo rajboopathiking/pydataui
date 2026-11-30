@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#fastapi-pydataui-complete-integration-guide-v190" class="md-skip">
+        <a href="#fastapi-pydataui-complete-integration-guide-v191" class="md-skip">
           Skip to content
         </a>
       
@@ -888,15 +888,26 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-production-uvicorn-gunicorn-checklist" class="md-nav__link">
+  <a href="#10-hybrid-client-server-mode-offlinetrue-v191" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Production Uvicorn / Gunicorn Checklist
+        10. Hybrid Client + Server Mode &amp; offline=True (v1.9.1)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="10. Production Uvicorn / Gunicorn Checklist">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-production-uvicorn-gunicorn-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Production Uvicorn / Gunicorn Checklist
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Production Uvicorn / Gunicorn Checklist">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1506,15 +1517,26 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-production-uvicorn-gunicorn-checklist" class="md-nav__link">
+  <a href="#10-hybrid-client-server-mode-offlinetrue-v191" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Production Uvicorn / Gunicorn Checklist
+        10. Hybrid Client + Server Mode &amp; offline=True (v1.9.1)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="10. Production Uvicorn / Gunicorn Checklist">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-production-uvicorn-gunicorn-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Production Uvicorn / Gunicorn Checklist
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Production Uvicorn / Gunicorn Checklist">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3107,15 +3129,26 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-production-uvicorn-gunicorn-checklist" class="md-nav__link">
+  <a href="#10-hybrid-client-server-mode-offlinetrue-v191" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Production Uvicorn / Gunicorn Checklist
+        10. Hybrid Client + Server Mode &amp; offline=True (v1.9.1)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="10. Production Uvicorn / Gunicorn Checklist">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-production-uvicorn-gunicorn-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Production Uvicorn / Gunicorn Checklist
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Production Uvicorn / Gunicorn Checklist">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3154,7 +3187,7 @@
   
 
 
-<h1 id="fastapi-pydataui-complete-integration-guide-v190">FastAPI + PyDataUI Complete Integration Guide (v1.9.0)</h1>
+<h1 id="fastapi-pydataui-complete-integration-guide-v191">FastAPI + PyDataUI Complete Integration Guide (v1.9.1)</h1>
 <blockquote>
 <p><strong>Build APIs and UIs on the exact same <code>FastAPI</code> instance — same process, same event loop, same Pydantic models, same dependencies, and zero fear.</strong></p>
 </blockquote>
@@ -3540,7 +3573,7 @@
 </tbody>
 </table>
 <h3 id="openapi-swagger-ui-docs-configuration">OpenAPI &amp; Swagger UI (<code>/docs</code>) Configuration</h3>
-<p>Understand the exact rules verified in PyDataUI v1.9.0:</p>
+<p>Understand the exact rules verified in PyDataUI v1.9.1:</p>
 <ul>
 <li><strong>Customize or role-protect Swagger UI at runtime</strong> (<code>Track 1</code> or <code>Track 2</code>):
   <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span>
@@ -3565,7 +3598,7 @@
 </ul>
 <hr />
 <h2 id="8-no-fear-guarantees-gotchas-checklist">8. No-Fear Guarantees &amp; Gotchas Checklist</h2>
-<p>Read these <strong>6 real engineering behaviors</strong> verified directly against PyDataUI <code>1.9.0</code> so nothing surprises you in staging or production:</p>
+<p>Read these <strong>6 real engineering behaviors</strong> verified directly against PyDataUI <code>1.9.1</code> so nothing surprises you in staging or production:</p>
 <ol>
 <li><strong>Sub-mounted (<code>path="/ui"</code>) Track 1 helper URLs:</strong></li>
 <li>Track 2 <code>EventHandler</code> actions and core Track 1 <code>EventHandler</code>-backed controls (<code>pdu.button</code>, <code>pdu.slider</code>, <code>pdu.selectbox</code>, <code>pdu.checkbox</code>, <code>pdu.radio</code>, <code>pdu.switch</code>) automatically prefix <code>_current_root_path</code> (emitting <code>/ui/_pdu/event/...</code>), and static assets / PWA files / login redirects also prefix <code>/ui</code>.</li>
@@ -3650,16 +3683,42 @@
 </span><span id="__span-9-62"><a id="__codelineno-9-62" name="__codelineno-9-62" href="#__codelineno-9-62"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 </span></code></pre></div>
 <hr />
-<h2 id="10-production-uvicorn-gunicorn-checklist">10. Production Uvicorn / Gunicorn Checklist</h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Single process (dev / simple internal tool)</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>uvicorn<span class="w"> </span>main:api<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--reload
+<h2 id="10-hybrid-client-server-mode-offlinetrue-v191">10. Hybrid Client + Server Mode &amp; <code>offline=True</code> (v1.9.1)</h2>
+<p>Like Next.js App Router, PyDataUI <code>1.9.1</code> lets you keep heavy queries/auth on FastAPI while running filters, KPIs, and <code>Plotly.react()</code> redraws instantaneously inside the browser via bundled Alpine.js:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ui</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="c1"># Multi-worker production (set storage="sqlite:///sessions.db" or "postgresql://...")</span>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PYDATAUI_SESSION_SECRET</span><span class="o">=</span><span class="s2">"replace-with-strong-32-byte-secret"</span>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>uvicorn<span class="w"> </span>main:api<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="c1"># Or Gunicorn + Uvicorn workers</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>gunicorn<span class="w"> </span>main:api<span class="w"> </span>-k<span class="w"> </span>uvicorn.workers.UvicornWorker<span class="w"> </span>-w<span class="w"> </span><span class="m">4</span><span class="w"> </span>-b<span class="w"> </span><span class="m">0</span>.0.0.0:8000
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="n">ui</span><span class="o">.</span><span class="n">mount_static</span><span class="p">(</span><span class="s2">"/public"</span><span class="p">,</span> <span class="s2">"./public"</span><span class="p">)</span>  <span class="c1"># Standard FastAPI StaticFiles</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="nd">@ui</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Hybrid Offline BI"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">client_dataset</span><span class="p">(</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>    <span class="k">with</span> <span class="n">ui</span><span class="o">.</span><span class="n">sidebar</span><span class="p">():</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>        <span class="n">ui</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">,</span> <span class="s2">"Thur"</span><span class="p">,</span> <span class="s2">"Fri"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"day_filter"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>    <span class="n">filters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">}</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Total Revenue"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"$</span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s1">'total_bill'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">,.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>              <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">col</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">agg</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s2">"$</span><span class="si">{:,.2f}</span><span class="s2">"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="n">filters</span><span class="p">)</span>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>    <span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span><span class="n">fig</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="n">filters</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"scatter"</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="n">filters</span><span class="p">)</span>
+</span></code></pre></div>
+<p>For large datasets backed by SQL/Polars on the server, pass <code>data_url="/api/tips"</code> and <code>watch_keys=["day_filter"]</code> to <code>ui.plotly_chart(...)</code> so Alpine fetches compact JSON deltas without re-rendering <code>#pdu-root</code>.</p>
+<hr />
+<h2 id="11-production-uvicorn-gunicorn-checklist">11. Production Uvicorn / Gunicorn Checklist</h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Single process (dev / simple internal tool)</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>uvicorn<span class="w"> </span>main:api<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--reload
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># Multi-worker production (set storage="sqlite:///sessions.db" or "postgresql://...")</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PYDATAUI_SESSION_SECRET</span><span class="o">=</span><span class="s2">"replace-with-strong-32-byte-secret"</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>uvicorn<span class="w"> </span>main:api<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="c1"># Or Gunicorn + Uvicorn workers</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>gunicorn<span class="w"> </span>main:api<span class="w"> </span>-k<span class="w"> </span>uvicorn.workers.UvicornWorker<span class="w"> </span>-w<span class="w"> </span><span class="m">4</span><span class="w"> </span>-b<span class="w"> </span><span class="m">0</span>.0.0.0:8000
 </span></code></pre></div>
 <ul>
 <li>[ ] Pattern chosen cleanly (<strong>Pattern A</strong> <code>pdu.get_fastapi()</code> or <strong>Pattern B</strong> <code>pdu.mount(api, ui_app, path="/ui")</code>)</li>

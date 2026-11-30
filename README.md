@@ -1057,10 +1057,12 @@ See [docs/PYDATAUI_VS_REFLEX.md](docs/PYDATAUI_VS_REFLEX.md) for the full archit
 PyDataUI is powered directly by the **FastAPI and Starlette ASGI ecosystem**, delivering enterprise-grade asynchronous performance, high-throughput concurrency, and complete integration with existing Python services:
 
 1. **Native ASGI Engine (FastAPI Default)**: Runs on Starlette and FastAPI with Uvicorn worker clusters. Zero C or Rust compilation toolchains required.
-2. **Next.js-Like Hybrid Client + Server Mode (`v1.9.1`)**: Pair server `@pdu.page` / `@pdu.fragment` / `@app.api` endpoints with `client=True` Alpine widgets, `pdu.client_dataset()` (0ms in-browser KPI/DataFrame/`Plotly.react` filtering), `pdu.mount_static()` FastAPI `StaticFiles`, and `offline=True` (zero external CDN dependencies).
+2. **Hybrid SSR + Client Islands (`v1.9.1`, Livewire/Hotwire-style)**: Pair server `@pdu.page` / `@pdu.fragment` / `@app.api` endpoints with `client=True` Alpine widget islands (`x-model` on `$store.pdu`), `pdu.client_dataset()` plus `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.dataframe()`, and `pdu.plotly_chart()` (0ms in-browser KPI/table filtering and `Plotly.react()` redraws), `pdu.mount_static()` FastAPI `StaticFiles`, and `offline=True` (zero external CDN dependencies). No bundler or build step required.
 3. **Automatic OpenAPI 3.1 & Swagger UI**: Every state action and API route is documented at `/docs` out of the box.
-3. **Bi-Directional WebSockets**: Built-in native WebSocket routing at `/_pdu/ws/{channel_name}` with full support for HTMX WebSocket extensions (`htmx-ws.js`).
-4. **Seamless Middleware Stack**: 100% compatible with Starlette CORS, GZip, Session, and security middlewares.
+4. **Bi-Directional WebSockets**: Built-in native WebSocket routing at `/_pdu/ws/{channel_name}` with full support for HTMX WebSocket extensions (`htmx-ws.js`).
+5. **Seamless Middleware Stack**: 100% compatible with Starlette CORS, GZip, Session, and security middlewares.
+
+> **Scope note:** PyDataUI is HTML-over-the-wire, not a Next.js clone. Routing is decorator-based (`@page`), there is no file-system router, bundler, or React Server Components — components are Python and render to server HTML.
 
 ### Multi-Worker Production Deployment (Uvicorn & Granian)
 

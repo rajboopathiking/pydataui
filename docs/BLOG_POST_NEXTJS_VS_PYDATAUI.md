@@ -57,6 +57,8 @@ How do Next.js concepts translate into PyDataUI? The following matrix maps the f
 | **Client Bundling** | Webpack / Turbopack / Babel | Zero Build Step (Precompiled Engine) | Pure runtime compilation; no `package.json`, no `npm install`. |
 | **Execution Core** | Node.js V8 Runtime | Native FastAPI ASGI Core | Multi-threaded Granian (Rust Hyper/Tokio) or Uvicorn serving 38k+ req/sec. |
 
+> **Honest caveat:** this table maps *concepts*, not APIs. PyDataUI intentionally has no file-system router, bundler, or React Server Components — routing is decorator-based and every component renders server-side to HTML. If your project depends on those Next.js mechanics, use Next.js.
+
 ---
 
 ## 3. Deep Dive: Server Actions vs. `@state.action`

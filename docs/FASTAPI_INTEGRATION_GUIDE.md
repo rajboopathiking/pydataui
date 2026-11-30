@@ -483,7 +483,9 @@ def test_mounted_track1_inside_existing_fastapi():
 
 ## 10. Hybrid Client + Server Mode & `offline=True` (v1.9.1)
 
-Like Next.js App Router, PyDataUI `1.9.1` lets you keep heavy queries/auth on FastAPI while running filters, KPIs, and `Plotly.react()` redraws instantaneously inside the browser via bundled Alpine.js:
+In the spirit of Livewire and Hotwire, PyDataUI `1.9.1` lets you keep heavy queries and auth on FastAPI while running filters, KPIs, and `Plotly.react()` redraws instantaneously inside the browser via the bundled Alpine.js runtime:
+
+> **Scope note:** this is server-rendered HTML with client islands — not a Next.js clone. There is no file-system router, bundler, or React Server Components; routes are decorator-based (`@ui.page`) and components render to HTML in Python.
 
 ```python
 import pydataui as ui

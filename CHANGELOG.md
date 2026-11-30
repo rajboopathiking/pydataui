@@ -7,7 +7,7 @@
   - Added first-class Alpine props (`x_data`, `x_show`, `x_text`, `x_model`, `x_effect`, `x_cloak`, `x_on={...}`, `x_bind={...}`) directly onto `Component`, and fixed `data_*` prop rendering to convert underscores to HTML hyphens (`data-*`).
 - **2. Zero-Server Client Analytics & `Plotly.react()` Engine**:
   - Upgraded `PlotlyChart` (`pdu.plotly_chart`) to emit clean figure JSON specs updated in place via `PyDataUI.renderPlotly()` / `Plotly.react()`, loading Plotly JS once in `<head>` rather than repeating inline script tags.
-  - Added `data_url=` + `watch_keys=` on `PlotlyChart` (`PyDataUI.fetchPlotly()`) for Next.js-like JSON delta fetching from FastAPI endpoints without HTML swaps.
+  - Added `data_url=` + `watch_keys=` on `PlotlyChart` (`PyDataUI.fetchPlotly()`) for client-side JSON delta fetching from FastAPI endpoints without HTML swaps.
   - Added `pdu.client_dataset(name, df)` and declarative `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.plotly_chart()`, and `pdu.dataframe()` (`PyDataUI.updateClientMetric`, `updateClientPlotly`, `updateClientTable`) for 0ms, 0-server-CPU browser filtering.
 - **3. Auto-Reactive Keyed Track 1 Widgets & Live Fragment Snapshots**:
   - Added `client=True` (0ms Alpine `x-model` binding) and background `sync=` support across Track 1 widgets (`selectbox`, `multiselect`, `slider`, `text_input`, `text_area`, `number_input`, `checkbox`, `switch`, `radio`), plus `pdu.get_value(key, default)`.

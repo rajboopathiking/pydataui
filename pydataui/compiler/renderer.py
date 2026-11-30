@@ -27,6 +27,29 @@ class Renderer:
         htmx_url = f'{prefix}{self.config.internal_prefix}/static/htmx.min.js'
         bridge_url = f'{prefix}{self.config.internal_prefix}/static/js/pdu-bridge.js'
         ws_url = f'{prefix}{self.config.internal_prefix}/static/js/htmx-ws.js'
+        alpine_url = f'{prefix}{self.config.internal_prefix}/static/js/alpine.min.js'
+        chartjs_url = f'{prefix}{self.config.internal_prefix}/static/js/chart.umd.min.js'
+        include_alpine = bool(getattr(self.config, 'include_alpine', True))
+        offline = bool(getattr(self.config, 'offline', False))
+        local_plotly_url = f'{prefix}{self.config.internal_prefix}/static/plotly.min.js'
+        plotly_cfg = getattr(self.config, 'include_plotlyjs', 'auto')
+        if isinstance(plotly_cfg, str) and plotly_cfg.lower() == 'auto':
+            needs_plotly = ('data-pdu-plotly=' in content)
+            plotly_url = (local_plotly_url if offline else 'https://cdn.plot.ly/plotly-2.35.2.min.js') if needs_plotly else None
+        elif plotly_cfg == 'local':
+            plotly_url = local_plotly_url
+        elif plotly_cfg is True:
+            plotly_url = local_plotly_url if offline else 'https://cdn.plot.ly/plotly-2.35.2.min.js'
+        elif isinstance(plotly_cfg, str) and plotly_cfg:
+            plotly_url = plotly_cfg
+        else:
+            plotly_url = None
+        client_seed = {}
+        try:
+            from ..dx import get_client_seed
+            client_seed = get_client_seed()
+        except Exception:
+            client_seed = {}
         pwa = getattr(self.config, 'pwa', True)
         manifest_url = f'{prefix}{self.config.internal_prefix}/manifest.json' if pwa else None
         sw_url = f'{prefix}{self.config.internal_prefix}/sw.js' if pwa else None
@@ -43,6 +66,12 @@ class Renderer:
             htmx_url=htmx_url,
             bridge_url=bridge_url,
             ws_url=ws_url,
+            alpine_url=alpine_url,
+            include_alpine=include_alpine,
+            chartjs_url=chartjs_url,
+            plotly_url=plotly_url,
+            offline=offline,
+            client_seed=client_seed,
             theme=getattr(self.config, 'theme', 'light'),
             palette=getattr(self.config, 'palette', 'zinc'),
             tailwind_config=getattr(self.config, 'tailwind_config', None),

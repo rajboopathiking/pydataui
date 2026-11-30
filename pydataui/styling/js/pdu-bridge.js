@@ -504,6 +504,316 @@
         initScrollAnimations();
         if (document.body) {
             document.body.addEventListener('htmx:afterSwap', initScrollAnimations);
+            document.body.addEventListener('htmx:afterSwap', function (evt) {
+                if (window.PyDataUI && typeof window.PyDataUI.syncPlotlySpecs === 'function') {
+                    window.PyDataUI.syncPlotlySpecs(evt.target || document);
+                }
+            });
         }
+    });
+
+    // 14. Hybrid Client-Side Runtime (Alpine.js Store Seed + Plotly.react Engine + Client Datasets)
+    function readJsonScript(elId) {
+        var el = document.getElementById(elId);
+        if (!el) return null;
+        try {
+            return JSON.parse(el.textContent || '{}');
+        } catch (e) {
+            return null;
+        }
+    }
+
+    var plotlyQueue = [];
+    var plotlyPollActive = false;
+
+    function flushPlotlyQueue() {
+        if (typeof window.Plotly === 'undefined') {
+            if (!plotlyPollActive) {
+                plotlyPollActive = true;
+                var timer = setInterval(function () {
+                    if (typeof window.Plotly !== 'undefined') {
+                        clearInterval(timer);
+                        plotlyPollActive = false;
+                        var items = plotlyQueue.splice(0, plotlyQueue.length);
+                        for (var i = 0; i < items.length; i++) {
+                            renderPlotlyNow(items[i].targetId, items[i].spec);
+                        }
+                    }
+                }, 40);
+                setTimeout(function () { clearInterval(timer); plotlyPollActive = false; }, 10000);
+            }
+            return;
+        }
+        var items = plotlyQueue.splice(0, plotlyQueue.length);
+        for (var i = 0; i < items.length; i++) {
+            renderPlotlyNow(items[i].targetId, items[i].spec);
+        }
+    }
+
+    function renderPlotlyNow(targetId, spec) {
+        var el = document.getElementById(targetId);
+        if (!el || !spec) return;
+        if (typeof window.Plotly === 'undefined') {
+            plotlyQueue.push({ targetId: targetId, spec: spec });
+            flushPlotlyQueue();
+            return;
+        }
+        var data = spec.data || [];
+        var layout = spec.layout || {};
+        var config = Object.assign({ responsive: true }, spec.config || {});
+        if (typeof window.Plotly.react === 'function') {
+            window.Plotly.react(el, data, layout, config);
+        } else {
+            window.Plotly.newPlot(el, data, layout, config);
+        }
+    }
+
+    window.PyDataUI = {
+        renderPlotly: function (targetId, specOrScriptId) {
+            var spec = typeof specOrScriptId === 'string'
+                ? readJsonScript(specOrScriptId)
+                : specOrScriptId;
+            if (spec) renderPlotlyNow(targetId, spec);
+        },
+        fetchPlotly: async function (targetId, url, params) {
+            var query = params ? ('?' + new URLSearchParams(params).toString()) : '';
+            var resp = await fetch(url + query, { credentials: 'same-origin' });
+            if (!resp.ok) return;
+            var spec = await resp.json();
+            renderPlotlyNow(targetId, spec);
+        },
+        syncPlotlySpecs: function (root) {
+            var scope = root || document;
+            var nodes = scope.querySelectorAll('[data-pdu-plotly="true"]');
+            for (var i = 0; i < nodes.length; i++) {
+                var targetId = nodes[i].getAttribute('data-pdu-plotly-target');
+                var specId = nodes[i].getAttribute('data-pdu-plotly-spec');
+                if (targetId && specId) {
+                    this.renderPlotly(targetId, specId);
+                }
+            }
+        },
+        getDataset: function (name) {
+            var el = document.getElementById('pdu-dataset-' + name);
+            if (!el) return [];
+            try { return JSON.parse(el.textContent || '[]'); } catch (e) { return []; }
+        },
+        filterRows: function (name, filters) {
+            var rows = this.getDataset(name);
+            if (!filters) return rows;
+            return rows.filter(function (row) {
+                for (var key in filters) {
+                    if (!Object.prototype.hasOwnProperty.call(filters, key)) continue;
+                    var fv = filters[key];
+                    if (fv === null || fv === undefined || fv === '' || fv === 'All') continue;
+                    if (String(row[key]) !== String(fv)) return false;
+                }
+                return true;
+            });
+        },
+        _resolveFilters: function (filterMap) {
+            var store = (window.Alpine && window.Alpine.store('pdu')) || readJsonScript('pdu-client-seed') || {};
+            var resolved = {};
+            if (!filterMap) return resolved;
+            if (Array.isArray(filterMap)) {
+                for (var i = 0; i < filterMap.length; i++) {
+                    resolved[filterMap[i]] = store[filterMap[i]];
+                }
+                return resolved;
+            }
+            for (var col in filterMap) {
+                if (Object.prototype.hasOwnProperty.call(filterMap, col)) {
+                    resolved[col] = store[filterMap[col]];
+                }
+            }
+            return resolved;
+        },
+        formatValue: function (num, fmt) {
+            if (num === null || num === undefined || isNaN(num)) num = 0;
+            if (!fmt) return String(num);
+            var prefix = fmt.charAt(0) === '$' ? '$' : '';
+            var decimalsMatch = fmt.match(/\.(\d+)f/);
+            var decimals = decimalsMatch ? parseInt(decimalsMatch[1], 10) : (fmt.indexOf(',') !== -1 && fmt.indexOf('.') === -1 ? 0 : null);
+            var useComma = fmt.indexOf(',') !== -1;
+            var out = decimals !== null ? Number(num).toFixed(decimals) : String(num);
+            if (useComma) {
+                var parts = out.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                out = parts.join('.');
+            }
+            return prefix + out;
+        },
+        computeMetric: function (datasetName, col, agg, filterMap, fmt) {
+            var rows = this.filterRows(datasetName, this._resolveFilters(filterMap));
+            var op = (agg || 'sum').toLowerCase();
+            if (op === 'count' || !col) {
+                return this.formatValue(rows.length, fmt || '{:,}');
+            }
+            var vals = [];
+            for (var i = 0; i < rows.length; i++) {
+                var n = parseFloat(rows[i][col]);
+                if (!isNaN(n)) vals.push(n);
+            }
+            if (!vals.length) return this.formatValue(0, fmt);
+            var result = 0;
+            if (op === 'sum') {
+                result = vals.reduce(function (a, b) { return a + b; }, 0);
+            } else if (op === 'mean' || op === 'avg') {
+                result = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+            } else if (op === 'min') {
+                result = Math.min.apply(null, vals);
+            } else if (op === 'max') {
+                result = Math.max.apply(null, vals);
+            }
+            return this.formatValue(result, fmt);
+        },
+        updateClientMetric: function (elOrId, datasetName, col, agg, filterMap, fmt) {
+            var el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+            if (!el) return;
+            el.innerText = this.computeMetric(datasetName, col, agg, filterMap, fmt);
+        },
+        updateClientTable: function (wrapperId, datasetName, filterMap, maxRows) {
+            var wrapper = document.getElementById(wrapperId);
+            if (!wrapper) return;
+            var tbody = wrapper.querySelector('tbody');
+            if (!tbody) return;
+            var ths = wrapper.querySelectorAll('thead th');
+            var cols = [];
+            for (var c = 1; c < ths.length; c++) {
+                cols.push((ths[c].innerText || '').trim());
+            }
+            var filtered = this.filterRows(datasetName, this._resolveFilters(filterMap));
+            var limit = maxRows || 100;
+            var shown = filtered.slice(0, limit);
+            while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+            for (var r = 0; r < shown.length; r++) {
+                var tr = document.createElement('tr');
+                tr.className = 'border-b transition-colors hover:bg-muted/50';
+                var thIdx = document.createElement('th');
+                thIdx.className = 'h-10 px-4 text-left align-middle font-medium text-muted-foreground';
+                thIdx.textContent = String(r);
+                tr.appendChild(thIdx);
+                for (var ci = 0; ci < cols.length; ci++) {
+                    var td = document.createElement('td');
+                    td.className = 'p-4 align-middle';
+                    var v = shown[r][cols[ci]];
+                    td.textContent = (v === null || v === undefined) ? '' : String(v);
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            }
+            var note = wrapper.querySelector('.pdu-dataframe-note');
+            if (note) {
+                var msg = filtered.length > limit
+                    ? ('Showing ' + shown.length + ' of ' + filtered.length + ' rows × ' + cols.length + ' columns')
+                    : (shown.length + ' rows × ' + cols.length + ' columns');
+                note.innerHTML = '<p class="text-xs text-muted-foreground mt-2"></p>';
+                note.firstChild.textContent = msg;
+            }
+        },
+        updateClientPlotly: function (targetId, specId, opts) {
+            if (!opts || !opts.dataset) return;
+            var baseSpec = readJsonScript(specId) || { data: [], layout: {} };
+            var rows = this.filterRows(opts.dataset, this._resolveFilters(opts.filters));
+            var baseTrace = (baseSpec.data && baseSpec.data[0]) ? baseSpec.data[0] : {};
+            var kind = (opts.kind || baseTrace.type || 'scatter').toLowerCase();
+            var traces = [];
+
+            if (kind === 'pie') {
+                var counts = {};
+                var labelCol = opts.x || opts.names;
+                for (var i = 0; i < rows.length; i++) {
+                    var lbl = String(rows[i][labelCol] || 'Unknown');
+                    var valInc = opts.y ? (parseFloat(rows[i][opts.y]) || 0) : 1;
+                    counts[lbl] = (counts[lbl] || 0) + valInc;
+                }
+                var pieTrace = Object.assign({}, baseTrace, {
+                    type: 'pie',
+                    labels: Object.keys(counts),
+                    values: Object.keys(counts).map(function (k) { return counts[k]; })
+                });
+                traces = [pieTrace];
+            } else if (kind === 'bar') {
+                var buckets = {};
+                var bCounts = {};
+                var aggOp = (opts.agg || 'sum').toLowerCase();
+                for (var j = 0; j < rows.length; j++) {
+                    var bx = String(rows[j][opts.x]);
+                    var by = opts.y ? (parseFloat(rows[j][opts.y]) || 0) : 1;
+                    buckets[bx] = (buckets[bx] || 0) + by;
+                    bCounts[bx] = (bCounts[bx] || 0) + 1;
+                }
+                var bxKeys = Object.keys(buckets);
+                var byVals = bxKeys.map(function (k) {
+                    return (aggOp === 'mean' || aggOp === 'avg') ? (buckets[k] / bCounts[k]) : (aggOp === 'count' ? bCounts[k] : buckets[k]);
+                });
+                traces = [Object.assign({}, baseTrace, { type: 'bar', x: bxKeys, y: byVals })];
+            } else if (kind === 'heatmap' || kind === 'corr') {
+                var numCols = opts.cols || [];
+                var z = [];
+                for (var a = 0; a < numCols.length; a++) {
+                    var rowCorr = [];
+                    for (var b = 0; b < numCols.length; b++) {
+                        if (a === b) { rowCorr.push(1.0); continue; }
+                        var xs = [], ys = [];
+                        for (var ri = 0; ri < rows.length; ri++) {
+                            var xv = parseFloat(rows[ri][numCols[a]]);
+                            var yv = parseFloat(rows[ri][numCols[b]]);
+                            if (!isNaN(xv) && !isNaN(yv)) { xs.push(xv); ys.push(yv); }
+                        }
+                        if (xs.length < 2) { rowCorr.push(0); continue; }
+                        var mx = xs.reduce(function (p, c) { return p + c; }, 0) / xs.length;
+                        var my = ys.reduce(function (p, c) { return p + c; }, 0) / ys.length;
+                        var num = 0, dx2 = 0, dy2 = 0;
+                        for (var k = 0; k < xs.length; k++) {
+                            var dx = xs[k] - mx, dy = ys[k] - my;
+                            num += dx * dy; dx2 += dx * dx; dy2 += dy * dy;
+                        }
+                        var denom = Math.sqrt(dx2 * dy2);
+                        rowCorr.push(denom > 0 ? Math.round((num / denom) * 100) / 100 : 0);
+                    }
+                    z.push(rowCorr);
+                }
+                traces = [Object.assign({}, baseTrace, { type: 'heatmap', x: numCols, y: numCols, z: z })];
+            } else {
+                var groups = {};
+                var groupField = opts.color;
+                for (var s = 0; s < rows.length; s++) {
+                    var gName = groupField ? String(rows[s][groupField]) : (baseTrace.name || '');
+                    if (!groups[gName]) groups[gName] = { x: [], y: [] };
+                    groups[gName].x.push(rows[s][opts.x]);
+                    groups[gName].y.push(rows[s][opts.y]);
+                }
+                var groupNames = Object.keys(groups);
+                if (!groupNames.length) {
+                    traces = [Object.assign({}, baseTrace, { x: [], y: [] })];
+                } else {
+                    for (var gi = 0; gi < groupNames.length; gi++) {
+                        var gn = groupNames[gi];
+                        var tmpl = (baseSpec.data && baseSpec.data.find(function (t) { return t.name === gn; })) || baseTrace;
+                        traces.push(Object.assign({}, tmpl, {
+                            name: gn,
+                            x: groups[gn].x,
+                            y: groups[gn].y
+                        }));
+                    }
+                }
+            }
+            renderPlotlyNow(targetId, {
+                data: traces,
+                layout: baseSpec.layout || {},
+                config: { responsive: true }
+            });
+        }
+    };
+
+    document.addEventListener('alpine:init', function () {
+        if (!window.Alpine) return;
+        var seed = readJsonScript('pdu-client-seed') || {};
+        window.Alpine.store('pdu', seed);
+    });
+
+    ready(function () {
+        window.PyDataUI.syncPlotlySpecs(document);
     });
 })();

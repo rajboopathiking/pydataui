@@ -1,10 +1,28 @@
 from __future__ import annotations
 import html as _html
-from typing import Any, Dict, List, Optional, Union
+import json as _json
+from typing import Any, Dict, List, Optional, Tuple, Union
 from ..types import Children, StyleDict, PropsDict, StateSnapshot, SIZES, VARIANTS
 from ..state import StateVarRef, EventHandler
 from ..event import EVENT_TRIGGERS, EventSpec
 from ..utils import generate_id, escape_html, to_css_value, to_css_class
+
+_ALPINE_BOOLEAN_ATTRS = {'x-cloak', 'x-ignore', 'x-transition'}
+
+
+def _expand_alpine_prop(key: str, resolved: Any) -> List[Tuple[str, Any]]:
+    """Map Pythonic Alpine props (x_data, x_show, x_on, x_bind) to HTML attribute pairs."""
+    if key == 'x_on' and isinstance(resolved, dict):
+        return [(f'@{ev.replace("_", ".")}', expr) for ev, expr in resolved.items() if expr is not None]
+    if key == 'x_bind' and isinstance(resolved, dict):
+        return [(f':{attr.replace("_", "-")}', expr) for attr, expr in resolved.items() if expr is not None]
+    if key.startswith('x_on_'):
+        return [(f'@{key[5:].replace("_", ".")}', resolved)]
+    if key.startswith('x_bind_'):
+        return [(f':{key[7:].replace("_", "-")}', resolved)]
+    if key == 'x_data' and isinstance(resolved, (dict, list)):
+        return [('x-data', _json.dumps(resolved, default=str))]
+    return [(key.replace('_', '-'), resolved)]
 
 class Component:
     """Base class for all PyDataUI components."""
@@ -96,15 +114,18 @@ class Component:
             htmx_attrs = self._get_event_htmx_attrs(event_name, handler)
             attrs.update(htmx_attrs)
         
-        # Data attributes and other props
+        # Data attributes, Alpine directives, and other props
         for key, value in self.props.items():
             if key == 'bind':
                 continue
             resolved = self._resolve_value(value, state_snapshot)
             if resolved is None or resolved is False:
                 continue
-            if key.startswith('data_'):
-                attrs[f'data-{key[5:]}'] = '' if resolved is True else resolved
+            if key.startswith('x_'):
+                for attr_name, attr_val in _expand_alpine_prop(key, resolved):
+                    attrs[attr_name] = '' if attr_val is True else attr_val
+            elif key.startswith('data_'):
+                attrs[f'data-{key[5:].replace("_", "-")}'] = '' if resolved is True else resolved
             elif key not in EVENT_TRIGGERS:
                 html_key = key.replace('_', '-')
                 attrs[html_key] = '' if resolved is True else resolved
@@ -112,8 +133,8 @@ class Component:
         BOOLEAN_HTML_ATTRS = {
             'disabled', 'required', 'readonly', 'checked', 'selected',
             'autofocus', 'multiple', 'hidden', 'open', 'novalidate',
-            'defer', 'async', 'loop', 'autoplay', 'controls', 'muted'
-        }
+            'defer', 'async', 'loop', 'autoplay', 'controls', 'muted',
+        } | _ALPINE_BOOLEAN_ATTRS
         rendered_attrs = []
         for k, v in attrs.items():
             if v is None or v is False:

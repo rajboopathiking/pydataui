@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## [1.9.1] - 2026-11-30 - Hybrid Client + Server Runtime (Alpine.js, Plotly.react, StaticFiles & Full Offline Mode)
+
+- **1. Bundled Client Runtime (`alpine.min.js`) & First-Class Directives**:
+  - Bundled Alpine.js (`3.14.8`) locally at `pydataui/styling/js/alpine.min.js` with SSR store seeding via `pdu.client_state(...)` (`#pdu-client-seed` -> `$store.pdu`).
+  - Added first-class Alpine props (`x_data`, `x_show`, `x_text`, `x_model`, `x_effect`, `x_cloak`, `x_on={...}`, `x_bind={...}`) directly onto `Component`, and fixed `data_*` prop rendering to convert underscores to HTML hyphens (`data-*`).
+- **2. Zero-Server Client Analytics & `Plotly.react()` Engine**:
+  - Upgraded `PlotlyChart` (`pdu.plotly_chart`) to emit clean figure JSON specs updated in place via `PyDataUI.renderPlotly()` / `Plotly.react()`, loading Plotly JS once in `<head>` rather than repeating inline script tags.
+  - Added `data_url=` + `watch_keys=` on `PlotlyChart` (`PyDataUI.fetchPlotly()`) for Next.js-like JSON delta fetching from FastAPI endpoints without HTML swaps.
+  - Added `pdu.client_dataset(name, df)` and declarative `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.plotly_chart()`, and `pdu.dataframe()` (`PyDataUI.updateClientMetric`, `updateClientPlotly`, `updateClientTable`) for 0ms, 0-server-CPU browser filtering.
+- **3. Auto-Reactive Keyed Track 1 Widgets & Live Fragment Snapshots**:
+  - Added `client=True` (0ms Alpine `x-model` binding) and background `sync=` support across Track 1 widgets (`selectbox`, `multiselect`, `slider`, `text_input`, `text_area`, `number_input`, `checkbox`, `switch`, `radio`), plus `pdu.get_value(key, default)`.
+  - Keyed server widgets inside `@pdu.page` / `@pdu.fragment` automatically wire reactivity into `session_state[key]`, and `fragment_action_handler` now resolves live `_current_snapshot.get()` instead of `{}`.
+- **4. FastAPI `StaticFiles` Mounting & Full `offline=True` Mode**:
+  - Added `App.mount_static()` and `pdu.mount_static()` backed by Starlette/FastAPI `StaticFiles`, plus unified nested path serving under `/_pdu/static/{filepath:path}`.
+  - Added `offline=True` (`set_page_config(..., offline=True)` / `App(offline=True)`): bundles local `chart.umd.min.js`, serves `/_pdu/static/plotly.min.js` from installed `plotly.offline.get_plotlyjs()`, expands responsive/grid/spacing utilities (`md:flex-row`, `grid-cols-*`, `gap-*`, `space-y-*`, dark/light tokens) in `pydataui.css`, and omits all external CDN tags.
+
 ## [1.9.0] - 2026-11-29 - Native Notebook / Colab Runner, Fearless FastAPI Guide & Safe TUI Parity
 
 - **1. Native Jupyter / Google Colab Support (Zero `nest_asyncio` Needed)**:

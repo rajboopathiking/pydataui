@@ -111,6 +111,8 @@ class App:
         self._public_url: Optional[str] = None
         self._custom_api_routes = []
         self._setup_internal_routes()
+        for url_path, dir_path in dict(self.config.static_dirs or {}).items():
+            self.mount_static(url_path=url_path, directory=dir_path)
         self._register_api_endpoints()
         self.discovered_pages: List[Dict[str, Any]] = []
         if kwargs.get("auto_discover", True):
@@ -174,6 +176,26 @@ class App:
         """Mount this PyDataUI app onto an existing FastAPI or Starlette application."""
         from .mount import mount
         mount(parent_app, self, path=path)
+
+    def mount_static(
+        self,
+        url_path: str = "/static",
+        directory: str = "static",
+        *,
+        name: Optional[str] = None,
+        html: bool = False,
+    ) -> None:
+        """Mount a static assets directory using FastAPI / Starlette ``StaticFiles``."""
+        clean_url = "/" + url_path.strip("/")
+        if self.config.static_dirs is None:
+            self.config.static_dirs = {}
+        self.config.static_dirs[clean_url] = directory
+        if hasattr(self._engine, "mount_static"):
+            self._engine.mount_static(url_path=clean_url, directory=directory, name=name, html=html)
+        elif hasattr(self.fastapi, "mount"):
+            from starlette.staticfiles import StaticFiles
+            route_name = name or f"static_{clean_url.strip('/').replace('/', '_') or 'root'}"
+            self.fastapi.mount(clean_url, StaticFiles(directory=directory, html=html, check_dir=False), name=route_name)
 
     def discover_pages(self, pages_dir: str = "pages", base_path: str = "") -> List[Dict[str, Any]]:
         """Auto-discover and register pages from a directory (e.g. 'pages/').
@@ -582,51 +604,49 @@ class App:
             except FileNotFoundError:
                 return PlainTextResponse("Not found", status_code=404)
 
-        @self._engine.get(f'{self.config.internal_prefix}/static/{{filename}}')
-        def static_handler(request, filename: str):
-            if '..' in filename or filename.startswith('/'):
+        def _safe_join(root_dir: str, rel_path: str) -> Optional[str]:
+            root_real = os.path.realpath(root_dir)
+            cand_real = os.path.realpath(os.path.join(root_real, rel_path))
+            if cand_real != root_real and not cand_real.startswith(root_real + os.sep):
+                return None
+            return cand_real if os.path.isfile(cand_real) else None
+
+        @self._engine.get(f'{self.config.internal_prefix}/static/{{filepath:path}}')
+        def static_handler(request, filepath: str):
+            clean = filepath.lstrip('/')
+            if '..' in clean.split('/'):
                 return PlainTextResponse("Forbidden", status_code=403)
-            
-            # 1. Check custom static_dir if configured
+            ext = os.path.splitext(clean)[1].lower()
+
+            # 1. Check custom static_dir override if configured
             if self.config.static_dir and os.path.isdir(self.config.static_dir):
-                candidate = os.path.join(self.config.static_dir, filename)
-                if os.path.isfile(candidate):
-                    ext = os.path.splitext(filename)[1].lower()
-                    return serve_file(candidate, ext)
+                found = _safe_join(self.config.static_dir, clean)
+                if found:
+                    return serve_file(found, ext)
 
-            # 2. Check pydataui/styling directory
+            # 2. Check pydataui/styling directory (exact nested path or root .css/.js alias)
             static_base = os.path.join(os.path.dirname(__file__), 'styling')
-            ext = os.path.splitext(filename)[1].lower()
-            if ext == '.css':
-                candidate = os.path.join(static_base, 'css', filename)
-            elif ext == '.js':
-                candidate = os.path.join(static_base, 'js', filename)
-            else:
-                candidate = os.path.join(static_base, filename)
-
-            if os.path.isfile(candidate):
-                return serve_file(candidate, ext)
-            return PlainTextResponse(f"{filename} not found", status_code=404)
-
-        @self._engine.get(f'{self.config.internal_prefix}/static/{{subfolder}}/{{filename}}')
-        def static_subfolder_handler(request, subfolder: str, filename: str):
-            if '..' in subfolder or '..' in filename:
-                return PlainTextResponse("Forbidden", status_code=403)
-
-            # 1. Check custom static_dir
-            if self.config.static_dir and os.path.isdir(self.config.static_dir):
-                candidate = os.path.join(self.config.static_dir, subfolder, filename)
-                if os.path.isfile(candidate):
-                    ext = os.path.splitext(filename)[1].lower()
-                    return serve_file(candidate, ext)
-
-            # 2. Check pydataui/styling
-            static_base = os.path.join(os.path.dirname(__file__), 'styling')
-            candidate = os.path.join(static_base, subfolder, filename)
-            ext = os.path.splitext(filename)[1].lower()
-            if os.path.isfile(candidate):
-                return serve_file(candidate, ext)
-            return PlainTextResponse(f"{subfolder}/{filename} not found", status_code=404)
+            found = _safe_join(static_base, clean)
+            if found:
+                return serve_file(found, ext)
+            if '/' not in clean:
+                sub = 'css' if ext == '.css' else ('js' if ext == '.js' else None)
+                if sub:
+                    found = _safe_join(os.path.join(static_base, sub), clean)
+                    if found:
+                        return serve_file(found, ext)
+            if clean == 'plotly.min.js':
+                try:
+                    import plotly.offline as _po
+                    return Response(
+                        content=_po.get_plotlyjs().encode('utf-8'),
+                        status_code=200,
+                        media_type='application/javascript; charset=utf-8',
+                        headers={"Cache-Control": "public, max-age=86400"},
+                    )
+                except Exception:
+                    pass
+            return PlainTextResponse(f"{clean} not found", status_code=404)
 
         @self._engine.get(f'{self.config.internal_prefix}/health')
         def internal_health(request):

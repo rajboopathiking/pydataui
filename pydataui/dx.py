@@ -102,6 +102,7 @@ _container_stack: List[List[Component]] = []
 _active_container_stack: ContextVar[Optional[List[List[Component]]]] = ContextVar("_active_container_stack", default=None)
 _active_page_sidebar: ContextVar[Optional[List[Component]]] = ContextVar("_active_page_sidebar", default=None)
 _active_fragment_target: ContextVar[Optional[str]] = ContextVar("_active_fragment_target", default=None)
+_client_seed_state: Dict[str, Any] = {}
 _active_form_stack: List[Any] = []
 
 
@@ -924,6 +925,7 @@ def get_app() -> App:
             theme=init_theme,
             palette=init_palette,
             backend=init_backend,
+            offline=bool(_page_config.get("offline", False)),
         )
 
         @_default_app.page("/")
@@ -1005,6 +1007,7 @@ def set_page_config(
     swagger_ui_parameters: Optional[Dict[str, Any]] = None,
     docs_roles: Optional[List[str]] = None,
     backend: Optional[str] = None,
+    offline: Optional[bool] = None,
     **kwargs
 ) -> None:
     """
@@ -1028,8 +1031,12 @@ def set_page_config(
         _page_config["dark_mode"] = dark_mode
     if backend is not None:
         _page_config["backend"] = backend
+    if offline is not None:
+        _page_config["offline"] = bool(offline)
 
     app = get_app()
+    if offline is not None:
+        app.config.offline = bool(offline)
     if title:
         app.config.title = title
     if dark_mode is not None:
@@ -1066,6 +1073,74 @@ def set_page_config(
 def get_fastapi() -> Any:
     """Return the underlying FastAPI application instance."""
     return get_app().fastapi
+
+
+def mount_static(
+    url_path: str = "/static",
+    directory: str = "static",
+    *,
+    name: Optional[str] = None,
+    html: bool = False,
+) -> None:
+    """Mount a directory via FastAPI/Starlette ``StaticFiles`` on the default app."""
+    get_app().mount_static(url_path=url_path, directory=directory, name=name, html=html)
+
+
+def get_client_seed() -> Dict[str, Any]:
+    """Return the combined client-side store seed for Alpine.js (`$store.pdu`)."""
+    merged = dict(_client_seed_state)
+    try:
+        from .state import _current_session
+        sess = _current_session.get()
+        if sess and isinstance(sess.data.get("_pdu_client_seed"), dict):
+            merged.update(sess.data["_pdu_client_seed"])
+    except Exception:
+        pass
+    return merged
+
+
+def client_state(initial: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Dict[str, Any]:
+    """Seed reactive client-side state into Alpine's global ``$store.pdu``."""
+    data = dict(initial or {})
+    data.update(kwargs)
+    try:
+        from .state import _current_session
+        sess = _current_session.get()
+        if sess is not None:
+            seed = sess.data.setdefault("_pdu_client_seed", {})
+            seed.update(data)
+            return data
+    except Exception:
+        pass
+    _client_seed_state.update(data)
+    return data
+
+
+def client_dataset(name: str, data: Any) -> RawHtml:
+    """Embed a DataFrame or sequence of dicts once as JSON for 0ms client-side filtering."""
+    records: Any = data
+    if hasattr(data, "to_pandas") and not hasattr(data, "iloc"):
+        try:
+            data = data.to_pandas()
+        except Exception:
+            pass
+    if hasattr(data, "to_dict"):
+        try:
+            records = data.to_dict(orient="records")
+        except Exception:
+            records = list(data)
+    safe_json = _json_mod.dumps(records, default=str).replace("</", "<\\/")
+    return _add_component(
+        RawHtml(f'<script type="application/json" id="pdu-dataset-{escape_html(name)}">{safe_json}</script>')
+    )
+
+
+def get_value(key: str, default: Any = None) -> Any:
+    """Read the active value for a widget key cleanly from ``session_state``."""
+    return session_state.get(key, default)
+
+
+value = get_value
 
 
 def theme_toggle(**kwargs) -> Component:
@@ -1563,7 +1638,9 @@ def fragment(func: Optional[Callable] = None, *, run_every: Optional[Union[str, 
                 else:
                     call_k = {k: v for k, v in kwargs.items() if k in sig.parameters}
                     fn(**call_k)
-                content = "".join(c.render({}) for c in frag_children)
+                from .state import _current_snapshot
+                snap = _current_snapshot.get() or {}
+                content = "".join(c.render(snap) for c in frag_children)
             finally:
                 _active_fragment_target.reset(token_target)
                 if stack and stack[-1] is frag_children:
@@ -1980,6 +2057,11 @@ def metric(
     change: Optional[str] = None,
     color: Optional[str] = None,
     help: Optional[str] = None,
+    dataset: Optional[str] = None,
+    col: Optional[str] = None,
+    agg: str = "sum",
+    filters: Any = None,
+    fmt: Optional[str] = None,
     **kwargs
 ) -> MetricCard:
     if help:
@@ -1998,7 +2080,21 @@ def metric(
     delta_type = "positive" if (d and str(d).startswith("+")) else ("negative" if (d and str(d).startswith("-")) else "neutral")
     if delta_color == "inverse":
         delta_type = "negative" if delta_type == "positive" else "positive"
-    return _add_component(MetricCard(title=label, value=value, delta=d or "", delta_type=delta_type, color=color, **kwargs))
+    return _add_component(
+        MetricCard(
+            title=label,
+            value=value,
+            delta=d or "",
+            delta_type=delta_type,
+            color=color,
+            dataset=dataset,
+            col=col,
+            agg=agg,
+            filters=filters,
+            fmt=fmt,
+            **kwargs,
+        )
+    )
 
 
 # ============================================================================
@@ -2386,9 +2482,40 @@ def scatter_chart(
     return _add_component(Chart(type="scatter", data=chart_data, width=width, height=height, **kwargs))
 
 
-def plotly_chart(figure: Any, use_container_width: bool = True, height: int = 400, **kwargs) -> Component:
-    """Render an interactive Plotly figure."""
-    return _add_component(PlotlyChart(figure=figure, height=height, **kwargs))
+def plotly_chart(
+    figure: Any = None,
+    use_container_width: bool = True,
+    height: int = 400,
+    data_url: Optional[str] = None,
+    watch_keys: Optional[List[str]] = None,
+    dataset: Optional[str] = None,
+    filters: Any = None,
+    x: Optional[str] = None,
+    y: Optional[str] = None,
+    kind: Optional[str] = None,
+    color: Optional[str] = None,
+    agg: str = "sum",
+    cols: Optional[List[str]] = None,
+    **kwargs,
+) -> Component:
+    """Render an interactive Plotly figure via client-side ``Plotly.react()`` updates."""
+    return _add_component(
+        PlotlyChart(
+            figure=figure,
+            height=height,
+            data_url=data_url,
+            watch_keys=watch_keys,
+            dataset=dataset,
+            filters=filters,
+            x=x,
+            y=y,
+            kind=kind,
+            color=color,
+            agg=agg,
+            cols=cols,
+            **kwargs,
+        )
+    )
 
 
 def pyplot(fig: Any = None, **kwargs) -> Component:
@@ -2406,14 +2533,20 @@ def pyplot(fig: Any = None, **kwargs) -> Component:
     return _add_component(RawHtml(f"<img src='data:image/png;base64,{b64}' class='rounded-xl border border-border shadow-sm max-w-full my-3' />"))
 
 
-def dataframe(df: Any, max_rows: int = 100, **kwargs) -> DataFrameTable:
+def dataframe(
+    df: Any,
+    max_rows: int = 100,
+    dataset: Optional[str] = None,
+    filters: Any = None,
+    **kwargs,
+) -> DataFrameTable:
     """Render a Pandas / Polars DataFrame as an interactive, styled table."""
     if hasattr(df, "to_pandas") and not hasattr(df, "iloc") and not callable(df):
         try:
             df = df.to_pandas()
         except Exception:
             pass
-    return _add_component(DataFrameTable(df=df, max_rows=max_rows, **kwargs))
+    return _add_component(DataFrameTable(df=df, max_rows=max_rows, dataset=dataset, filters=filters, **kwargs))
 
 
 def table(data: Any, columns: Optional[List[str]] = None, **kwargs) -> DataTable:
@@ -2670,6 +2803,43 @@ def download_button(
     return _add_component(FileDownload(filename=file_name, content=content_str, label=label, mime_type=mime, **kwargs))
 
 
+def _sync_widget_state_handler(self=None, **kwargs) -> None:
+    """No-op ActionState endpoint; FastAPI event loop syncs form inputs into session_state before re-render."""
+    return None
+
+
+def _prepare_widget_reactivity(
+    key: Optional[str],
+    initial_val: Any,
+    on_change: Optional[Callable],
+    *,
+    client: bool = False,
+    sync: Optional[str] = None,
+    props: Dict[str, Any],
+) -> Optional[Callable]:
+    """
+    Configure either 0ms Alpine client reactivity (client=True) or automatic
+    FastAPI HTMX reactivity (for keyed widgets inside @pdu.page / @pdu.fragment).
+    """
+    if client:
+        if key:
+            client_state({key: initial_val})
+            props.setdefault("x_model", f"$store.pdu[{key!r}]")
+        if sync and on_change is None and not _active_form_stack:
+            props.setdefault("hx_trigger", f"change {sync}" if sync != "eager" else "change")
+            return _sync_widget_state_handler
+        return on_change
+
+    in_dynamic_scope = (
+        _active_page_sidebar.get() is not None
+        or _active_container_stack.get() is not None
+        or _active_fragment_target.get() is not None
+    )
+    if key and on_change is None and in_dynamic_scope and not _active_form_stack:
+        return _sync_widget_state_handler
+    return on_change
+
+
 def text_input(
     label: str = "",
     value: Any = "",
@@ -2677,6 +2847,8 @@ def text_input(
     key: Optional[str] = None,
     type: str = "text",
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Input:
     """Add a single-line text input field."""
@@ -2686,7 +2858,8 @@ def text_input(
             actual_value = session_state[key]
         elif value:
             session_state[key] = value
-    return _add_component(Input(label=label, value=actual_value, placeholder=placeholder, name=key, type=type, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, actual_value, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(Input(label=label, value=actual_value, placeholder=placeholder, name=key, type=type, on_change=eff_cb, **kwargs))
 
 
 def password_input(
@@ -2710,6 +2883,8 @@ def text_area(
     placeholder: str = "",
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> TextArea:
     """Add a multiline text area."""
@@ -2719,7 +2894,8 @@ def text_area(
             actual_value = session_state[key]
         elif value:
             session_state[key] = value
-    return _add_component(TextArea(label=label, value=actual_value, placeholder=placeholder, name=key, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, actual_value, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(TextArea(label=label, value=actual_value, placeholder=placeholder, name=key, on_change=eff_cb, **kwargs))
 
 
 textarea = text_area
@@ -2733,6 +2909,8 @@ def number_input(
     step: Optional[float] = None,
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Input:
     """Add a numerical input widget."""
@@ -2750,7 +2928,8 @@ def number_input(
             step = 0.01
         else:
             step = 1
-    return _add_component(Input(label=label, value=actual_value, type="number", min=min_value, max=max_value, step=step, name=key, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, actual_value, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(Input(label=label, value=actual_value, type="number", min=min_value, max=max_value, step=step, name=key, on_change=eff_cb, **kwargs))
 
 
 def slider(
@@ -2761,6 +2940,8 @@ def slider(
     step: Optional[float] = None,
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Slider:
     """
@@ -2788,7 +2969,8 @@ def slider(
             step = 0.01 if diff <= 1.0 else (0.1 if diff <= 10.0 else 0.01)
         else:
             step = 1
-    return _add_component(Slider(label=label, min=min_value, max=max_value, value=actual_value, step=step, name=key, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, actual_value, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(Slider(label=label, min=min_value, max=max_value, value=actual_value, step=step, name=key, on_change=eff_cb, **kwargs))
 
 
 def selectbox(
@@ -2797,9 +2979,11 @@ def selectbox(
     index: int = 0,
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Select:
-    """Add a dropdown selectbox widget."""
+    """Add a dropdown selectbox widget (supports client=True for 0ms Alpine reactivity)."""
     opts = options or []
     if key and key in session_state:
         val = session_state[key]
@@ -2807,7 +2991,8 @@ def selectbox(
         val = opts[index] if (opts and 0 <= index < len(opts)) else None
         if key and val is not None:
             session_state[key] = val
-    return _add_component(Select(label=label, options=opts, value=val, name=key, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, val, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(Select(label=label, options=opts, value=val, name=key, on_change=eff_cb, **kwargs))
 
 
 def multiselect(
@@ -2816,6 +3001,8 @@ def multiselect(
     default: Optional[List[Any]] = None,
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Select:
     """Add a multi-select dropdown widget."""
@@ -2826,7 +3013,8 @@ def multiselect(
         val = default
         if key and val is not None:
             session_state[key] = val
-    return _add_component(Select(label=label, options=opts, value=val, multiple=True, name=key, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, val, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(Select(label=label, options=opts, value=val, multiple=True, name=key, on_change=eff_cb, **kwargs))
 
 
 def checkbox(
@@ -2834,6 +3022,8 @@ def checkbox(
     value: bool = False,
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Checkbox:
     """Add a checkbox toggle widget."""
@@ -2843,7 +3033,8 @@ def checkbox(
             actual_value = bool(session_state[key])
         elif value:
             session_state[key] = value
-    return _add_component(Checkbox(label=label, checked=actual_value, name=key, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, actual_value, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(Checkbox(label=label, checked=actual_value, name=key, on_change=eff_cb, **kwargs))
 
 
 def radio(
@@ -2852,6 +3043,8 @@ def radio(
     index: int = 0,
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Component:
     """Add a radio button selection group."""
@@ -2861,7 +3054,8 @@ def radio(
         selected = session_state[key]
     elif key and selected is not None:
         session_state[key] = selected
-    radios = [Radio(label=str(opt), value=opt, checked=(opt == selected), name=key, on_change=on_change) for opt in opts]
+    eff_cb = _prepare_widget_reactivity(key, selected, on_change, client=client, sync=sync, props=kwargs)
+    radios = [Radio(label=str(opt), value=opt, checked=(opt == selected), name=key, on_change=eff_cb, **kwargs) for opt in opts]
     return _add_component(VStack(Text(label, class_name="font-medium text-sm"), *radios, class_name="space-y-2 my-2"))
 
 
@@ -2870,6 +3064,8 @@ def switch(
     value: bool = False,
     key: Optional[str] = None,
     on_change: Optional[Callable] = None,
+    client: bool = False,
+    sync: Optional[str] = None,
     **kwargs
 ) -> Switch:
     """Add a toggle switch widget."""
@@ -2879,7 +3075,8 @@ def switch(
             actual_value = bool(session_state[key])
         elif value:
             session_state[key] = value
-    return _add_component(Switch(label=label, checked=actual_value, name=key, on_change=on_change, **kwargs))
+    eff_cb = _prepare_widget_reactivity(key, actual_value, on_change, client=client, sync=sync, props=kwargs)
+    return _add_component(Switch(label=label, checked=actual_value, name=key, on_change=eff_cb, **kwargs))
 
 
 toggle = switch
@@ -4951,6 +5148,7 @@ def reset() -> None:
     _container_stack.clear()
     _callbacks.clear()
     _active_form_stack.clear()
+    _client_seed_state.clear()
     session_state._local_fallback.clear()
     try:
         from .state import _current_session, _current_snapshot, _current_root_path
@@ -4978,6 +5176,7 @@ def reset() -> None:
         "theme": "zinc",
         "dark_mode": True,
         "backend": "fastapi",
+        "offline": False,
     })
 
 

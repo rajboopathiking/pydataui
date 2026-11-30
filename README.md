@@ -7,7 +7,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/pydataui.svg?color=6366f1&label=PyPI%20Version)](https://pypi.org/project/pydataui/)
 [![PyPI Downloads](https://img.shields.io/pypi/dm/pydataui?color=blue&label=Downloads)](https://pypi.org/project/pydataui/)
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://pypi.org/project/pydataui/)
-[![Tests](https://img.shields.io/badge/tests-288%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
+[![Tests](https://img.shields.io/badge/tests-287%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-indigo.svg)](https://rajboopathiking.github.io/pydataui/)
 
@@ -1011,7 +1011,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.0 (Embedded Streamlit DX on FastAPI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.1 (Embedded Hybrid Client+Server on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |
@@ -1057,7 +1057,8 @@ See [docs/PYDATAUI_VS_REFLEX.md](docs/PYDATAUI_VS_REFLEX.md) for the full archit
 PyDataUI is powered directly by the **FastAPI and Starlette ASGI ecosystem**, delivering enterprise-grade asynchronous performance, high-throughput concurrency, and complete integration with existing Python services:
 
 1. **Native ASGI Engine (FastAPI Default)**: Runs on Starlette and FastAPI with Uvicorn worker clusters. Zero C or Rust compilation toolchains required.
-2. **Automatic OpenAPI 3.1 & Swagger UI**: Every state action and API route is documented at `/docs` out of the box.
+2. **Next.js-Like Hybrid Client + Server Mode (`v1.9.1`)**: Pair server `@pdu.page` / `@pdu.fragment` / `@app.api` endpoints with `client=True` Alpine widgets, `pdu.client_dataset()` (0ms in-browser KPI/DataFrame/`Plotly.react` filtering), `pdu.mount_static()` FastAPI `StaticFiles`, and `offline=True` (zero external CDN dependencies).
+3. **Automatic OpenAPI 3.1 & Swagger UI**: Every state action and API route is documented at `/docs` out of the box.
 3. **Bi-Directional WebSockets**: Built-in native WebSocket routing at `/_pdu/ws/{channel_name}` with full support for HTMX WebSocket extensions (`htmx-ws.js`).
 4. **Seamless Middleware Stack**: 100% compatible with Starlette CORS, GZip, Session, and security middlewares.
 

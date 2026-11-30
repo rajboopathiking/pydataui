@@ -26,6 +26,26 @@ from .base import Component
 from ..utils import escape_html, generate_id
 
 
+def _client_filter_deps(filters: Any) -> List[str]:
+    """Extract referenced `$store.pdu` keys from a dict or list filter specification."""
+    if not filters:
+        return []
+    if isinstance(filters, dict):
+        return [str(v) for v in filters.values() if v]
+    if isinstance(filters, (list, tuple, set)):
+        return [str(v) for v in filters if v]
+    return [str(filters)]
+
+
+def _client_effect_expr(call_js: str, filters: Any) -> str:
+    """Wrap a JS update call with explicit Alpine `$store.pdu[...]` dependency reads."""
+    deps = _client_filter_deps(filters)
+    if not deps:
+        return f"window.PyDataUI && {call_js}"
+    reads = ", ".join(f"$store.pdu[{k!r}]" for k in deps)
+    return f"({reads}, window.PyDataUI && {call_js})"
+
+
 class DataFrameTable(Component):
     """
     Render a pandas DataFrame as a styled, scrollable HTML table.
@@ -35,11 +55,21 @@ class DataFrameTable(Component):
         DataFrameTable(df=my_df, max_rows=50)
     """
 
-    def __init__(self, df: Any, max_rows: int = 100, searchable: bool = True, **kwargs):
+    def __init__(
+        self,
+        df: Any,
+        max_rows: int = 100,
+        searchable: bool = True,
+        dataset: Optional[str] = None,
+        filters: Any = None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         self.df = df
         self.max_rows = max_rows
         self.searchable = searchable
+        self.dataset = dataset
+        self.filters = filters
 
     def render(self, state_snapshot=None) -> str:
         data = self.df
@@ -142,7 +172,16 @@ class DataFrameTable(Component):
                 "</div>"
             )
 
-        return (f'<div id="{self.id}" class="pdu-dataframe-wrapper w-full overflow-auto rounded-md border bg-card p-3">'
+        client_attr = ""
+        if self.dataset:
+            f_json = _json.dumps(self.filters or {})
+            expr = _client_effect_expr(
+                f"window.PyDataUI.updateClientTable({_json.dumps(self.id)}, {_json.dumps(self.dataset)}, {f_json}, {int(self.max_rows)})",
+                self.filters,
+            )
+            client_attr = f' x-data x-effect="{escape_html(expr)}"'
+
+        return (f'<div id="{self.id}" class="pdu-dataframe-wrapper w-full overflow-auto rounded-md border bg-card p-3"{client_attr}>'
                 f'{search_html}'
                 f'<div class="overflow-x-auto">{raw_html}</div>'
                 f'<div class="pdu-dataframe-note">{note}</div>'
@@ -159,18 +198,37 @@ class MetricCard(Component):
                    delta="+2.3%", delta_type="increase", icon="📈")
     """
 
-    def __init__(self, title: str, value: Any, format: str = '',
-                 delta: str = '', delta_type: str = 'neutral',
-                 icon: str = '', description: str = '', color: Optional[str] = None, **kwargs):
+    def __init__(
+        self,
+        title: str,
+        value: Any,
+        format: str = '',
+        delta: str = '',
+        delta_type: str = 'neutral',
+        icon: str = '',
+        description: str = '',
+        color: Optional[str] = None,
+        dataset: Optional[str] = None,
+        col: Optional[str] = None,
+        agg: str = 'sum',
+        filters: Any = None,
+        fmt: Optional[str] = None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         self.title = title
         self.value = value
         self.fmt = format
+        self.client_fmt = fmt or format
         self.delta = delta
         self.delta_type = delta_type
         self.icon = icon
         self.description = description
         self.color = color
+        self.dataset = dataset
+        self.col = col
+        self.agg = agg
+        self.filters = filters
 
     def render(self, state_snapshot=None) -> str:
         DELTA_COLORS = {
@@ -223,6 +281,16 @@ class MetricCard(Component):
             )
             delta_html = f'<div class="mt-2"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {pill_bg}">{escape_html(d_str)}</span></div>'
 
+        val_id = f"{self.id}-val"
+        metric_client_attr = ""
+        if self.dataset:
+            f_json = _json.dumps(self.filters or {})
+            expr = _client_effect_expr(
+                f"window.PyDataUI.updateClientMetric({_json.dumps(val_id)}, {_json.dumps(self.dataset)}, {_json.dumps(self.col)}, {_json.dumps(self.agg)}, {f_json}, {_json.dumps(self.client_fmt)})",
+                self.filters,
+            )
+            metric_client_attr = f' x-data x-effect="{escape_html(expr)}"'
+
         return f'''<div id="{self.id}" class="rounded-xl border border-border bg-card text-card-foreground shadow-sm relative overflow-hidden transition-all duration-200 hover:shadow-md hover:border-primary/40" style="background-color: var(--pdu-color-card, hsl(var(--card))); color: var(--pdu-color-text, hsl(var(--card-foreground)));">
   <div class="absolute top-0 left-0 right-0 h-[3px]" style="{accent_style}"></div>
   <div class="p-6 flex flex-row items-center justify-between space-y-0 pb-2">
@@ -230,7 +298,7 @@ class MetricCard(Component):
     {icon_html}
   </div>
   <div class="p-6 pt-0">
-    <div class="text-2xl font-bold">{escape_html(str(display))}</div>
+    <div id="{val_id}" class="text-2xl font-bold"{metric_client_attr}>{escape_html(str(display))}</div>
     {delta_html}{desc_html}
   </div>
 </div>'''
@@ -573,7 +641,7 @@ class SQLEditor(Component):
 
 class PlotlyChart(Component):
     """
-    Embed a Plotly Figure into the page.
+    Embed a Plotly Figure into the page using client-side ``Plotly.react()`` updates.
 
     Usage::
 
@@ -582,30 +650,97 @@ class PlotlyChart(Component):
         PlotlyChart(figure=fig)
     """
 
-    def __init__(self, figure: Any, height: int = 400, **kwargs):
+    def __init__(
+        self,
+        figure: Any = None,
+        height: int = 400,
+        data_url: Optional[str] = None,
+        watch_keys: Optional[List[str]] = None,
+        dataset: Optional[str] = None,
+        filters: Any = None,
+        x: Optional[str] = None,
+        y: Optional[str] = None,
+        kind: Optional[str] = None,
+        color: Optional[str] = None,
+        agg: str = "sum",
+        cols: Optional[List[str]] = None,
+        **kwargs,
+    ):
+        self.data_url = data_url
+        self.watch_keys = list(watch_keys or [])
+        self.dataset = dataset
+        self.filters = filters
+        self.client_opts = {
+            "dataset": dataset,
+            "filters": filters or {},
+            "x": x,
+            "y": y,
+            "kind": kind,
+            "color": color,
+            "agg": agg,
+            "cols": cols or [],
+        }
         super().__init__(**kwargs)
         self.figure = figure
         self.height = height
 
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + [
+            'pdu-plotly', 'w-full', 'overflow-hidden', 'rounded-md', 'border', 'bg-card'
+        ]
+
     def render(self, state_snapshot=None) -> str:
+        snap = state_snapshot or {}
+        plot_id = f"{self.id}-plot"
+        spec_id = f"{self.id}-spec"
         try:
-            import plotly.io as pio
-            html_div = pio.to_html(
-                self.figure,
-                full_html=False,
-                include_plotlyjs='cdn',
-                config={'responsive': True},
-                default_height=self.height,
-            )
-            return (f'<div id="{self.id}" class="w-full overflow-hidden rounded-md border bg-card">'
-                    f'{html_div}</div>')
+            if self.figure is not None:
+                import plotly.io as pio
+                spec_json = pio.to_json(self.figure, pretty=False).replace("</", "<\\/")
+            else:
+                spec_json = _json.dumps(
+                    {"data": [], "layout": {"height": self.height}}
+                ).replace("</", "<\\/")
         except ImportError:
-            return ('<div class="p-6 border rounded-lg bg-card text-center">'
-                    '<p class="text-muted-foreground text-sm">Plotly is not installed.</p>'
-                    '<code class="text-xs bg-muted px-2 py-1 rounded mt-2 inline-block">'
-                    'pip install plotly</code></div>')
+            if self.figure is not None:
+                return ('<div class="p-6 border rounded-lg bg-card text-center">'
+                        '<p class="text-muted-foreground text-sm">Plotly is not installed.</p>'
+                        '<code class="text-xs bg-muted px-2 py-1 rounded mt-2 inline-block">'
+                        'pip install plotly</code></div>')
+            spec_json = _json.dumps({"data": [], "layout": {"height": self.height}})
         except Exception as e:
             return f'<div class="text-destructive p-4 border rounded">PlotlyChart error: {escape_html(str(e))}</div>'
+
+        if self.dataset and 'x_effect' not in self.props:
+            self.props.setdefault('x_data', '{}')
+            opts_json = _json.dumps(self.client_opts)
+            self.props['x_effect'] = _client_effect_expr(
+                f"window.PyDataUI.updateClientPlotly('{plot_id}', '{spec_id}', {opts_json})",
+                self.filters,
+            )
+        elif self.data_url and 'x_init' not in self.props and 'x_effect' not in self.props:
+            self.props.setdefault('x_data', '{}')
+            if self.watch_keys:
+                param_pairs = ", ".join(f"{k!r}: $store.pdu[{k!r}]" for k in self.watch_keys)
+                self.props['x_effect'] = f"window.PyDataUI && window.PyDataUI.fetchPlotly('{plot_id}', {_json.dumps(self.data_url)}, {{{param_pairs}}})"
+            else:
+                self.props['x_init'] = f"window.PyDataUI && window.PyDataUI.fetchPlotly('{plot_id}', {_json.dumps(self.data_url)})"
+
+        self.props['data_pdu_plotly'] = 'true'
+        self.props['data_pdu_plotly_target'] = plot_id
+        self.props['data_pdu_plotly_spec'] = spec_id
+        if self.data_url:
+            self.props['data_pdu_plotly_url'] = self.data_url
+
+        attrs = self._build_attrs(snap)
+        return (
+            f'<div {attrs}>'
+            f'<div id="{plot_id}" style="width:100%;height:{int(self.height)}px;"></div>'
+            f'</div>'
+            f'<script type="application/json" id="{spec_id}">{spec_json}</script>'
+            f'<script>(function(){{if(window.PyDataUI&&window.PyDataUI.renderPlotly){{'
+            f'window.PyDataUI.renderPlotly("{plot_id}","{spec_id}");}}}})();</script>'
+        )
 
 
 class DataTimeline(Component):

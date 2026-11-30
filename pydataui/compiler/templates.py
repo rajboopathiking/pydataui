@@ -328,8 +328,15 @@ def get_base_html(
     health_url: str = '/_pdu/health',
     bridge_url: Optional[str] = None,
     ws_url: Optional[str] = None,
+    alpine_url: Optional[str] = None,
+    alpine_version: str = '3.14.8',
+    include_alpine: bool = True,
+    chartjs_url: Optional[str] = None,
+    plotly_url: Optional[str] = None,
+    offline: bool = False,
+    client_seed: Optional[Dict[str, Any]] = None,
 ) -> str:
-    """Generate the full HTML shell with HTMX, Tailwind, and theme customization."""
+    """Generate the full HTML shell with HTMX, Alpine.js, Tailwind, and theme customization."""
     if bridge_url is None:
         if '/static/' in htmx_url:
             static_base = htmx_url.split('/static/')[0]
@@ -343,6 +350,20 @@ def get_base_html(
             ws_url = f"{static_base}/static/js/htmx-ws.js"
         else:
             ws_url = '/_pdu/static/js/htmx-ws.js'
+
+    if alpine_url is None:
+        if '/static/' in htmx_url:
+            static_base = htmx_url.split('/static/')[0]
+            alpine_url = f"{static_base}/static/js/alpine.min.js"
+        else:
+            alpine_url = '/_pdu/static/js/alpine.min.js'
+
+    if chartjs_url is None:
+        if '/static/' in htmx_url:
+            static_base = htmx_url.split('/static/')[0]
+            chartjs_url = f"{static_base}/static/js/chart.umd.min.js"
+        else:
+            chartjs_url = '/_pdu/static/js/chart.umd.min.js'
 
     theme_lower = theme.lower().strip()
     theme_class = 'dark' if theme_lower == 'dark' else ''
@@ -491,6 +512,26 @@ def get_base_html(
     </script>
 '''
 
+    plotly_script = f'    <!-- Plotly.js (loaded once) -->\n    <script src="{plotly_url}" defer></script>\n' if plotly_url else ""
+    safe_seed_json = json.dumps(client_seed or {}, default=str).replace("</", "<\\/")
+    client_seed_tag = f'<script type="application/json" id="pdu-client-seed">{safe_seed_json}</script>'
+    tailwind_tags = "" if offline else f'''    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (window.tailwind) {{
+            tailwind.config = {tw_config_json};
+        }}
+    </script>'''
+    htmx_err = "" if offline else f' onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/htmx.org@{htmx_version}/dist/htmx.min.js\'"'
+    ws_err = "" if offline else f' onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/htmx.org@{htmx_version}/dist/ext/ws.js\'"'
+    chartjs_err = "" if offline else ' onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js\'"'
+    alpine_err = "" if offline else f' onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/alpinejs@{alpine_version}/dist/cdn.min.js\'"'
+    alpine_script = (
+        f'    <!-- Alpine.js Hybrid Client Runtime -->\n'
+        f'    <script defer src="{alpine_url}"{alpine_err}></script>\n'
+        if include_alpine else ""
+    )
+
     return f'''<!DOCTYPE html>
 <html lang="en" class="{theme_class}">
 <head>
@@ -500,29 +541,24 @@ def get_base_html(
     <title>{title}</title>
     {pwa_meta_tags}
     {system_theme_script}
-    <!-- Tailwind CSS Play CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        if (window.tailwind) {{
-            tailwind.config = {tw_config_json};
-        }}
-    </script>
+{tailwind_tags}
     <style>
         {css_variables}
         * {{ border-color: hsl(var(--border)); }}
         body {{ background-color: hsl(var(--background)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; }}
+        [x-cloak] {{ display: none !important; }}
         .htmx-indicator {{ opacity: 0; transition: opacity 200ms ease-in; }}
         .htmx-request .htmx-indicator {{ opacity: 1; }}
         .htmx-request.htmx-indicator {{ opacity: 1; }}
         {user_css_block}
     </style>
     <!-- HTMX -->
-    <script src="{htmx_url}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/htmx.org@{htmx_version}/dist/htmx.min.js'"></script>
+    <script src="{htmx_url}"{htmx_err}></script>
     <!-- HTMX WebSocket Extension -->
-    <script src="{ws_url}" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/htmx.org@{htmx_version}/dist/ext/ws.js'"></script>
-    <!-- Chart.js 4.4 -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <!-- PyDataUI CSS -->
+    <script src="{ws_url}"{ws_err}></script>
+    <!-- Chart.js 4.4 (local offline bundle) -->
+    <script src="{chartjs_url}"{chartjs_err}></script>
+{plotly_script}    <!-- PyDataUI CSS -->
     <link rel="stylesheet" href="{css_url}">
     {stylesheets_html}
     {extra_head_str}
@@ -531,9 +567,10 @@ def get_base_html(
     <div id="pdu-root" class="min-h-screen">
         {content}
     </div>
+    {client_seed_tag}
     <!-- PyDataUI Client Bridge -->
     <script src="{bridge_url}"></script>
-    {scripts_html}
+{alpine_script}    {scripts_html}
     {pwa_sw_script}
     {extra_body}
     {live_reload_script}

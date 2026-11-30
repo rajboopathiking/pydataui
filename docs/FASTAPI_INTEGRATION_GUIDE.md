@@ -1,4 +1,4 @@
-# FastAPI + PyDataUI Complete Integration Guide (v1.9.0)
+# FastAPI + PyDataUI Complete Integration Guide (v1.9.1)
 
 > **Build APIs and UIs on the exact same `FastAPI` instance — same process, same event loop, same Pydantic models, same dependencies, and zero fear.**
 
@@ -361,7 +361,7 @@ with pdu.live_channel("telemetry"):
 
 ### OpenAPI & Swagger UI (`/docs`) Configuration
 
-Understand the exact rules verified in PyDataUI v1.9.0:
+Understand the exact rules verified in PyDataUI v1.9.1:
 
 - **Customize or role-protect Swagger UI at runtime** (`Track 1` or `Track 2`):
   ```python
@@ -390,7 +390,7 @@ Understand the exact rules verified in PyDataUI v1.9.0:
 
 ## 8. No-Fear Guarantees & Gotchas Checklist
 
-Read these **6 real engineering behaviors** verified directly against PyDataUI `1.9.0` so nothing surprises you in staging or production:
+Read these **6 real engineering behaviors** verified directly against PyDataUI `1.9.1` so nothing surprises you in staging or production:
 
 1. **Sub-mounted (`path="/ui"`) Track 1 helper URLs:**
    - Track 2 `EventHandler` actions and core Track 1 `EventHandler`-backed controls (`pdu.button`, `pdu.slider`, `pdu.selectbox`, `pdu.checkbox`, `pdu.radio`, `pdu.switch`) automatically prefix `_current_root_path` (emitting `/ui/_pdu/event/...`), and static assets / PWA files / login redirects also prefix `/ui`.
@@ -481,7 +481,39 @@ def test_mounted_track1_inside_existing_fastapi():
 
 ---
 
-## 10. Production Uvicorn / Gunicorn Checklist
+## 10. Hybrid Client + Server Mode & `offline=True` (v1.9.1)
+
+Like Next.js App Router, PyDataUI `1.9.1` lets you keep heavy queries/auth on FastAPI while running filters, KPIs, and `Plotly.react()` redraws instantaneously inside the browser via bundled Alpine.js:
+
+```python
+import pydataui as ui
+import plotly.express as px
+
+df = px.data.tips()
+ui.mount_static("/public", "./public")  # Standard FastAPI StaticFiles
+
+@ui.page("/")
+def dashboard():
+    ui.set_page_config(title="Hybrid Offline BI", layout="wide", offline=True)
+    ui.client_dataset("tips", df)
+
+    with ui.sidebar():
+        ui.selectbox("Day", ["All", "Sun", "Sat", "Thur", "Fri"], key="day_filter", client=True)
+
+    filters = {"day": "day_filter"}
+    ui.metric("Total Revenue", f"${df['total_bill'].sum():,.2f}",
+              dataset="tips", col="total_bill", agg="sum", fmt="${:,.2f}", filters=filters)
+
+    fig = px.scatter(df, x="total_bill", y="tip", color="sex")
+    ui.plotly_chart(fig, dataset="tips", filters=filters, kind="scatter", x="total_bill", y="tip", color="sex")
+    ui.dataframe(df, dataset="tips", filters=filters)
+```
+
+For large datasets backed by SQL/Polars on the server, pass `data_url="/api/tips"` and `watch_keys=["day_filter"]` to `ui.plotly_chart(...)` so Alpine fetches compact JSON deltas without re-rendering `#pdu-root`.
+
+---
+
+## 11. Production Uvicorn / Gunicorn Checklist
 
 ```bash
 # Single process (dev / simple internal tool)

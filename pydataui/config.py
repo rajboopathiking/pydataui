@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '1.9.0'
+    version: str = '1.9.1'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -28,6 +28,10 @@ class AppConfig:
     auto_api: bool = True
     cookie_secure: bool = False
     static_dir: Optional[str] = None
+    static_dirs: Optional[Dict[str, str]] = None
+    include_alpine: bool = True
+    include_plotlyjs: Any = 'auto'
+    offline: bool = False
     storage: Optional[str] = None  # None / 'memory' / 'sqlite' / 'sqlite:///path/to/storage.db'
     root_path: str = ''
     backend: str = 'fastapi'
@@ -48,6 +52,7 @@ class AppConfig:
         self.session_secret = secrets.token_hex(32)
         self.stylesheets = []
         self.scripts = []
+        self.static_dirs = {}
         # Load from defaults
         self._load_from_env()
         # Override with kwargs

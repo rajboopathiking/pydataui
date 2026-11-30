@@ -345,6 +345,20 @@ class FastAPIEngine:
         """Mount a FastAPI APIRouter directly onto the application."""
         self.app.include_router(router, **options)
 
+    def mount_static(
+        self,
+        url_path: str = "/static",
+        directory: str = "static",
+        *,
+        name: Optional[str] = None,
+        html: bool = False,
+    ) -> None:
+        """Mount a static asset directory via Starlette/FastAPI StaticFiles."""
+        from starlette.staticfiles import StaticFiles
+        clean_url = "/" + url_path.strip("/")
+        route_name = name or f"static_{clean_url.strip('/').replace('/', '_') or 'root'}"
+        self.app.mount(clean_url, StaticFiles(directory=directory, html=html, check_dir=False), name=route_name)
+
     def openapi(self) -> Dict[str, Any]:
         from fastapi.openapi.utils import get_openapi
         if getattr(self.app, "openapi_schema", None):

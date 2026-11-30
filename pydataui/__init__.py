@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '1.9.0'
+__version__ = '1.9.1'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -158,6 +158,10 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'wizard': ('.dx', 'wizard'),
     'model_viewer': ('.dx', 'model_viewer'),
     'client_toggle': ('.dx', 'client_toggle'),
+    'client_state': ('.dx', 'client_state'),
+    'client_dataset': ('.dx', 'client_dataset'),
+    'get_value': ('.dx', 'get_value'),
+    'value': ('.dx', 'value'),
     'loader': ('.dx', 'loader'),
     'skeleton': ('.dx', 'skeleton'),
     'image': ('.dx', 'image'),
@@ -209,6 +213,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'CodeEditor': ('.components.advanced', 'CodeEditor'),
     'Chat': ('.components.advanced', 'Chat'),
     'mount': ('.mount', 'mount'),
+    'mount_static': ('.dx', 'mount_static'),
     
     # HTTP Responses
     'Response': ('.responses', 'Response'),
@@ -303,6 +308,10 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'wizard': ('.dx', 'wizard'),
     'model_viewer': ('.dx', 'model_viewer'),
     'client_toggle': ('.dx', 'client_toggle'),
+    'client_state': ('.dx', 'client_state'),
+    'client_dataset': ('.dx', 'client_dataset'),
+    'get_value': ('.dx', 'get_value'),
+    'value': ('.dx', 'value'),
     'progress': ('.dx', 'progress'),
     'set_page_config': ('.dx', 'set_page_config'),
     'theme_toggle': ('.dx', 'theme_toggle'),

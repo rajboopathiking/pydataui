@@ -1,6 +1,6 @@
 # FastAPI Mounting, Architecture & Conflict Handling
 
-> **Looking for Track 1 (`pdu.get_fastapi()`), `Depends()`, CORS, CSRF, Lifespan & Gotchas?** See the complete **[FastAPI + PyDataUI Integration Guide](FASTAPI_INTEGRATION_GUIDE.md)** for all unified and mounted patterns in v1.9.0.
+> **Looking for Track 1 (`pdu.get_fastapi()`), `Depends()`, CORS, CSRF, Lifespan & Gotchas?** See the complete **[FastAPI + PyDataUI Integration Guide](FASTAPI_INTEGRATION_GUIDE.md)** for all unified and mounted patterns in v1.9.1.
 
 PyDataUI is designed from the ground up to be a **first-class citizen in the FastAPI ecosystem**. Rather than requiring a separate Node.js frontend server or fragile iframe embeds, PyDataUI applications are standard ASGI applications that can be mounted directly into existing FastAPI backends with a single line of code (works for both Track 1 `pdu.mount(api, pdu.get_app(), path="/dashboard")` and Track 2 `App` instances).
 

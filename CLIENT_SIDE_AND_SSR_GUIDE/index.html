@@ -1,0 +1,3755 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A Full-Stack Python Framework for Data and AI Applications with a Compiled Rust HTTP Core">
+      
+      
+        <meta name="author" content="PyDataUI Team">
+      
+      
+        <link rel="canonical" href="https://rajboopathiking.github.io/pydataui/CLIENT_SIDE_AND_SSR_GUIDE/">
+      
+      
+        <link rel="prev" href="../FASTAPI_INTEGRATION_GUIDE/">
+      
+      
+        <link rel="next" href="../STREAMLIT_TO_PYDATAUI_COOKBOOK/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Client-Side Reactivity & SSR Guide - PyDataUI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#client-side-reactivity-server-side-rendering-ssr-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="PyDataUI" class="md-header__button md-logo" aria-label="PyDataUI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyDataUI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Client-Side Reactivity & SSR Guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rajboopathiking/pydataui" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajboopathiking/pydataui
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Main Track (Streamlit DX on FastAPI)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../PYDATAUI_VS_REFLEX/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Declarative Scale (Reflex Track)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../COMPONENTS_REFERENCE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Components & Theming
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../AUTHENTICATION/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Security & Auth
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/BUILDING_AI_AGENT_CHAT/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../PYTHON_DX_AND_MODERN_UI_GUIDE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Secondary & Optional Surfaces
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../DEPLOYMENT/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Production & Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../API_REFERENCE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference & Community
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="PyDataUI" class="md-nav__button md-logo" aria-label="PyDataUI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    PyDataUI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rajboopathiking/pydataui" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajboopathiking/pydataui
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Main Track (Streamlit DX on FastAPI)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Main Track (Streamlit DX on FastAPI)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10-Second Quickstart & Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_INTEGRATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI + PyDataUI Complete Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client-Side Reactivity & SSR Guide
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client-Side Reactivity & SSR Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-the-rendering-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. The Rendering Model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. The Rendering Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-runs-where" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What runs where
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-server-side-rendering-ssr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Server-Side Rendering (SSR)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Server-Side Rendering (SSR)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-fragments-partial-ssr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Fragments (partial SSR)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-server-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Server actions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-json-apis-next-to-your-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 JSON APIs next to your pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-client-islands-with-alpinejs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Client Islands with Alpine.js
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Client Islands with Alpine.js">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-seeding-client-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Seeding client state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-clienttrue-widgets-0-network-round-trips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 client=True widgets (0 network round-trips)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-sync-local-first-server-after-debounce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 sync= — local first, server after debounce
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-alpine-directives-on-any-component" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Alpine directives on any component
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-zero-latency-data-client-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Zero-Latency Data: Client Datasets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Zero-Latency Data: Client Datasets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-embed-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Embed once
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-live-kpi-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Live KPI metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-live-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Live tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-live-plotly-charts-plotlyreact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Live Plotly charts (Plotly.react)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-filter-specification-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 Filter specification semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46-how-big-should-the-embedded-dataset-be" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.6 How big should the embedded dataset be?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-server-backed-json-deltas-data_url-watch_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Server-Backed JSON Deltas (data_url + watch_keys)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-fully-offline-mode-static-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Fully Offline Mode &amp; Static Assets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Fully Offline Mode &amp; Static Assets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-changes-in-offline-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changes in offline mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serving-your-own-static-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serving your own static files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-choosing-the-right-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Choosing the Right Layer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-security-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Security Notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-gotchas-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Gotchas &amp; Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-complete-worked-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Complete Worked Example
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-verifying-these-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Verifying These Patterns
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STREAMLIT_TO_PYDATAUI_COOKBOOK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streamlit to PyDataUI Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PYDATAUI_VS_REACT_AND_STREAMLIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI vs. Streamlit & React
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../QUICKREF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Declarative Scale (Reflex Track)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Declarative Scale (Reflex Track)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PYDATAUI_VS_REFLEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI vs. Reflex Deep Dive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MODULAR_ARCHITECTURE_AND_ORGANIZATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clean Modular Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture & Request Lifecycle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WEB_TO_PYDATAUI_COMPARISON/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Dev to PyDataUI (Components & State)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_INTEGRATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI + PyDataUI Complete Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_AND_INTERNAL_TOOLING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI & REST Integration (Track 2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_MOUNTING_AND_CONFLICTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mounting & Engine Routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components & Theming
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Components & Theming
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPONENTS_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Encyclopedia
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMMUNITY_COMPONENTS_AND_JSX_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Community Components & JSX Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DATA_COMPONENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Science & ML Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CUSTOMIZATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UI Customization & 20 Themes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CSS_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CSS & Design Tokens Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DATA_TEMPLATES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Team Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TEMPLATE_GALLERY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Template Gallery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Auth
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security & Auth
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AUTHENTICATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication, RBAC & API Keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ENTERPRISE_RBAC_AND_AUTH/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise RBAC Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/BUILDING_AI_AGENT_CHAT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building an AI Agent Copilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/BUILDING_ANALYTICS_DASHBOARD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Performance Analytics Dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COOKBOOK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secondary & Optional Surfaces
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Secondary & Optional Surfaces
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PYTHON_DX_AND_MODERN_UI_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal UI (Headless TUI & SSH Dashboards)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MOBILE_AND_DESKTOP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mobile & Desktop Apps (Tauri & Capacitor)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../NATIVE_OFFLINE_AND_STANDALONE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standalone Native Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MOBILE_OPTIMIZATION_AND_ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mobile Performance & PWA Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production & Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Production & Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production Deployment (Docker, Nginx, Tunnels)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION_READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production Readiness & Security Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION_READINESS_AND_DX_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production DX Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BENCHMARKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Benchmarks (Rust HTTP Core)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TROUBLESHOOTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference & Community
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference & Community
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../API_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core API & Methods Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DOCS_DEVELOPER_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BLOG_POST_LAUNCH/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI Launch Announcement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BLOG_POST_NEXTJS_VS_PYDATAUI/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Next.js vs PyDataUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MIGRATION_0_3_0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration Guide (v0.3.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MIGRATION_0_2_1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration Guide (v0.2.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CONTRIBUTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CODE_OF_CONDUCT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LINKEDIN_POST/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Social & Press Kit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-the-rendering-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. The Rendering Model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. The Rendering Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-runs-where" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What runs where
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-server-side-rendering-ssr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Server-Side Rendering (SSR)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Server-Side Rendering (SSR)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-fragments-partial-ssr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Fragments (partial SSR)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-server-actions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Server actions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-json-apis-next-to-your-pages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 JSON APIs next to your pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-client-islands-with-alpinejs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Client Islands with Alpine.js
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Client Islands with Alpine.js">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-seeding-client-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Seeding client state
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-clienttrue-widgets-0-network-round-trips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 client=True widgets (0 network round-trips)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-sync-local-first-server-after-debounce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 sync= — local first, server after debounce
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-alpine-directives-on-any-component" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Alpine directives on any component
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-zero-latency-data-client-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Zero-Latency Data: Client Datasets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Zero-Latency Data: Client Datasets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-embed-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Embed once
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-live-kpi-metrics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Live KPI metrics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-live-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Live tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-live-plotly-charts-plotlyreact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Live Plotly charts (Plotly.react)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-filter-specification-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 Filter specification semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#46-how-big-should-the-embedded-dataset-be" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.6 How big should the embedded dataset be?
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-server-backed-json-deltas-data_url-watch_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Server-Backed JSON Deltas (data_url + watch_keys)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-fully-offline-mode-static-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Fully Offline Mode &amp; Static Assets
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Fully Offline Mode &amp; Static Assets">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-changes-in-offline-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changes in offline mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#serving-your-own-static-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Serving your own static files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-choosing-the-right-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Choosing the Right Layer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-security-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Security Notes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-gotchas-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Gotchas &amp; Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-complete-worked-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Complete Worked Example
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-verifying-these-patterns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Verifying These Patterns
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="client-side-reactivity-server-side-rendering-ssr-guide">Client-Side Reactivity &amp; Server-Side Rendering (SSR) Guide</h1>
+<blockquote>
+<p><strong>SSR by default, client islands on demand.</strong>
+PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire / Hotwire-style), then adds zero-latency browser islands exactly where you need them — without a bundler, <code>node_modules</code>, or a React toolchain.</p>
+</blockquote>
+<p>This guide explains the three rendering layers PyDataUI gives you, how they interact, and runnable recipes for each:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Runs in</th>
+<th>Network traffic</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SSR pages &amp; fragments</strong></td>
+<td>Python (FastAPI process)</td>
+<td>Full page or partial HTML swap</td>
+<td>Data queries, auth, layout, SEO, everything by default</td>
+</tr>
+<tr>
+<td><strong>Alpine client islands</strong></td>
+<td>Browser (<code>$store.pdu</code>)</td>
+<td>None (optional debounced sync)</td>
+<td>Instant widget state, toggles, show/hide, optimistic UI</td>
+</tr>
+<tr>
+<td><strong>Client datasets &amp; JSON deltas</strong></td>
+<td>Browser (<code>PyDataUI.*</code> bridge)</td>
+<td>Embedded JSON once, or <code>fetch()</code> deltas</td>
+<td>0ms KPI/table/Plotly filtering over already-loaded data</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-the-rendering-model">1. The Rendering Model</h2>
+<pre class="mermaid"><code>flowchart LR
+    A[Browser request] --&gt; B["@pdu.page / @app.page&lt;br/&gt;Python executes on the server"]
+    B --&gt; C["Full HTML shell&lt;br/&gt;#pdu-root + client seed + local Alpine"]
+    C --&gt; D{User interaction}
+    D --&gt;|"on_change= handler&lt;br/&gt;(server action)"| E["HTMX POST /_pdu/event/...&lt;br/&gt;server re-renders target"]
+    D --&gt;|"client=True widget"| F["Alpine updates $store.pdu&lt;br/&gt;0 network round-trips"]
+    D --&gt;|"dataset= / filters="| G["PyDataUI.updateClient*&lt;br/&gt;recomputes from embedded JSON"]
+    D --&gt;|"data_url= + watch_keys="| H["fetch JSON figure spec&lt;br/&gt;Plotly.react in place"]
+    E --&gt; C</code></pre>
+<p>Three facts make the model predictable in production:</p>
+<ol>
+<li><strong>The server is always the source of truth.</strong> Every page is generated by a Python function on each full request.</li>
+<li><strong>HTMX swaps HTML, not JSON.</strong> Interactive widgets post to <code>/_pdu/event/...</code> and replace only the target element.</li>
+<li><strong>Alpine only manages local client state.</strong> It never owns data fetching or auth; those stay on FastAPI.</li>
+</ol>
+<blockquote>
+<p><strong>Scope note:</strong> this is server-rendered HTML with client islands — not a Next.js clone. There is no file-system router, bundler, or React Server Components; routes are decorator-based (<code>@pdu.page</code> / <code>@app.page</code>) and components render to HTML in Python.</p>
+</blockquote>
+<h3 id="what-runs-where">What runs where</h3>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Server round-trip?</th>
+<th>Re-runs Python?</th>
+<th>DOM update</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@pdu.page</code> initial load</td>
+<td>Yes (document)</td>
+<td>Yes</td>
+<td>Full HTML shell</td>
+</tr>
+<tr>
+<td>Widget with <code>on_change=</code> (keyed widget in a page)</td>
+<td>Yes (HTMX POST)</td>
+<td>Yes (page or fragment)</td>
+<td>Target element swap</td>
+</tr>
+<tr>
+<td><code>@pdu.fragment</code> widget/event</td>
+<td>Yes (HTMX POST)</td>
+<td>Only the fragment</td>
+<td>Fragment container swap</td>
+</tr>
+<tr>
+<td><code>client=True</code> widget</td>
+<td><strong>No</strong></td>
+<td>No</td>
+<td>Alpine <code>x-model</code> locally</td>
+</tr>
+<tr>
+<td><code>client=True, sync="400ms"</code></td>
+<td>After debounce</td>
+<td>Yes</td>
+<td>Local first, then server swap</td>
+</tr>
+<tr>
+<td><code>dataset=</code> / <code>filters=</code> bindings</td>
+<td><strong>No</strong></td>
+<td>No</td>
+<td><code>PyDataUI.updateClientMetric/Table/Plotly</code></td>
+</tr>
+<tr>
+<td><code>data_url=</code> + <code>watch_keys=</code></td>
+<td>Yes (<code>fetch</code>)</td>
+<td>No (your JSON endpoint)</td>
+<td><code>Plotly.react()</code> in place</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="2-server-side-rendering-ssr">2. Server-Side Rendering (SSR)</h2>
+<h3 id="21-pages">2.1 Pages</h3>
+<p>Track 1 (procedural, Streamlit-style — the default app):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops Dashboard"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"zinc"</span><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">with</span> <span class="n">pdu</span><span class="o">.</span><span class="n">sidebar</span><span class="p">():</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Region"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"APAC"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"region"</span><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Ops Dashboard"</span><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Active nodes"</span><span class="p">,</span> <span class="s2">"16 / 16"</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="s2">"+2"</span><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">load_nodes</span><span class="p">())</span>
+</span></code></pre></div>
+<p>Track 2 (<code>App</code> instances, mounted or standalone):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Billing"</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/billing"</span><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">billing</span><span class="p">():</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">return</span> <span class="n">Box</span><span class="p">(</span><span class="n">Text</span><span class="p">(</span><span class="s2">"Invoices"</span><span class="p">))</span>
+</span></code></pre></div>
+<p>Every request runs the page function in the FastAPI process with full access to <code>Depends()</code>, sessions, and your Python data stack. There is no client-side router and no hydration bundle.</p>
+<h3 id="22-fragments-partial-ssr">2.2 Fragments (partial SSR)</h3>
+<p>A fragment re-executes only its own Python function and swaps only its own container — not the whole page:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">fragment</span><span class="p">(</span><span class="n">run_every</span><span class="o">=</span><span class="s2">"2s"</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">live_metrics</span><span class="p">():</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Throughput"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">get_throughput</span><span class="p">()</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> req/s"</span><span class="p">)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">line_chart</span><span class="p">(</span><span class="n">get_history</span><span class="p">())</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">page</span><span class="p">():</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Live telemetry"</span><span class="p">)</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">live_metrics</span><span class="p">()</span>
+</span></code></pre></div>
+<ul>
+<li>Widgets inside the fragment re-run <strong>only</strong> the fragment.</li>
+<li><code>run_every="2s"</code> (or <code>run_every=5</code>) adds HTMX polling so the fragment refreshes itself.</li>
+<li>Fragments are the right default for polling dashboards and chat panes: less server work and less DOM churn than a full-page re-render.</li>
+</ul>
+<h3 id="23-server-actions">2.3 Server actions</h3>
+<p>Track 1 keyed widgets inside a page/fragment auto-wire to the server (no extra code needed):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">():</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"day"</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Selected on the server: </span><span class="si">{</span><span class="n">pdu</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="s1">'day'</span><span class="p">,</span><span class="w"> </span><span class="s1">'All'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Any explicit handler works too:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">app_page</span><span class="p">():</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">if</span> <span class="n">pdu</span><span class="o">.</span><span class="n">button</span><span class="p">(</span><span class="s2">"Refresh data"</span><span class="p">):</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>        <span class="n">refresh_cache</span><span class="p">()</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">load_rows</span><span class="p">())</span>
+</span></code></pre></div>
+<h3 id="24-json-apis-next-to-your-pages">2.4 JSON APIs next to your pages</h3>
+<p>Server endpoints live on the same FastAPI app and are documented at <code>/docs</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">api</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nd">@api</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/nodes"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">nodes</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"nodes"</span><span class="p">:</span> <span class="n">query_nodes</span><span class="p">()}</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Or the full FastAPI surface:</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nd">@api</span><span class="o">.</span><span class="n">get_fastapi</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/ready"</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">ready</span><span class="p">():</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">}</span>
+</span></code></pre></div>
+<p><code>@app.api</code> handlers inherit session auth/RBAC (pass <code>public=True</code> to opt out) and support both sync and <code>async def</code>.</p>
+<hr />
+<h2 id="3-client-islands-with-alpinejs">3. Client Islands with Alpine.js</h2>
+<p>Alpine.js ships <strong>inside the package</strong> and is served locally on every page (<code>/_pdu/static/js/alpine.min.js</code>), with a CDN fallback only when <code>offline=False</code>.</p>
+<h3 id="31-seeding-client-state">3.1 Seeding client state</h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">client_state</span><span class="p">({</span><span class="s2">"region"</span><span class="p">:</span> <span class="s2">"All"</span><span class="p">,</span> <span class="s2">"min_revenue"</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Region"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"APAC"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"region"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">slider</span><span class="p">(</span><span class="s2">"Minimum revenue"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"min_revenue"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>client_state()</code> writes <code>$store.pdu</code> in the browser. The seed is serialized once per page into:</p>
+<div class="language-html highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/json"</span> <span class="na">id</span><span class="o">=</span><span class="s">"pdu-client-seed"</span><span class="p">&gt;{</span><span class="s2">"region"</span><span class="o">:</span><span class="w"> </span><span class="s2">"All"</span><span class="p">,</span><span class="w"> </span><span class="s2">"min_revenue"</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">}&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</span></code></pre></div>
+<p>and hydrated by the bridge on <code>alpine:init</code>. The JSON is escaped for <code>&lt;/</code> so data cannot break out of the script tag — but everything in the seed is <strong>public to the browser</strong>. Never put secrets, tokens, or sensitive PII in it.</p>
+<p>Read the current seed on the server with:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">get_client_seed</span><span class="p">()</span>  <span class="c1"># -&gt; {"region": "All", "min_revenue": 0}</span>
+</span></code></pre></div>
+<h3 id="32-clienttrue-widgets-0-network-round-trips">3.2 <code>client=True</code> widgets (0 network round-trips)</h3>
+<p>These widgets accept <code>client=True</code> and a <code>key</code>:</p>
+<p><code>text_input</code>, <code>text_area</code>, <code>number_input</code>, <code>slider</code>, <code>selectbox</code>, <code>multiselect</code>, <code>checkbox</code>, <code>radio</code>, <code>switch</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Region"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"APAC"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"region"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<p>renders:</p>
+<div class="language-html highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">&lt;</span><span class="nt">select</span> <span class="na">x-model</span><span class="o">=</span><span class="s">"$store.pdu['region']"</span> <span class="err">...</span><span class="p">&gt;</span>
+</span></code></pre></div>
+<p>Typing/selecting updates <code>$store.pdu.region</code> immediately. No HTMX request, no Python re-run — until something else on the page triggers a server event (or you add <code>sync=</code>).</p>
+<h3 id="33-sync-local-first-server-after-debounce">3.3 <code>sync=</code> — local first, server after debounce</h3>
+<p>Add <code>sync=</code> when the server needs the new value too (for SSR text, queries, validation):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">text_input</span><span class="p">(</span><span class="s2">"Search"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"q"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sync</span><span class="o">=</span><span class="s2">"400ms"</span><span class="p">)</span>  <span class="c1"># hx-trigger="change 400ms"</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">checkbox</span><span class="p">(</span><span class="s2">"Include archived"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"archived"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sync</span><span class="o">=</span><span class="s2">"eager"</span><span class="p">)</span>  <span class="c1"># immediate</span>
+</span></code></pre></div>
+<p>The widget updates instantly in the browser, then posts to the server after the debounce. The page/fragment re-renders with <code>session_state</code> updated, so downstream SSR output reflects the new value.</p>
+<h3 id="34-alpine-directives-on-any-component">3.4 Alpine directives on any component</h3>
+<p>All components accept Alpine props via keyword arguments:</p>
+<table>
+<thead>
+<tr>
+<th>Python prop</th>
+<th>Rendered attribute</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x_data={"open": False}</code></td>
+<td><code>x-data='{"open": false}'</code></td>
+<td>dict/list is JSON-encoded</td>
+</tr>
+<tr>
+<td><code>x_show="open"</code></td>
+<td><code>x-show="open"</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>x_text="$store.pdu.region"</code></td>
+<td><code>x-text="..."</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>x_model="..."</code></td>
+<td><code>x-model="..."</code></td>
+<td>normally set by <code>client=True</code></td>
+</tr>
+<tr>
+<td><code>x_effect="..."</code></td>
+<td><code>x-effect="..."</code></td>
+<td>re-runs when referenced Alpine state changes</td>
+</tr>
+<tr>
+<td><code>x_init="..."</code>, <code>x_cloak=True</code></td>
+<td><code>x-init</code>, <code>x-cloak</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>x_on={"click": "open = !open"}</code></td>
+<td><code>@click="open = !open"</code></td>
+<td>underscores become dots: <code>click_outside</code> → <code>@click.outside</code></td>
+</tr>
+<tr>
+<td><code>x_bind={"disabled": "loading"}</code></td>
+<td><code>:disabled="loading"</code></td>
+<td>underscores become hyphens: <code>aria_label</code> → <code>:aria-label</code></td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">Box</span><span class="p">(</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">Text</span><span class="p">(</span><span class="s2">"Live region"</span><span class="p">,</span> <span class="n">x_text</span><span class="o">=</span><span class="s2">"$store.pdu.region"</span><span class="p">),</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">Button</span><span class="p">(</span><span class="s2">"Toggle"</span><span class="p">,</span> <span class="n">x_on</span><span class="o">=</span><span class="p">{</span><span class="s2">"click"</span><span class="p">:</span> <span class="s2">"open = !open"</span><span class="p">},</span> <span class="n">x_bind</span><span class="o">=</span><span class="p">{</span><span class="s2">"disabled"</span><span class="p">:</span> <span class="s2">"loading"</span><span class="p">}),</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">x_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"open"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"loading"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">x_show</span><span class="o">=</span><span class="s2">"open"</span><span class="p">,</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    <span class="n">x_cloak</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">)</span>
+</span></code></pre></div>
+<hr />
+<h2 id="4-zero-latency-data-client-datasets">4. Zero-Latency Data: Client Datasets</h2>
+<p>The pattern: <strong>embed a dataset once during SSR, then filter/recompute in the browser on every interaction</strong> — 0ms, 0 server CPU, no HTML swaps.</p>
+<h3 id="41-embed-once">4.1 Embed once</h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">analytics</span><span class="p">():</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Sales"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">client_dataset</span><span class="p">(</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>          <span class="c1"># accepts pandas, polars, or list[dict]</span>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>    <span class="o">...</span>
+</span></code></pre></div>
+<p>This emits:</p>
+<div class="language-html highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/json"</span> <span class="na">id</span><span class="o">=</span><span class="s">"pdu-dataset-tips"</span><span class="p">&gt;[{</span><span class="s2">"total_bill"</span><span class="o">:</span><span class="w"> </span><span class="mf">16.99</span><span class="p">,</span><span class="w"> </span><span class="p">...}]&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</span></code></pre></div>
+<p>Read it in the browser with <code>PyDataUI.getDataset("tips")</code>.</p>
+<h3 id="42-live-kpi-metrics">4.2 Live KPI metrics</h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">,</span> <span class="s2">"Thur"</span><span class="p">,</span> <span class="s2">"Fri"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"day_filter"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">pdu</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>    <span class="s2">"Total Revenue"</span><span class="p">,</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    <span class="sa">f</span><span class="s2">"$</span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s1">'total_bill'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">,.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>   <span class="c1"># SSR value on first paint</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span>                      <span class="c1"># dataset name from client_dataset()</span>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    <span class="n">col</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    <span class="n">agg</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">,</span>                           <span class="c1"># sum | mean/avg | min | max | count</span>
+</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>    <span class="n">fmt</span><span class="o">=</span><span class="s2">"$</span><span class="si">{:,.2f}</span><span class="s2">"</span><span class="p">,</span>
+</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span>       <span class="c1"># column -&gt; $store.pdu key</span>
+</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>The SSR value is the first paint. On load and on every filter change, <code>PyDataUI.updateClientMetric()</code> recomputes from the embedded rows.</p>
+<p><code>fmt</code> supports a <code>$</code> prefix, <code>,</code> thousands separators, and <code>.Nf</code> decimals (<code>"{:,}"</code>, <code>.2f</code>, <code>"${:,.2f}"</code>).</p>
+<h3 id="43-live-tables">4.3 Live tables</h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The table body rows are re-rendered client-side from the filtered dataset. <code>max_rows</code> is enforced in the browser (the footer note updates to "Showing X of Y rows").</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Client table updates map the <strong>rendered <code>&lt;th&gt;</code> labels</strong> to dataset keys. If your DataFrame has unusual column names or you hide columns, use <code>dataset=</code>/<code>filters=</code> on a plain <code>pdu.dataframe</code> whose headers match the data keys.</p>
+</div>
+<h3 id="44-live-plotly-charts-plotlyreact">4.4 Live Plotly charts (<code>Plotly.react</code>)</h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>    <span class="n">fig</span><span class="p">,</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>    <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"scatter"</span><span class="p">,</span>          <span class="c1"># scatter (default) | bar | pie | heatmap</span>
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>    <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>    <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span>
+</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>    <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">,</span>
+</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>Supported client-side recompute shapes:</p>
+<table>
+<thead>
+<tr>
+<th><code>kind=</code></th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scatter</code> (default)</td>
+<td>Rebuilds traces grouped by <code>color</code>, preserving the base trace style</td>
+</tr>
+<tr>
+<td><code>bar</code></td>
+<td>Buckets <code>x</code> and aggregates <code>y</code> (<code>agg="sum"</code>/<code>"mean"</code>/<code>"count"</code>)</td>
+</tr>
+<tr>
+<td><code>pie</code></td>
+<td>Counts labels in <code>x</code> (or sums <code>y</code> when provided)</td>
+</tr>
+<tr>
+<td><code>heatmap</code></td>
+<td>Pearson correlation matrix over <code>cols=[...]</code> numbers</td>
+</tr>
+</tbody>
+</table>
+<p>The figure JSON is embedded once in a <code>&lt;script type="application/json"&gt;</code> spec; the bridge calls <code>Plotly.react(target, data, layout, config)</code> so the chart updates in place instead of re-rendering.</p>
+<p>For charts too complex to rebuild from rows (custom traces, annotations, subplots), use <code>data_url</code> below instead of <code>dataset=</code>.</p>
+<h3 id="45-filter-specification-semantics">4.5 Filter specification semantics</h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">}</span>   <span class="c1"># dict: column -&gt; $store.pdu key</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="n">filters</span><span class="o">=</span><span class="p">[</span><span class="s2">"day_filter"</span><span class="p">]</span>          <span class="c1"># list: each key is used as BOTH column and store key</span>
+</span></code></pre></div>
+<ul>
+<li>Values are compared as strings for equality (<code>String(row[col]) === String(storeValue)</code>).</li>
+<li><code>None</code>, <code>""</code>, and <code>"All"</code> mean <strong>"no filter"</strong> for that key.</li>
+<li>Multiple keys are ANDed.</li>
+<li>Filtering is presentation-only — it is <strong>not</strong> an authorization boundary.</li>
+</ul>
+<h3 id="46-how-big-should-the-embedded-dataset-be">4.6 How big should the embedded dataset be?</h3>
+<table>
+<thead>
+<tr>
+<th>Payload</th>
+<th>Guidance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>≤ ~5k rows</td>
+<td>Embed with <code>client_dataset()</code> — great UX, simple</td>
+</tr>
+<tr>
+<td>~5k–50k rows</td>
+<td>Embed only the columns you filter/chart; consider a compact <code>to_dict(orient="records")</code></td>
+</tr>
+<tr>
+<td>Larger / live SQL</td>
+<td>Use <code>data_url=</code> + <code>watch_keys=</code> (JSON deltas) or SSR fragments</td>
+</tr>
+</tbody>
+</table>
+<p>The dataset is inside the HTML document (no gzip-free CDN luck) — if your app is GZip-enabled (it is by default in FastAPI/Starlette setups), large JSON compresses well, but keep the page under a few MB.</p>
+<hr />
+<h2 id="5-server-backed-json-deltas-data_url-watch_keys">5. Server-Backed JSON Deltas (<code>data_url</code> + <code>watch_keys</code>)</h2>
+<p>For large or live data, keep computations on FastAPI and send only compact figure JSON to the browser:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="n">api</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="nd">@api</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">tips</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a>    <span class="n">day</span> <span class="o">=</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"day_filter"</span><span class="p">)</span> <span class="k">if</span> <span class="n">request</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"All"</span>
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
+</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>    <span class="k">if</span> <span class="n">day</span> <span class="o">!=</span> <span class="s2">"All"</span><span class="p">:</span>
+</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>        <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"day"</span><span class="p">]</span> <span class="o">==</span> <span class="n">day</span><span class="p">]</span>
+</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>    <span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
+</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>    <span class="k">return</span> <span class="n">fig</span><span class="o">.</span><span class="n">to_plotly_json</span><span class="p">()</span>          <span class="c1"># {"data": [...], "layout": {...}}</span>
+</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>
+</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-19-16"><a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
+</span><span id="__span-19-17"><a id="__codelineno-19-17" name="__codelineno-19-17" href="#__codelineno-19-17"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"day_filter"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-19-18"><a id="__codelineno-19-18" name="__codelineno-19-18" href="#__codelineno-19-18"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
+</span><span id="__span-19-19"><a id="__codelineno-19-19" name="__codelineno-19-19" href="#__codelineno-19-19"></a>        <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">(),</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">),</span>
+</span><span id="__span-19-20"><a id="__codelineno-19-20" name="__codelineno-19-20" href="#__codelineno-19-20"></a>        <span class="n">data_url</span><span class="o">=</span><span class="s2">"/api/tips"</span><span class="p">,</span>
+</span><span id="__span-19-21"><a id="__codelineno-19-21" name="__codelineno-19-21" href="#__codelineno-19-21"></a>        <span class="n">watch_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"day_filter"</span><span class="p">],</span>
+</span><span id="__span-19-22"><a id="__codelineno-19-22" name="__codelineno-19-22" href="#__codelineno-19-22"></a>    <span class="p">)</span>
+</span></code></pre></div>
+<p>How it works:</p>
+<ol>
+<li>On Alpine init and whenever a <code>watch_keys</code> store value changes, the bridge calls
+   <code>PyDataUI.fetchPlotly(target, "/api/tips", {day_filter: $store.pdu.day_filter})</code>.</li>
+<li>It performs a same-origin <code>fetch()</code> with the session cookie, so your <code>@app.api</code> auth/RBAC applies.</li>
+<li>The endpoint returns a Plotly figure spec; the bridge calls <code>Plotly.react()</code> — <strong>no HTML swap, no <code>#pdu-root</code> re-render</strong>.</li>
+</ol>
+<p>Notes:</p>
+<ul>
+<li>Without <code>watch_keys</code>, the chart loads once via <code>x-init</code>.</li>
+<li>The endpoint is a normal FastAPI route — query params arrive as strings; validate them server-side.</li>
+<li>This pattern pairs well with <code>client=True</code> widgets (instant UI) while the server does the heavy querying.</li>
+</ul>
+<hr />
+<h2 id="6-fully-offline-mode-static-assets">6. Fully Offline Mode &amp; Static Assets</h2>
+<p><code>offline=True</code> removes <strong>every external CDN dependency</strong> — useful for air-gapped deployments, kiosks, and regulated environments.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># Track 1</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="k">def</span><span class="w"> </span><span class="nf">app_page</span><span class="p">():</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Air-gapped BI"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="c1"># Track 2</span>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Air-gapped"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="c1"># Or globally after import</span>
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="n">pdu</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">offline</span> <span class="o">=</span> <span class="kc">True</span>
+</span></code></pre></div>
+<h3 id="what-changes-in-offline-mode">What changes in offline mode</h3>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Online (default)</th>
+<th><code>offline=True</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alpine.js</td>
+<td>Local bundle (<code>/_pdu/static/js/alpine.min.js</code>) with CDN fallback</td>
+<td>Local only</td>
+</tr>
+<tr>
+<td>htmx + ws extension</td>
+<td>Local with CDN fallback</td>
+<td>Local only</td>
+</tr>
+<tr>
+<td>Chart.js</td>
+<td>Local (<code>/_pdu/static/js/chart.umd.min.js</code>) with CDN fallback</td>
+<td>Local only</td>
+</tr>
+<tr>
+<td>Plotly.js</td>
+<td>CDN (<code>cdn.plot.ly</code>) when charts exist*</td>
+<td>Local <code>/_pdu/static/plotly.min.js</code> from the installed <code>plotly</code> package</td>
+</tr>
+<tr>
+<td>Tailwind</td>
+<td>Play CDN (JIT)</td>
+<td><strong>Removed</strong> — precompiled utilities in <code>pydataui.css</code> only</td>
+</tr>
+<tr>
+<td>PWA manifest/service worker</td>
+<td>Served locally</td>
+<td>Served locally</td>
+</tr>
+</tbody>
+</table>
+<p>* Set <code>App(include_plotlyjs="local")</code> (or <code>True</code> with <code>offline=True</code>) to force the local Plotly bundle in online mode too.</p>
+<div class="admonition warning">
+<p class="admonition-title">Tailwind in offline mode</p>
+<p>The Tailwind Play CDN is a JIT compiler. With <code>offline=True</code> there is no JIT, so only the utility subset compiled into <code>pydataui.css</code> (responsive/grid/spacing/flex/dark-mode tokens used by built-in components) is available. Custom arbitrary Tailwind classes (e.g. <code>w-[437px]</code>, one-off shades) will not exist. Use inline <code>style=</code>, <code>pdu.set_page_config</code>-level <code>custom_css</code>/<code>stylesheets</code>, or <code>mount_static()</code> assets for bespoke styling.</p>
+</div>
+<h3 id="serving-your-own-static-files">Serving your own static files</h3>
+<p><code>mount_static()</code> is a thin wrapper around Starlette/FastAPI <code>StaticFiles</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">mount_static</span><span class="p">(</span><span class="s2">"/public"</span><span class="p">,</span> <span class="s2">"./public"</span><span class="p">)</span>                  <span class="c1"># http://host/public/... </span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">mount_static</span><span class="p">(</span><span class="s2">"/docs-site"</span><span class="p">,</span> <span class="s2">"./site"</span><span class="p">,</span> <span class="n">html</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>      <span class="c1"># serve index.html for directories</span>
+</span></code></pre></div>
+<ul>
+<li><code>html=True</code> serves <code>index.html</code> for directory routes (static documentation sites, SPA exports).</li>
+<li>Package assets are served under <code>/_pdu/static/{path}</code>; path traversal (<code>..</code>) is rejected (403/404).</li>
+<li>Under a sub-mounted app (<code>path="/ui"</code>), mounted URLs are automatically prefixed.</li>
+</ul>
+<hr />
+<h2 id="7-choosing-the-right-layer">7. Choosing the Right Layer</h2>
+<table>
+<thead>
+<tr>
+<th>You need…</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fresh data from SQL/Pandas per request, auth, SEO</td>
+<td>SSR page (<code>@pdu.page</code>)</td>
+</tr>
+<tr>
+<td>Re-render just one panel on a widget change</td>
+<td><code>@pdu.fragment</code></td>
+</tr>
+<tr>
+<td>Live polling telemetry</td>
+<td><code>@pdu.fragment(run_every="2s")</code></td>
+</tr>
+<tr>
+<td>Instant toggles, show/hide, local validation UI</td>
+<td><code>client=True</code> / Alpine props</td>
+</tr>
+<tr>
+<td>Instant UI <strong>and</strong> server needs the value</td>
+<td><code>client=True, sync="400ms"</code></td>
+</tr>
+<tr>
+<td>0ms filtering of data already sent to the browser</td>
+<td><code>client_dataset()</code> + <code>dataset=</code>/<code>filters=</code></td>
+</tr>
+<tr>
+<td>Large datasets or heavy recompute</td>
+<td><code>data_url=</code> + <code>watch_keys=</code></td>
+</tr>
+<tr>
+<td>Air-gapped / no external requests</td>
+<td><code>offline=True</code></td>
+</tr>
+<tr>
+<td>Bespoke CSS/JS bundles</td>
+<td><code>mount_static()</code> + <code>stylesheets</code>/<code>scripts</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Rule of thumb:</strong> start with SSR. Add an Alpine island only for interactions that must feel instantaneous. Promote to <code>client_dataset</code> when a filter should not touch the server. Promote to <code>data_url</code> when the data is too big to embed.</p>
+<hr />
+<h2 id="8-security-notes">8. Security Notes</h2>
+<ul>
+<li><strong>The client seed and datasets are public.</strong> They are serialized into the HTML document. Never include secrets, API tokens, or data the current user is not allowed to see.</li>
+<li><strong>Auth stays server-side.</strong> Use <code>@pdu.page(roles=[...])</code>, <code>@app.api(public=False, roles=[...])</code>, and <code>Depends()</code> on FastAPI routes. Alpine state must never be trusted for authorization.</li>
+<li><strong><code>data_url</code> endpoints need their own checks.</strong> <code>fetchPlotly</code> sends the session cookie; your endpoint still must validate the session and parameters.</li>
+<li><strong>Client filters are presentation-only.</strong> Anyone can edit <code>$store.pdu</code> in devtools; treat filtered views as cosmetic.</li>
+<li><strong>XSS:</strong> the seed and dataset JSON escape <code>&lt;/</code>, and component text is HTML-escaped. Do not build raw HTML from untrusted input via <code>RawHtml</code>.</li>
+</ul>
+<hr />
+<h2 id="9-gotchas-limits">9. Gotchas &amp; Limits</h2>
+<ol>
+<li><strong><code>client=True</code> requires a <code>key</code>.</strong> Without it there is nothing to bind to <code>$store.pdu</code>.</li>
+<li><strong><code>client_state</code> is per session when inside a request.</strong> Outside a request context it falls back to a module-level seed (useful for tests, not for multi-user apps).</li>
+<li><strong>Initial values are SSR values.</strong> A <code>client=True</code> widget with <code>sync=</code> shows the SSR value until the first sync; use <code>sync="eager"</code> if the server must agree immediately.</li>
+<li><strong>Offline mode does not ship Tailwind JIT.</strong> See the warning above.</li>
+<li><strong>Plotly local serving requires <code>plotly</code> installed.</strong> <code>/_pdu/static/plotly.min.js</code> is produced from the installed package; if Plotly is absent, charts cannot render offline.</li>
+<li><strong>Client table headers must match dataset keys</strong> (the bridge maps <code>&lt;th&gt;</code> text to JSON keys).</li>
+<li><strong>No file-system router, bundler, or React Server Components.</strong> If you need those mechanics, this is the wrong framework — use Next.js.</li>
+<li><strong><code>x-effect</code> re-runs on every referenced store-key change.</strong> Keep expressions cheap; do not <code>fetch()</code> in one (use <code>data_url</code>/<code>watch_keys</code> for that).</li>
+</ol>
+<hr />
+<h2 id="10-complete-worked-example">10. Complete Worked Example</h2>
+<p>A FastAPI app with SSR pages, instant Alpine filters, 0ms client-side filtering, and a server-backed chart delta — all offline:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ui</span>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="n">api</span> <span class="o">=</span> <span class="n">ui</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span>
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>
+</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="nd">@api</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
+</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">tips_delta</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>    <span class="n">day</span> <span class="o">=</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"day_filter"</span><span class="p">)</span> <span class="k">if</span> <span class="n">request</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"All"</span>
+</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">df</span> <span class="k">if</span> <span class="n">day</span> <span class="o">==</span> <span class="s2">"All"</span> <span class="k">else</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"day"</span><span class="p">]</span> <span class="o">==</span> <span class="n">day</span><span class="p">]</span>
+</span><span id="__span-22-11"><a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>    <span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">nbins</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</span><span id="__span-22-12"><a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>    <span class="k">return</span> <span class="n">fig</span><span class="o">.</span><span class="n">to_plotly_json</span><span class="p">()</span>
+</span><span id="__span-22-13"><a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>
+</span><span id="__span-22-14"><a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a><span class="nd">@ui</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-22-15"><a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
+</span><span id="__span-22-16"><a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Hybrid BI"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-22-17"><a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a>
+</span><span id="__span-22-18"><a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">client_state</span><span class="p">({</span><span class="s2">"day_filter"</span><span class="p">:</span> <span class="s2">"All"</span><span class="p">})</span>
+</span><span id="__span-22-19"><a id="__codelineno-22-19" name="__codelineno-22-19" href="#__codelineno-22-19"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">client_dataset</span><span class="p">(</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
+</span><span id="__span-22-20"><a id="__codelineno-22-20" name="__codelineno-22-20" href="#__codelineno-22-20"></a>
+</span><span id="__span-22-21"><a id="__codelineno-22-21" name="__codelineno-22-21" href="#__codelineno-22-21"></a>    <span class="k">with</span> <span class="n">ui</span><span class="o">.</span><span class="n">sidebar</span><span class="p">():</span>
+</span><span id="__span-22-22"><a id="__codelineno-22-22" name="__codelineno-22-22" href="#__codelineno-22-22"></a>        <span class="n">ui</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">,</span> <span class="s2">"Thur"</span><span class="p">,</span> <span class="s2">"Fri"</span><span class="p">],</span>
+</span><span id="__span-22-23"><a id="__codelineno-22-23" name="__codelineno-22-23" href="#__codelineno-22-23"></a>                     <span class="n">key</span><span class="o">=</span><span class="s2">"day_filter"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-22-24"><a id="__codelineno-22-24" name="__codelineno-22-24" href="#__codelineno-22-24"></a>        <span class="n">ui</span><span class="o">.</span><span class="n">caption</span><span class="p">(</span><span class="s2">"Filters apply instantly in the browser."</span><span class="p">)</span>
+</span><span id="__span-22-25"><a id="__codelineno-22-25" name="__codelineno-22-25" href="#__codelineno-22-25"></a>
+</span><span id="__span-22-26"><a id="__codelineno-22-26" name="__codelineno-22-26" href="#__codelineno-22-26"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Restaurant Analytics"</span><span class="p">)</span>
+</span><span id="__span-22-27"><a id="__codelineno-22-27" name="__codelineno-22-27" href="#__codelineno-22-27"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Total Revenue"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"$</span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s1">'total_bill'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">,.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span id="__span-22-28"><a id="__codelineno-22-28" name="__codelineno-22-28" href="#__codelineno-22-28"></a>              <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">col</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">agg</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">,</span>
+</span><span id="__span-22-29"><a id="__codelineno-22-29" name="__codelineno-22-29" href="#__codelineno-22-29"></a>              <span class="n">fmt</span><span class="o">=</span><span class="s2">"$</span><span class="si">{:,.2f}</span><span class="s2">"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">})</span>
+</span><span id="__span-22-30"><a id="__codelineno-22-30" name="__codelineno-22-30" href="#__codelineno-22-30"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Bills"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span id="__span-22-31"><a id="__codelineno-22-31" name="__codelineno-22-31" href="#__codelineno-22-31"></a>              <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">agg</span><span class="o">=</span><span class="s2">"count"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">})</span>
+</span><span id="__span-22-32"><a id="__codelineno-22-32" name="__codelineno-22-32" href="#__codelineno-22-32"></a>
+</span><span id="__span-22-33"><a id="__codelineno-22-33" name="__codelineno-22-33" href="#__codelineno-22-33"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span>
+</span><span id="__span-22-34"><a id="__codelineno-22-34" name="__codelineno-22-34" href="#__codelineno-22-34"></a>                 <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">25</span><span class="p">)</span>
+</span><span id="__span-22-35"><a id="__codelineno-22-35" name="__codelineno-22-35" href="#__codelineno-22-35"></a>
+</span><span id="__span-22-36"><a id="__codelineno-22-36" name="__codelineno-22-36" href="#__codelineno-22-36"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
+</span><span id="__span-22-37"><a id="__codelineno-22-37" name="__codelineno-22-37" href="#__codelineno-22-37"></a>        <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">),</span>
+</span><span id="__span-22-38"><a id="__codelineno-22-38" name="__codelineno-22-38" href="#__codelineno-22-38"></a>        <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span>
+</span><span id="__span-22-39"><a id="__codelineno-22-39" name="__codelineno-22-39" href="#__codelineno-22-39"></a>        <span class="n">kind</span><span class="o">=</span><span class="s2">"scatter"</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">,</span>
+</span><span id="__span-22-40"><a id="__codelineno-22-40" name="__codelineno-22-40" href="#__codelineno-22-40"></a>    <span class="p">)</span>
+</span><span id="__span-22-41"><a id="__codelineno-22-41" name="__codelineno-22-41" href="#__codelineno-22-41"></a>
+</span><span id="__span-22-42"><a id="__codelineno-22-42" name="__codelineno-22-42" href="#__codelineno-22-42"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">subheader</span><span class="p">(</span><span class="s2">"Server-computed histogram"</span><span class="p">)</span>
+</span><span id="__span-22-43"><a id="__codelineno-22-43" name="__codelineno-22-43" href="#__codelineno-22-43"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
+</span><span id="__span-22-44"><a id="__codelineno-22-44" name="__codelineno-22-44" href="#__codelineno-22-44"></a>        <span class="n">px</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">nbins</span><span class="o">=</span><span class="mi">20</span><span class="p">),</span>
+</span><span id="__span-22-45"><a id="__codelineno-22-45" name="__codelineno-22-45" href="#__codelineno-22-45"></a>        <span class="n">data_url</span><span class="o">=</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">watch_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"day_filter"</span><span class="p">],</span>
+</span><span id="__span-22-46"><a id="__codelineno-22-46" name="__codelineno-22-46" href="#__codelineno-22-46"></a>    <span class="p">)</span>
+</span><span id="__span-22-47"><a id="__codelineno-22-47" name="__codelineno-22-47" href="#__codelineno-22-47"></a>
+</span><span id="__span-22-48"><a id="__codelineno-22-48" name="__codelineno-22-48" href="#__codelineno-22-48"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span id="__span-22-49"><a id="__codelineno-22-49" name="__codelineno-22-49" href="#__codelineno-22-49"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+</span></code></pre></div>
+<p>What happens on a Day change:</p>
+<ol>
+<li>Alpine updates <code>$store.pdu.day_filter</code> instantly (widget re-renders no network).</li>
+<li><code>PyDataUI.updateClientMetric</code> recomputes both KPIs from the embedded dataset.</li>
+<li><code>PyDataUI.updateClientTable</code> re-filters the table rows.</li>
+<li><code>PyDataUI.updateClientPlotly</code> redraws the scatter via <code>Plotly.react</code>.</li>
+<li><code>fetchPlotly</code> GETs <code>/api/tips?day_filter=Sun</code> and the server-computed histogram redraws — no HTML swap anywhere.</li>
+</ol>
+<hr />
+<h2 id="11-verifying-these-patterns">11. Verifying These Patterns</h2>
+<p>The behaviors above are covered by <code>tests/test_v1_9_1_hybrid_client_server.py</code>, including:</p>
+<ul>
+<li>SSR hydration of <code>#pdu-client-seed</code> and <code>x-model="$store.pdu['...']"</code></li>
+<li>Plotly JS loaded once per page</li>
+<li>Offline mode emitting zero CDN URLs and serving local bundles</li>
+<li><code>client_dataset</code> → <code>updateClientMetric</code> / <code>updateClientPlotly</code> / <code>updateClientTable</code> wiring</li>
+<li><code>mount_static()</code> serving user assets and rejecting path traversal</li>
+<li>Server-keyed widget reactivity via <code>/_pdu/event/...</code></li>
+</ul>
+<p>Run them with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>.<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/test_v1_9_1_hybrid_client_server.py<span class="w"> </span>-v
+</span></code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

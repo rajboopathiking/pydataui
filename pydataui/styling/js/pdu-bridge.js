@@ -333,12 +333,14 @@
                                 node.classList.add('text-destructive');
                             } else if (data.status === 'done') {
                                 message.innerText = (data.message || label) + ' — complete';
+                            } else if (data.status === 'cancelled') {
+                                message.innerText = (data.message || label) + ' — cancelled';
                             } else if (data.message) {
                                 message.innerText = data.message;
                             }
                         }
                         node.setAttribute('data-pdu-task-status', data.status || 'running');
-                        if (data.status === 'done' || data.status === 'error' || data.status === 'timeout') {
+                        if (data.status === 'done' || data.status === 'error' || data.status === 'cancelled' || data.status === 'timeout') {
                             source.close();
                         }
                     };

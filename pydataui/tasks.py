@@ -12,6 +12,8 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import inspect
+import json
+import math
 import multiprocessing
 import os
 import threading
@@ -25,23 +27,82 @@ __all__ = [
     "TaskRegistry",
     "TaskStatus",
     "background",
+    "cancel_task",
     "get_task",
     "registry",
+    "task_payload",
     "task_progress",
     "task_status",
 ]
 
-_TASK_TERMINAL = ("done", "error")
+_TASK_TERMINAL = ("done", "error", "cancelled")
 
 
 class TaskRegistry:
     """Thread-safe registry of background tasks with progress events."""
 
-    def __init__(self) -> None:
+    def __init__(self, max_tasks: int = 200, ttl_seconds: float = 3600.0) -> None:
         self._tasks: Dict[str, Dict[str, Any]] = {}
+        self._futures: Dict[str, "concurrent.futures.Future[Any]"] = {}
         self._lock = threading.RLock()
+        self._max_tasks = max(1, int(max_tasks))
+        self._ttl_seconds = max(0.0, float(ttl_seconds))
         self._thread_pool: Optional[concurrent.futures.ThreadPoolExecutor] = None
         self._process_pool: Optional[concurrent.futures.ProcessPoolExecutor] = None
+
+    def _prune_locked(self, now: Optional[float] = None) -> None:
+        now = time.time() if now is None else now
+        for task_id, record in list(self._tasks.items()):
+            if record.get("status") not in _TASK_TERMINAL:
+                continue
+            finished = record.get("finished_at") or record.get("updated_at") or record.get("created_at") or now
+            if now - float(finished) > self._ttl_seconds:
+                self._tasks.pop(task_id, None)
+                self._futures.pop(task_id, None)
+        if len(self._tasks) > self._max_tasks:
+            ordered = sorted(
+                self._tasks.items(),
+                key=lambda item: (
+                    item[1].get("status") not in _TASK_TERMINAL,
+                    item[1].get("created_at") or 0.0,
+                ),
+            )
+            for task_id, _ in ordered[: len(self._tasks) - self._max_tasks]:
+                self._tasks.pop(task_id, None)
+                self._futures.pop(task_id, None)
+
+    def _track_future(self, task_id: str, future: "concurrent.futures.Future[Any]") -> None:
+        with self._lock:
+            self._futures[task_id] = future
+
+    def _forget_future(self, task_id: str) -> None:
+        with self._lock:
+            self._futures.pop(task_id, None)
+
+    def is_cancelled(self, task_id: str) -> bool:
+        with self._lock:
+            record = self._tasks.get(task_id)
+            return bool(record and record.get("status") == "cancelled")
+
+    def cancel(self, task_id: str) -> bool:
+        """Request cancellation. Running Python code cannot be preempted; tasks should
+        observe ``cancel_requested`` via ``task_progress`` loops."""
+        with self._lock:
+            record = self._tasks.get(task_id)
+            if record is None or record.get("status") in _TASK_TERMINAL:
+                return False
+            future = self._futures.get(task_id)
+            now = time.time()
+            record.update(
+                status="cancelled",
+                cancel_requested=True,
+                finished_at=now,
+                updated_at=now,
+                message=record.get("message") or "Cancelled",
+            )
+        if future is not None:
+            future.cancel()
+        return True
 
     def _thread_executor(self) -> concurrent.futures.ThreadPoolExecutor:
         with self._lock:
@@ -86,6 +147,7 @@ class TaskRegistry:
             "meta": meta or {},
         }
         with self._lock:
+            self._prune_locked(now)
             self._tasks[task_id] = record
         return task_id
 
@@ -98,9 +160,17 @@ class TaskRegistry:
             record["updated_at"] = time.time()
 
     def mark_running(self, task_id: str) -> None:
+        with self._lock:
+            record = self._tasks.get(task_id)
+            if record is None or record.get("status") == "cancelled":
+                return
         self.update(task_id, status="running", started_at=time.time())
 
     def complete(self, task_id: str, result: Any = None) -> None:
+        with self._lock:
+            record = self._tasks.get(task_id)
+            if record is None or record.get("status") == "cancelled":
+                return
         self.update(
             task_id,
             status="done",
@@ -110,6 +180,10 @@ class TaskRegistry:
         )
 
     def fail(self, task_id: str, error: str) -> None:
+        with self._lock:
+            record = self._tasks.get(task_id)
+            if record is None or record.get("status") == "cancelled":
+                return
         self.update(
             task_id,
             status="error",
@@ -119,11 +193,13 @@ class TaskRegistry:
 
     def get(self, task_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
+            self._prune_locked()
             record = self._tasks.get(task_id)
             return dict(record) if record is not None else None
 
     def all(self) -> Dict[str, Dict[str, Any]]:
         with self._lock:
+            self._prune_locked()
             return {tid: dict(rec) for tid, rec in self._tasks.items()}
 
     def wait(self, task_id: str, timeout: Optional[float] = None) -> Optional[Dict[str, Any]]:
@@ -141,6 +217,7 @@ class TaskRegistry:
             pools = [p for p in (self._thread_pool, self._process_pool) if p is not None]
             self._thread_pool = None
             self._process_pool = None
+            self._futures.clear()
         for pool in pools:
             try:
                 pool.shutdown(wait=False, cancel_futures=True)
@@ -161,6 +238,8 @@ def task_progress(value: float, message: str = "") -> None:
     except (TypeError, ValueError):
         return
     task_id = _task_context.get()
+    if task_id and registry.is_cancelled(task_id):
+        return
     if _progress_queue is not None:
         try:
             _progress_queue.put((task_id, progress, str(message or "")))
@@ -199,7 +278,9 @@ def _run_process_task(task_id: str, fn: Callable[..., Any], args: tuple, kwargs:
 
 def _submit_thread(fn: Callable[..., Any], args: tuple, kwargs: dict, owner: Optional[str]) -> str:
     task_id = registry.create(fn, mode="thread", owner_session_id=owner)
-    registry._thread_executor().submit(_run_thread_task, task_id, fn, args, kwargs)
+    future = registry._thread_executor().submit(_run_thread_task, task_id, fn, args, kwargs)
+    registry._track_future(task_id, future)
+    future.add_done_callback(lambda _f: registry._forget_future(task_id))
     return task_id
 
 
@@ -220,12 +301,20 @@ def _submit_process(fn: Callable[..., Any], args: tuple, kwargs: dict, owner: Op
 
     def on_done(future: "concurrent.futures.Future[Any]") -> None:
         stop.set()
+        registry._forget_future(task_id)
         try:
             result = future.result()
+        except concurrent.futures.CancelledError:
+            registry.cancel(task_id)
         except BaseException as exc:
             registry.fail(task_id, f"{type(exc).__name__}: {exc}")
         else:
             registry.complete(task_id, result=result)
+        finally:
+            try:
+                executor.shutdown(wait=False, cancel_futures=True)
+            except TypeError:
+                executor.shutdown(wait=False)
 
     executor = concurrent.futures.ProcessPoolExecutor(
         max_workers=1,
@@ -236,6 +325,7 @@ def _submit_process(fn: Callable[..., Any], args: tuple, kwargs: dict, owner: Op
     registry.mark_running(task_id)
     threading.Thread(target=monitor, daemon=True, name=f"pdu-task-monitor-{task_id[:8]}").start()
     future = executor.submit(_run_process_task, task_id, fn, args, kwargs)
+    registry._track_future(task_id, future)
     future.add_done_callback(on_done)
     return task_id
 
@@ -289,6 +379,32 @@ def background(func: Optional[Callable[..., Any]] = None, *, mode: str = "thread
 def get_task(task_id: str) -> Optional[Dict[str, Any]]:
     """Return the current status dictionary for a task, or None when unknown."""
     return registry.get(task_id)
+
+
+def cancel_task(task_id: str) -> bool:
+    """Request cancellation for a queued or running task (cooperative once running)."""
+    return registry.cancel(task_id)
+
+
+def _jsonable(value: Any) -> Any:
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {str(key): _jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_jsonable(item) for item in value]
+    try:
+        json.dumps(value)
+        return value
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def task_payload(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Return a JSON-safe copy of a task record (DataFrames, dates, sets included)."""
+    return _jsonable(dict(record))
 
 
 class TaskStatus:

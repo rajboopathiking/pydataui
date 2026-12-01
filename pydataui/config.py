@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '1.9.6'
+    version: str = '2.0.0'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -32,7 +32,11 @@ class AppConfig:
     include_alpine: bool = True
     include_plotlyjs: Any = 'auto'
     offline: bool = False
-    storage: Optional[str] = None  # None / 'memory' / 'sqlite' / 'sqlite:///path/to/storage.db'
+    storage: Optional[str] = None  # None / 'memory' / 'sqlite' / 'sqlite:///path/to/storage.db' / 'signed'
+    session_secret_file: Optional[str] = None  # shared signing secret path for storage='signed'
+    session_cookie_max_bytes: int = 4000  # browser cookie size guard
+    base_url: Optional[str] = None  # public URL for canonical/OG links behind proxies
+    static_cache_max_age: int = 3600  # default Cache-Control max-age for static pages
     root_path: str = ''
     backend: str = 'fastapi'
     pwa: bool = True

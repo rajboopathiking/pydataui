@@ -903,7 +903,7 @@ class SchemaViewer(Component):
 
 
 # ==============================================================================
-# VirtualTable — server-sliced table for very large datasets (v1.9.6)
+# VirtualTable — server-sliced table for very large datasets (v2.0.0)
 # ==============================================================================
 
 import math as _math
@@ -911,22 +911,45 @@ import threading as _threading
 from collections import OrderedDict as _OrderedDict
 
 _vtable_lock = _threading.RLock()
-_vtable_sources: "_OrderedDict[str, Any]" = _OrderedDict()
+_vtable_sources: "_OrderedDict[str, Dict[str, Any]]" = _OrderedDict()
 _VTABLE_MAX_REGISTERED = 256
 
 
-def register_virtual_table(table_id: str, source: Any) -> None:
-    """Register (or refresh) a data source served by the virtual-table endpoint."""
+def _current_session_id() -> Optional[str]:
+    try:
+        from ..state import _current_session
+        session = _current_session.get()
+        return getattr(session, "session_id", None) if session is not None else None
+    except Exception:
+        return None
+
+
+def register_virtual_table(table_id: str, source: Any, owner_session_id: Optional[str] = None) -> None:
+    """Register (or refresh) a data source served by the virtual-table endpoint.
+
+    The owning session is recorded so ``/_pdu/vtable/{id}`` can reject requests
+    from other browser sessions. Anonymous/session-less construction records
+    ``None`` and leaves access keyed solely by the unguessable table id.
+    """
     with _vtable_lock:
-        _vtable_sources[table_id] = source
+        _vtable_sources[table_id] = {
+            "source": source,
+            "owner_session_id": owner_session_id,
+        }
         _vtable_sources.move_to_end(table_id)
         while len(_vtable_sources) > _VTABLE_MAX_REGISTERED:
             _vtable_sources.popitem(last=False)
 
 
-def get_virtual_table_source(table_id: str) -> Any:
+def get_virtual_table_entry(table_id: str) -> Optional[Dict[str, Any]]:
     with _vtable_lock:
-        return _vtable_sources.get(table_id)
+        entry = _vtable_sources.get(table_id)
+        return dict(entry) if entry is not None else None
+
+
+def get_virtual_table_source(table_id: str) -> Any:
+    entry = get_virtual_table_entry(table_id)
+    return entry.get("source") if entry is not None else None
 
 
 def _json_safe(value: Any) -> Any:
@@ -1086,7 +1109,7 @@ class VirtualTable(Component):
         self.columns = columns
         self.searchable = searchable
         self.sortable = sortable
-        register_virtual_table(self.id, source)
+        register_virtual_table(self.id, source, owner_session_id=_current_session_id())
 
     def render(self, state_snapshot=None) -> str:
         page = slice_virtual_table(self.source, offset=0, limit=self.page_size)

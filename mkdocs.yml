@@ -98,6 +98,7 @@ nav:
       - Standalone Native Architecture: NATIVE_OFFLINE_AND_STANDALONE.md
       - Mobile Performance & PWA Architecture: MOBILE_OPTIMIZATION_AND_ARCHITECTURE.md
   - Production & Deployment:
+      - "PyDataUI v2: Seven Pillars & Hardening": V2_SEVEN_PILLARS_AND_HARDENING.md
       - Production Deployment (Docker, Nginx, Tunnels): DEPLOYMENT.md
       - Production Readiness & Security Audit: PRODUCTION_READINESS.md
       - Production DX Audit: PRODUCTION_READINESS_AND_DX_AUDIT.md

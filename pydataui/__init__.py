@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '1.9.6'
+__version__ = '2.0.0'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -172,11 +172,12 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'write_stream': ('.dx', 'write_stream'),
     'date_range_picker': ('.dx', 'date_range_picker'),
     'data_editor': ('.dx', 'data_editor'),
-    # v1.9.6
+    # v2.0.0
     'background': ('.dx', 'background'),
     'task_progress': ('.dx', 'task_progress'),
     'task_status': ('.dx', 'task_status'),
     'get_task': ('.dx', 'get_task'),
+    'cancel_task': ('.dx', 'cancel_task'),
     'virtual_table': ('.dx', 'virtual_table'),
     'query_state': ('.dx', 'query_state'),
     'protect': ('.dx', 'protect'),

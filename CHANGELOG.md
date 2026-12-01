@@ -1,4 +1,39 @@
 # CHANGELOG
+## [2.0.0] - 2026-12-01 - PyDataUI v2: Seven Pillars + Production Hardening
+
+**PyDataUI v2** is the first stable v2 release. It packages the seven-pillar feature set from 1.9.6 together with the production-hardening contract below. No existing public API was removed; v2 is the supported baseline going forward.
+
+- **Seven Pillars (from 1.9.6)**:
+  - `storage="signed"`: HMAC-SHA256 stateless session cookies (zlib + base64url), 4 KB guard, no Redis/DB.
+  - Declarative client bindings (`data-pdu-toggle`, `data-pdu-modal`, `data-pdu-tab`) and offline form drafts via `pdu.form(persist_draft=True)`.
+  - `@pdu.background` thread/process tasks, `pdu.task_progress`, SSE progress streams, and `pdu.task_status`.
+  - `pdu.query_state` with Pydantic validation, session sync, and `HX-Push-Url`.
+  - `pdu.virtual_table` server slicing for pandas, polars, DuckDB, Arrow, and callable sources.
+  - Unified `@pdu.protect` / `@pdu.require_role` guards with `HX-Redirect` and CSRF enforcement.
+  - `@pdu.static_page` pre-rendering with OpenGraph tags, ETag/Cache-Control, and `/sitemap.xml`.
+- **Task hardening**:
+  - Task status routes now emit JSON-safe payloads for DataFrames, dates, sets, and non-finite floats; SSE already streamed safely.
+  - `TaskRegistry` prunes terminal tasks by TTL (default 3600s) and capacity (default 200) to prevent unbounded memory growth.
+  - Added `pdu.cancel_task(task_id)` with cooperative cancellation; late completions cannot overwrite a `cancelled` state.
+  - Per-task process executors are shut down after completion, and queued futures are cancelled where possible.
+  - SSE streams start with `retry: 3000`, send `: keepalive` comments during silent periods, and treat `cancelled` as terminal.
+- **VirtualTable hardening**:
+  - Tables are bound to the session that created them; `/_pdu/vtable/{id}` returns `403` when requested from a different browser session.
+  - Slice limits remain clamped to 500 rows per request; pagination/sort/search continue to run server-side.
+  - Documented multi-worker caveat: sources are process-local, so use sticky sessions or keep tables in one worker.
+- **Signed-session configuration**:
+  - `App(..., session_secret_file=..., session_cookie_max_bytes=..., base_url=...)` now wires directly into the signed store.
+  - Secret resolution stays lazy, so explicit secrets do not create `.pydataui_signed_secret`; generated secrets use `0600` and can be overridden with `PYDATAUI_SESSION_SECRET`.
+- **query_state hardening**:
+  - `HX-Push-Url` preserves unrelated query parameters (pagination, tracking) and emits repeated params for list filters.
+  - Comma-separated list values round-trip (`?tags=a,b`), and `RequestContext.query_params` now exposes `multi_items()`/`getlist()`.
+  - Invalid Pydantic payloads log a warning and fall back to declared defaults instead of failing silently.
+- **Static page / SEO hardening**:
+  - `@pdu.static_page(..., revalidate=True, cache_max_age=...)` re-renders on demand while still honoring `If-None-Match`; ETags are normalized across regenerated component ids.
+  - Canonical/OpenGraph/sitemap URLs honor `X-Forwarded-Proto`/`X-Forwarded-Host`, `root_path`, or an explicit `base_url`.
+  - `/sitemap.xml` includes `lastmod`; `/robots.txt` advertises the sitemap.
+- **Tests**: 315 passed, 8 skipped (new `tests/test_v2_0_0_hardening.py` covers task JSON safety/retention/cancellation, vtable ownership, signed config plumbing, static revalidation/forwarded URLs/robots, and query-state URL fidelity).
+
 
 ## [1.9.6] - 2026-12-01 - Seven Pillars: Stateless Sessions, Background Tasks, Virtual Tables & SEO
 

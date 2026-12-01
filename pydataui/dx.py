@@ -5100,7 +5100,10 @@ def _coerce_query_value(default: Any, raw: Any) -> Any:
     if isinstance(default, (list, tuple)):
         if isinstance(raw, (list, tuple)):
             return list(raw)
-        return [raw]
+        text = str(raw).strip()
+        if "," in text:
+            return [item.strip() for item in text.split(",") if item.strip()]
+        return [text] if text else []
     if default is None:
         text = str(raw).strip()
         if text.lower() in ("true", "false"):
@@ -5144,10 +5147,12 @@ def query_state(schema_or_defaults: Any = None, push_url: bool = True) -> Any:
     from .state import _current_session
 
     raw: Dict[str, Any] = {}
+    raw_items: List[tuple] = []
     request = current_request()
     if request is not None:
         try:
-            raw = {str(k): v for k, v in dict(request.query_params).items()}
+            raw_items = [(str(k), str(v)) for k, v in request.query_params.multi_items()]
+            raw = {k: v for k, v in dict(request.query_params).items()}
         except Exception:
             raw = {}
         if not raw:
@@ -5158,6 +5163,7 @@ def query_state(schema_or_defaults: Any = None, push_url: bool = True) -> Any:
                 try:
                     parsed = parse_qs(urlparse(str(current_url)).query, keep_blank_values=True)
                     raw = {k: (v[0] if len(v) == 1 else v) for k, v in parsed.items()}
+                    raw_items = [(str(k), str(item)) for k, values in parsed.items() for item in values]
                 except Exception:
                     raw = {}
 
@@ -5201,7 +5207,11 @@ def query_state(schema_or_defaults: Any = None, push_url: bool = True) -> Any:
             else:
                 result = model_cls.parse_obj(values)
             values = result.model_dump() if hasattr(result, "model_dump") else result.dict()
-        except Exception:
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning(
+                "query_state validation failed (%s); falling back to declared defaults", exc
+            )
             try:
                 if hasattr(model_cls, "parse_obj"):
                     result = model_cls.parse_obj(defaults)
@@ -5218,9 +5228,15 @@ def query_state(schema_or_defaults: Any = None, push_url: bool = True) -> Any:
                 dx_state.update(values)
             if push_url:
                 from urllib.parse import urlencode
-                session.data["_pdu_push_url"] = "?" + urlencode(
-                    {k: v for k, v in values.items() if v is not None}
-                )
+                merged = [(key, val) for key, val in raw_items if key not in values]
+                for key, val in values.items():
+                    if val is None:
+                        continue
+                    if isinstance(val, (list, tuple)):
+                        merged.extend((key, str(item)) for item in val)
+                    else:
+                        merged.append((key, str(val)))
+                session.data["_pdu_push_url"] = "?" + urlencode(merged)
     except Exception:
         pass
 
@@ -5251,6 +5267,12 @@ def get_task(task_id: str) -> Optional[Dict[str, Any]]:
     return _get_task(task_id)
 
 
+def cancel_task(task_id: str) -> bool:
+    """Request cancellation for a background task (cooperative once running)."""
+    from .tasks import cancel_task as _cancel_task
+    return _cancel_task(task_id)
+
+
 def protect(roles=(), redirect_to: str = "/login", public: bool = False, csrf: bool = True):
     """Unified RBAC + CSRF guard for pages, API routes, and event callbacks."""
     from .auth.decorators import protect as _protect
@@ -5265,7 +5287,8 @@ def require_role(*roles, redirect_to: str = "/login"):
 
 def static_page(path: str, title: Optional[str] = None, description: str = "",
                 og_image: Optional[str] = None, canonical: Optional[str] = None,
-                sitemap: bool = True, **kwargs):
+                sitemap: bool = True, cache_max_age: Optional[int] = None,
+                revalidate: bool = False, **kwargs):
     """
     Register a pre-rendered, cacheable HTML page with OpenGraph tags and sitemap entry.
 

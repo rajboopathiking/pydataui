@@ -243,21 +243,23 @@ async def test_virtual_table_server_slices_large_frames():
     def big():
         return VirtualTable(df, page_size=25)
 
-    status, body, _ = await _get(app, "/big")
+    status, body, headers = await _get(app, "/big")
     assert status == 200
     assert body.count("<tr class='border-b border-border/60") == 25
     table_id = re.search(r"data-pdu-vtable='([^']+)'", body).group(1)
+    cookie = headers["set-cookie"].split(";", 1)[0]
     assert "Showing 1-25 of 100000" in body
 
     status, payload, _ = await _get(
-        app, f"/_pdu/vtable/{table_id}?offset=25&limit=25&sort_by=value&sort_dir=desc"
+        app, f"/_pdu/vtable/{table_id}?offset=25&limit=25&sort_by=value&sort_dir=desc",
+        {"cookie": cookie},
     )
     assert status == 200
     data = json.loads(payload)
     assert data["total"] == 100_000
     assert len(data["rows"]) == 25
 
-    status, payload, _ = await _get(app, f"/_pdu/vtable/{table_id}?q=x&limit=5")
+    status, payload, _ = await _get(app, f"/_pdu/vtable/{table_id}?q=x&limit=5", {"cookie": cookie})
     assert status == 200
     assert json.loads(payload)["total"] == 100_000
 

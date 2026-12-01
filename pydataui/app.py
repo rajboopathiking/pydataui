@@ -49,6 +49,11 @@ class App:
         head: Optional[Union[str, List[str]]] = None,
         storage: Optional[str] = None,
         backend: Optional[str] = None,
+        session_secret: Optional[str] = None,
+        session_secret_file: Optional[str] = None,
+        session_cookie_max_bytes: Optional[int] = None,
+        base_url: Optional[str] = None,
+        static_cache_max_age: int = 3600,
         **kwargs
     ):
         from . import __version__
@@ -71,6 +76,16 @@ class App:
         )
         if storage is not None:
             self.config.storage = storage
+        if session_secret is not None:
+            self.config.session_secret = session_secret
+        if session_secret_file is not None:
+            self.config.session_secret_file = session_secret_file
+        if session_cookie_max_bytes is not None:
+            self.config.session_cookie_max_bytes = int(session_cookie_max_bytes)
+        if base_url is not None:
+            self.config.base_url = base_url
+        if static_cache_max_age is not None:
+            self.config.static_cache_max_age = int(static_cache_max_age)
 
         self.backend = effective_backend
         docs_url = self.config.docs_url if self.config.docs_url else None
@@ -93,17 +108,25 @@ class App:
 
         from .storage import parse_storage_backend, create_session_store
         backend_type, target = parse_storage_backend(self.config.storage)
-        session_store = create_session_store(self.config.storage)
+        store_kwargs: Dict[str, Any] = {}
         if backend_type == "signed":
-            if "session_secret" in kwargs:
-                session_store.set_secret(self.config.session_secret)
+            if getattr(self.config, "session_secret_file", None):
+                store_kwargs["secret_file"] = self.config.session_secret_file
+            max_cookie_bytes = getattr(self.config, "session_cookie_max_bytes", None)
+            if max_cookie_bytes:
+                store_kwargs["max_cookie_bytes"] = int(max_cookie_bytes)
+        session_store = create_session_store(self.config.storage, **store_kwargs)
+        if backend_type == "signed":
+            if session_secret is not None:
+                session_store.set_secret(session_secret)
+                self.config.session_secret = session_secret
             else:
                 self.config.session_secret = session_store.secret
         if backend_type in ("sqlite", "postgres"):
             # Ensure multi-worker cluster secret continuity:
             # If PYDATAUI_SESSION_SECRET is not in env and session_secret was not explicitly
-            # passed in kwargs, load or initialize the shared cluster secret from persistent metadata.
-            if "session_secret" not in kwargs and "PYDATAUI_SESSION_SECRET" not in os.environ:
+            # passed to App(...), load or initialize the shared cluster secret from persistent metadata.
+            if session_secret is None and "PYDATAUI_SESSION_SECRET" not in os.environ:
                 if hasattr(session_store, "get_or_create_cluster_secret"):
                     shared_secret = session_store.get_or_create_cluster_secret()
                     self.config.session_secret = shared_secret
@@ -315,8 +338,14 @@ class App:
 
     def static_page(self, path: str, title: Optional[str] = None, description: str = "",
                     og_image: Optional[str] = None, canonical: Optional[str] = None,
-                    sitemap: bool = True, **kwargs) -> Callable:
-        """Register a pre-rendered, cacheable HTML page with OpenGraph tags."""
+                    sitemap: bool = True, cache_max_age: Optional[int] = None,
+                    revalidate: bool = False, **kwargs) -> Callable:
+        """Register a pre-rendered, cacheable HTML page with OpenGraph tags.
+
+        ``revalidate=True`` re-renders on every request while still emitting an
+        ``ETag`` and honoring ``If-None-Match``. ``cache_max_age`` overrides the
+        app-wide ``static_cache_max_age`` (default 3600 seconds).
+        """
         def decorator(func: Callable):
             self._static_pages[path] = {
                 'handler': func,
@@ -325,6 +354,9 @@ class App:
                 'og_image': og_image,
                 'canonical': canonical,
                 'sitemap': sitemap,
+                'cache_max_age': cache_max_age,
+                'revalidate': bool(revalidate),
+                'registered_at': time.time(),
                 'html': None,
                 'etag': None,
                 'kwargs': kwargs,
@@ -345,10 +377,22 @@ class App:
             return None
         if '://' in url:
             return url
-        try:
-            base = str(request.base_url).rstrip('/')
-        except Exception:
-            base = ''
+        configured = getattr(self.config, 'base_url', None)
+        if configured:
+            base = str(configured).rstrip('/')
+        else:
+            try:
+                headers = getattr(request, 'headers', {}) or {}
+                proto = headers.get('x-forwarded-proto') or getattr(getattr(request, 'url', None), 'scheme', 'http')
+                host = headers.get('x-forwarded-host') or headers.get('host')
+                if not host:
+                    host = getattr(getattr(request, 'url', None), 'netloc', '')
+                base = f'{proto}://{host}'.rstrip('/') if host else str(request.base_url).rstrip('/')
+                root_path = (self.config.root_path or '').rstrip('/')
+                if root_path:
+                    base += root_path
+            except Exception:
+                base = ''
         return base + url if base and url.startswith('/') else url
 
     def _serve_static_page(self, request: Any, path: str) -> Any:
@@ -357,7 +401,8 @@ class App:
         record = self._static_pages.get(path)
         if record is None:
             return PlainTextResponse('Page not found', status_code=404)
-        if record.get('html') is None:
+        revalidate = bool(record.get('revalidate'))
+        if record.get('html') is None or revalidate:
             with self._request_context(request):
                 component = record['handler']()
                 if inspect.isawaitable(component):
@@ -392,10 +437,24 @@ class App:
                     head_extra='\n'.join(tags),
                 )
             record['html'] = rendered
-            record['etag'] = hashlib.sha256(rendered.encode('utf-8')).hexdigest()[:32]
+            # Component ids are regenerated per render; normalize them so ETags stay
+            # stable when revalidate=True re-renders identical content.
+            import re as _re
+            etag_basis = _re.sub(r'(id="|#)pdu-[A-Za-z0-9_-]+', r'\1pdu-id', rendered)
+            record['etag'] = hashlib.sha256(etag_basis.encode('utf-8')).hexdigest()[:32]
 
         etag = record['etag']
-        headers = {'ETag': f'"{etag}"', 'Cache-Control': 'public, max-age=3600'}
+        max_age = record.get('cache_max_age')
+        if max_age is None:
+            max_age = getattr(self.config, 'static_cache_max_age', 3600)
+        max_age = int(max_age)
+        if max_age <= 0 and not revalidate:
+            cache_control = 'no-store'
+        else:
+            cache_control = f'public, max-age={max(0, max_age)}'
+            if revalidate:
+                cache_control += ', must-revalidate'
+        headers = {'ETag': f'"{etag}"', 'Cache-Control': cache_control}
         request_headers = getattr(request, 'headers', {}) or {}
         if_none_match = request_headers.get('if-none-match') or request_headers.get('If-None-Match') or ''
         if etag and etag in str(if_none_match):
@@ -410,11 +469,22 @@ class App:
             if not record.get('sitemap'):
                 continue
             loc = self._absolute_url(request, path) or path
-            urls.append(f'<url><loc>{quote(loc, safe=safe_chars)}</loc></url>')
+            lastmod = record.get('registered_at')
+            lastmod_tag = (
+                f'<lastmod>{time.strftime("%Y-%m-%d", time.gmtime(float(lastmod)))}</lastmod>'
+                if lastmod else ''
+            )
+            urls.append(f'<url><loc>{quote(loc, safe=safe_chars)}</loc>{lastmod_tag}</url>')
         body = ('<?xml version="1.0" encoding="UTF-8"?>'
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                 + ''.join(urls) + '</urlset>')
         return Response(content=body, media_type='application/xml',
+                        headers={'Cache-Control': 'public, max-age=3600'})
+
+    def _serve_robots(self, request: Any) -> Any:
+        sitemap_url = self._absolute_url(request, '/sitemap.xml') or '/sitemap.xml'
+        body = f'User-agent: *\nAllow: /\nSitemap: {sitemap_url}\n'
+        return Response(content=body, media_type='text/plain',
                         headers={'Cache-Control': 'public, max-age=3600'})
 
     def channel(self, channel_name: str) -> Callable:
@@ -676,13 +746,22 @@ class App:
         def sitemap_handler(request):
             return self._serve_sitemap(request)
 
+        @self._engine.get('/robots.txt')
+        def robots_handler(request):
+            return self._serve_robots(request)
+
         @self._engine.get(f'{self.config.internal_prefix}/vtable/{{table_id}}')
         def virtual_table_handler(request, table_id: str):
-            from .components.data_science import get_virtual_table_source, slice_virtual_table
-            source = get_virtual_table_source(table_id)
-            if source is None:
+            from .components.data_science import get_virtual_table_entry, slice_virtual_table
+            entry = get_virtual_table_entry(table_id)
+            if entry is None:
                 return JSONResponse({'error': 'Table not found or expired'}, status_code=404)
+            source = entry.get('source')
             request = request_context(request, self)
+            session = self._get_session(request)
+            owner = entry.get('owner_session_id')
+            if owner and owner != session.session_id:
+                return JSONResponse({'error': 'Forbidden'}, status_code=403)
             params = request.query_params
 
             def _int(name: str, default: int) -> int:
@@ -704,7 +783,7 @@ class App:
         @self._engine.get(f'{self.config.internal_prefix}/tasks/{{task_id}}')
         def task_status_handler(request, task_id: str):
             request = request_context(request, self)
-            from .tasks import registry
+            from .tasks import registry, task_payload
             record = registry.get(task_id)
             if record is None:
                 return JSONResponse({'error': 'Task not found'}, status_code=404)
@@ -712,7 +791,7 @@ class App:
             owner = record.get('owner_session_id')
             if owner and owner != session.session_id:
                 return JSONResponse({'error': 'Forbidden'}, status_code=403)
-            return JSONResponse(record)
+            return JSONResponse(task_payload(record))
 
         @self._engine.get(f'{self.config.internal_prefix}/tasks/{{task_id}}/stream')
         async def task_stream_handler(request, task_id: str):
@@ -729,7 +808,9 @@ class App:
 
             async def event_generator():
                 last_payload = None
+                last_emit = time.time()
                 deadline = time.time() + 1800
+                yield 'retry: 3000\n\n'
                 while True:
                     current = registry.get(task_id)
                     if current is None:
@@ -743,12 +824,17 @@ class App:
                         )
                     }
                     payload = json.dumps(snapshot, default=str)
+                    now = time.time()
                     if payload != last_payload:
                         yield f'data: {payload}\n\n'
                         last_payload = payload
-                    if current.get('status') in ('done', 'error'):
+                        last_emit = now
+                    elif now - last_emit >= 15:
+                        yield ': keepalive\n\n'
+                        last_emit = now
+                    if current.get('status') in ('done', 'error', 'cancelled'):
                         return
-                    if time.time() > deadline:
+                    if now > deadline:
                         yield 'data: {"status": "timeout"}\n\n'
                         return
                     await asyncio.sleep(0.1)

@@ -108,8 +108,18 @@ def _parse_multipart(body: bytes, content_type: str) -> Optional[Dict[str, Any]]
 
 class QueryParamsDict(dict):
     """Dictionary supporting both property access and method call syntax."""
+    def __init__(self, data: Any = None, multi_items: Optional[list] = None) -> None:
+        super().__init__(data or {})
+        self._multi_items = list(multi_items) if multi_items is not None else list(dict(data or {}).items())
+
     def __call__(self) -> "QueryParamsDict":
         return self
+
+    def multi_items(self) -> list:
+        return list(self._multi_items)
+
+    def getlist(self, key: str) -> list:
+        return [value for name, value in self._multi_items if name == key]
 
 
 class RequestContext:
@@ -133,10 +143,30 @@ class RequestContext:
                 raw_qp = raw_qp()
             except Exception:
                 pass
+        multi_items = None
+        multi_getter = getattr(raw_qp, "multi_items", None)
+        if callable(multi_getter):
+            try:
+                multi_items = [(str(k), str(v)) for k, v in multi_getter()]
+            except Exception:
+                multi_items = None
+        if multi_items is None:
+            query_string = getattr(self._request, "query_string", None)
+            if isinstance(query_string, bytes):
+                try:
+                    multi_items = [
+                        (key, value)
+                        for key, values in parse_qs(query_string.decode("utf-8"), keep_blank_values=True).items()
+                        for value in values
+                    ]
+                except Exception:
+                    multi_items = None
         if isinstance(raw_qp, Mapping):
-            return QueryParamsDict(raw_qp)
+            return QueryParamsDict(raw_qp, multi_items=multi_items)
         elif isinstance(raw_qp, dict):
-            return QueryParamsDict(raw_qp)
+            return QueryParamsDict(raw_qp, multi_items=multi_items)
+        if multi_items:
+            return QueryParamsDict({key: value for key, value in multi_items}, multi_items=multi_items)
         return QueryParamsDict()
 
     def body(self) -> bytes:

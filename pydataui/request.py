@@ -3,10 +3,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 import inspect
 import json
+from contextvars import ContextVar
 from email import policy
 from email.parser import BytesParser
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs
+
+_current_request_ctx: ContextVar[Optional["RequestContext"]] = ContextVar("pdu_current_request", default=None)
 
 
 class UploadedFile:
@@ -241,3 +244,19 @@ def request_context(request: Any, app: Optional[Any] = None) -> RequestContext:
             request.app = app
         return request
     return RequestContext(request, app)
+
+
+def current_request() -> Optional[RequestContext]:
+    """Return the RequestContext for the active request, or None outside a request."""
+    return _current_request_ctx.get()
+
+
+def set_current_request(request: Any, app: Optional[Any] = None):
+    return _current_request_ctx.set(request_context(request, app))
+
+
+def reset_current_request(token: Any) -> None:
+    try:
+        _current_request_ctx.reset(token)
+    except (ValueError, RuntimeError):
+        _current_request_ctx.set(None)

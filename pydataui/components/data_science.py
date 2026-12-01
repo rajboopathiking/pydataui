@@ -900,3 +900,255 @@ class SchemaViewer(Component):
                 f'</tr></thead>'
                 f'<tbody>{"".join(rows)}</tbody>'
                 f'</table></div>')
+
+
+# ==============================================================================
+# VirtualTable — server-sliced table for very large datasets (v1.9.6)
+# ==============================================================================
+
+import math as _math
+import threading as _threading
+from collections import OrderedDict as _OrderedDict
+
+_vtable_lock = _threading.RLock()
+_vtable_sources: "_OrderedDict[str, Any]" = _OrderedDict()
+_VTABLE_MAX_REGISTERED = 256
+
+
+def register_virtual_table(table_id: str, source: Any) -> None:
+    """Register (or refresh) a data source served by the virtual-table endpoint."""
+    with _vtable_lock:
+        _vtable_sources[table_id] = source
+        _vtable_sources.move_to_end(table_id)
+        while len(_vtable_sources) > _VTABLE_MAX_REGISTERED:
+            _vtable_sources.popitem(last=False)
+
+
+def get_virtual_table_source(table_id: str) -> Any:
+    with _vtable_lock:
+        return _vtable_sources.get(table_id)
+
+
+def _json_safe(value: Any) -> Any:
+    import datetime as _dt
+    if value is None:
+        return None
+    if isinstance(value, bool) or isinstance(value, int) or isinstance(value, str):
+        return value
+    if isinstance(value, float):
+        return None if (_math.isnan(value) or _math.isinf(value)) else value
+    if isinstance(value, (_dt.datetime, _dt.date, _dt.time)):
+        return value.isoformat()
+    if isinstance(value, (list, tuple, set)):
+        return [_json_safe(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items()}
+    try:
+        item = value.item()  # numpy scalar
+        if item is not value:
+            return _json_safe(item)
+    except Exception:
+        pass
+    return str(value)
+
+
+def _callable_table_slice(source: Any, offset: int, limit: int, sort_by: Any, sort_dir: str, query: str):
+    try:
+        import inspect as _inspect
+        sig = _inspect.signature(source)
+        n_params = len([p for p in sig.parameters.values() if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)])
+        has_var = any(p.kind == p.VAR_KEYWORD for p in sig.parameters.values())
+    except (TypeError, ValueError):
+        n_params, has_var = 0, False
+    if n_params == 0 and not has_var:
+        return None
+    result = source(offset=offset, limit=limit, sort_by=sort_by, sort_dir=sort_dir, q=query)
+    if isinstance(result, dict):
+        return list(result.get("rows") or []), int(result.get("total") or 0), list(result.get("columns") or [])
+    if isinstance(result, tuple) and len(result) >= 2:
+        rows = result[0] or []
+        total = int(result[1])
+        columns = list(result[2]) if len(result) > 2 and result[2] else None
+        return list(rows), total, columns
+    return None
+
+
+def slice_virtual_table(source: Any, offset: int = 0, limit: int = 50, sort_by: Optional[str] = None,
+                        sort_dir: str = "asc", query: str = "") -> Dict[str, Any]:
+    """Return a JSON-serializable page of rows from a pandas/polars/duckdb/callable source."""
+    offset = max(0, int(offset or 0))
+    limit = max(1, min(500, int(limit or 50)))
+    sort_dir = "desc" if str(sort_dir).lower() == "desc" else "asc"
+    query = str(query or "").strip()
+
+    if callable(source) and not hasattr(source, "shape") and not hasattr(source, "columns"):
+        sliced = _callable_table_slice(source, offset, limit, sort_by, sort_dir, query)
+        if sliced is not None:
+            rows, total, columns = sliced
+            return {
+                "rows": [[_json_safe(v) for v in row] for row in rows],
+                "total": int(total),
+                "columns": list(columns or []),
+                "offset": offset,
+                "limit": limit,
+            }
+        try:
+            source = source()
+        except Exception as exc:
+            return {"rows": [], "total": 0, "columns": [], "offset": offset, "limit": limit, "error": str(exc)}
+
+    try:
+        import pandas as pd
+        if isinstance(source, pd.DataFrame):
+            df = source
+            columns = [str(c) for c in df.columns]
+            if query:
+                mask = None
+                for col in df.columns:
+                    try:
+                        m = df[col].astype(str).str.contains(query, case=False, regex=False, na=False)
+                    except Exception:
+                        continue
+                    mask = m if mask is None else (mask | m)
+                if mask is not None:
+                    df = df[mask]
+            total = int(len(df))
+            if sort_by and str(sort_by) in df.columns:
+                df = df.sort_values(by=str(sort_by), ascending=(sort_dir != "desc"), kind="mergesort")
+            page = df.iloc[offset:offset + limit]
+            rows = [[_json_safe(v) for v in row] for row in page.itertuples(index=False, name=None)]
+            return {"rows": rows, "total": total, "columns": columns, "offset": offset, "limit": limit}
+    except ImportError:
+        pass
+
+    try:
+        import polars as pl
+        if isinstance(source, pl.DataFrame):
+            df = source
+            columns = [str(c) for c in df.columns]
+            if query:
+                exprs = [pl.col(c).cast(pl.Utf8).str.contains(query, literal=True) for c in df.columns]
+                if exprs:
+                    df = df.filter(pl.any_horizontal(exprs))
+            total = int(df.height)
+            if sort_by and str(sort_by) in df.columns:
+                df = df.sort(str(sort_by), descending=(sort_dir == "desc"))
+            page = df.slice(offset, limit)
+            rows = [[_json_safe(v) for v in row] for row in page.rows()]
+            return {"rows": rows, "total": total, "columns": columns, "offset": offset, "limit": limit}
+    except ImportError:
+        pass
+
+    # DuckDB relations / Arrow tables / generic tabular objects.
+    try:
+        if hasattr(source, "df") and callable(getattr(source, "df")):
+            source = source.df()
+        elif hasattr(source, "to_pandas"):
+            source = source.to_pandas()
+        elif hasattr(source, "to_pylist"):
+            data = source.to_pylist()
+            columns = list(data[0].keys()) if data else []
+            rows = [[_json_safe(row.get(c)) for c in columns] for row in data[offset:offset + limit]]
+            return {"rows": rows, "total": len(data), "columns": columns, "offset": offset, "limit": limit}
+        if hasattr(source, "columns") and not hasattr(source, "iloc"):
+            import pandas as _pd
+            source = _pd.DataFrame(source)
+            return slice_virtual_table(source, offset, limit, sort_by, sort_dir, query)
+    except Exception:
+        pass
+
+    return {"rows": [], "total": 0, "columns": [], "offset": offset, "limit": limit}
+
+
+class VirtualTable(Component):
+    """
+    Server-sliced table designed for 1M+ row datasets.
+
+    Only one page of rows (``page_size``, default 50) is rendered into the DOM at
+    a time. Sorting, search, and pagination call ``/_pdu/vtable/{id}`` which slices
+    the underlying pandas / polars / DuckDB / callable source on the server.
+
+    Example::
+
+        @pdu.page("/orders")
+        def orders():
+            pdu.title("Orders")
+            pdu.virtual_table(df, page_size=50, height="520px")
+    """
+
+    def __init__(self, source: Any, page_size: int = 50, height: str = "480px",
+                 columns: Optional[List[str]] = None, searchable: bool = True,
+                 sortable: bool = True, **kwargs: Any):
+        super().__init__(**kwargs)
+        self.source = source
+        self.page_size = max(1, min(500, int(page_size)))
+        self.height = height
+        self.columns = columns
+        self.searchable = searchable
+        self.sortable = sortable
+        register_virtual_table(self.id, source)
+
+    def render(self, state_snapshot=None) -> str:
+        page = slice_virtual_table(self.source, offset=0, limit=self.page_size)
+        rows = page.get("rows") or []
+        total = int(page.get("total") or 0)
+        columns = list(self.columns or page.get("columns") or [])
+        if self.columns:
+            idx = {}
+            all_cols = page.get("columns") or []
+            idx = {c: all_cols.index(c) for c in self.columns if c in all_cols}
+            rows = [[row[idx[c]] for c in self.columns] for row in rows]
+
+        header_cells = []
+        for col in columns:
+            if self.sortable:
+                header_cells.append(
+                    "<th class='px-4 py-2 text-left font-medium text-muted-foreground whitespace-nowrap'>"
+                    f"<button type='button' class='pdu-vtable-sort inline-flex items-center gap-1 hover:text-foreground' "
+                    f"data-pdu-vtable-sort='{escape_html(str(col))}'>{escape_html(str(col))}"
+                    "<span data-pdu-vtable-arrow class='text-[10px] opacity-50'></span></button></th>"
+                )
+            else:
+                header_cells.append(
+                    f"<th class='px-4 py-2 text-left font-medium text-muted-foreground whitespace-nowrap'>{escape_html(str(col))}</th>"
+                )
+
+        body_rows = []
+        for row in rows:
+            cells = "".join(
+                f"<td class='px-4 py-2 align-middle whitespace-nowrap'>{escape_html('' if v is None else str(v))}</td>"
+                for v in row
+            )
+            body_rows.append(f"<tr class='border-b border-border/60 hover:bg-muted/40'>{cells}</tr>")
+        if not body_rows:
+            body_rows.append(
+                f"<tr><td colspan='{max(1, len(columns))}' class='px-4 py-6 text-center text-muted-foreground'>No rows</td></tr>"
+            )
+
+        search_html = ""
+        if self.searchable:
+            search_html = (
+                "<input type='search' data-pdu-vtable-q placeholder='Search rows...' "
+                "class='mb-3 w-full max-w-xs rounded-lg border border-border bg-input/40 px-3 py-1.5 "
+                "text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40' />"
+            )
+
+        start = 1 if total else 0
+        end = min(self.page_size, total)
+        return (
+            f"<div id='{self.id}' class='pdu-vtable w-full rounded-xl border border-border bg-card' "
+            f"data-pdu-vtable='{self.id}' data-page-size='{self.page_size}' data-offset='0' "
+            f"data-total='{total}' data-sort-by='' data-sort-dir='asc' data-q=''>"
+            f"<div class='p-3'>{search_html}"
+            f"<div class='overflow-auto rounded-lg border border-border' style='max-height:{escape_html(self.height)}'>"
+            f"<table class='w-full text-sm'>"
+            f"<thead class='bg-muted/60'><tr>{''.join(header_cells)}</tr></thead>"
+            f"<tbody data-pdu-vtable-body>{''.join(body_rows)}</tbody></table></div>"
+            f"<div class='mt-2 flex items-center justify-between text-xs text-muted-foreground'>"
+            f"<span data-pdu-vtable-info>Showing {start}-{end} of {total}</span>"
+            f"<div class='flex items-center gap-2'>"
+            f"<button type='button' data-pdu-vtable-prev class='rounded-md border border-border px-3 py-1 hover:bg-muted disabled:opacity-40' disabled>Prev</button>"
+            f"<button type='button' data-pdu-vtable-next class='rounded-md border border-border px-3 py-1 hover:bg-muted disabled:opacity-40'"
+            f"{' disabled' if end >= total else ''}>Next</button>"
+            f"</div></div></div></div>"
+        )

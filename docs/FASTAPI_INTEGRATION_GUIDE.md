@@ -1,4 +1,4 @@
-# FastAPI + PyDataUI Complete Integration Guide (v1.9.1)
+# FastAPI + PyDataUI Complete Integration Guide (v1.9.6)
 
 > **Build APIs and UIs on the exact same `FastAPI` instance — same process, same event loop, same Pydantic models, same dependencies, and zero fear.**
 
@@ -361,7 +361,7 @@ with pdu.live_channel("telemetry"):
 
 ### OpenAPI & Swagger UI (`/docs`) Configuration
 
-Understand the exact rules verified in PyDataUI v1.9.1:
+Understand the exact rules verified in PyDataUI v1.9.6:
 
 - **Customize or role-protect Swagger UI at runtime** (`Track 1` or `Track 2`):
   ```python
@@ -390,7 +390,7 @@ Understand the exact rules verified in PyDataUI v1.9.1:
 
 ## 8. No-Fear Guarantees & Gotchas Checklist
 
-Read these **6 real engineering behaviors** verified directly against PyDataUI `1.9.1` so nothing surprises you in staging or production:
+Read these **6 real engineering behaviors** verified directly against PyDataUI `1.9.6` so nothing surprises you in staging or production:
 
 1. **Sub-mounted (`path="/ui"`) Track 1 helper URLs:**
    - Track 2 `EventHandler` actions and core Track 1 `EventHandler`-backed controls (`pdu.button`, `pdu.slider`, `pdu.selectbox`, `pdu.checkbox`, `pdu.radio`, `pdu.switch`) automatically prefix `_current_root_path` (emitting `/ui/_pdu/event/...`), and static assets / PWA files / login redirects also prefix `/ui`.
@@ -481,9 +481,9 @@ def test_mounted_track1_inside_existing_fastapi():
 
 ---
 
-## 10. Hybrid Client + Server Mode & `offline=True` (v1.9.1)
+## 10. Hybrid Client + Server Mode & `offline=True` (v1.9.6)
 
-In the spirit of Livewire and Hotwire, PyDataUI `1.9.1` lets you keep heavy queries and auth on FastAPI while running filters, KPIs, and `Plotly.react()` redraws instantaneously inside the browser via the bundled Alpine.js runtime:
+In the spirit of Livewire and Hotwire, PyDataUI `1.9.6` lets you keep heavy queries and auth on FastAPI while running filters, KPIs, and `Plotly.react()` redraws instantaneously inside the browser via the bundled Alpine.js runtime:
 
 > **Scope note:** this is server-rendered HTML with client islands — not a Next.js clone. There is no file-system router, bundler, or React Server Components; routes are decorator-based (`@ui.page`) and components render to HTML in Python.
 

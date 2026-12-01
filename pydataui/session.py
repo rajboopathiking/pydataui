@@ -282,9 +282,34 @@ class SessionManager:
         return None
 
     def get_session_cookie_value(self, session: Session) -> str:
+        encoder = getattr(self._store, "encode_cookie_value", None)
+        if callable(encoder):
+            return encoder(session.to_dict())
         return self.sign_session_id(session.session_id)
 
     def parse_session_cookie(self, cookie_value: str) -> Optional[Session]:
+        decoder = getattr(self._store, "decode_cookie_value", None)
+        if callable(decoder):
+            payload = decoder(cookie_value)
+            if not payload:
+                return None
+            session_id = payload.get("session_id")
+            if not session_id:
+                return None
+            now = time.time()
+            last_accessed = payload.get("last_accessed", payload.get("created_at", now))
+            if now - last_accessed > self._max_age:
+                return None
+            payload.pop("_version", None)
+            payload["_version"] = payload.get("version", 1)
+            with self._lock:
+                try:
+                    self._store.save(session_id, payload, last_accessed, expected_version=None)
+                except Exception:
+                    return None
+                # The cookie is the source of truth in stateless mode.
+                self._active_sessions.pop(session_id, None)
+            return self.get_session(session_id)
         session_id = self.verify_session_id(cookie_value)
         if session_id:
             return self.get_session(session_id)

@@ -64,7 +64,7 @@ from .components.data_display import Badge, DataTable, KeyValue, Stat, Table, To
 from .components.media import Image, Video, Audio, Icon
 from .components.navigation import Navbar, Breadcrumb, Tabs, Tab, NavLink, Sidebar
 from .components.overlay import Popover, Modal, Drawer, Dropdown
-from .components.data_science import DataFrameTable, JSONViewer, MetricCard, PlotlyChart
+from .components.data_science import DataFrameTable, JSONViewer, MetricCard, PlotlyChart, VirtualTable
 from .components.feedback import Alert, Progress, Spinner, Toast
 from .components.forms import (
     Button,
@@ -2549,6 +2549,38 @@ def dataframe(
     return _add_component(DataFrameTable(df=df, max_rows=max_rows, dataset=dataset, filters=filters, **kwargs))
 
 
+def virtual_table(
+    source: Any,
+    page_size: int = 50,
+    height: str = "480px",
+    columns: Optional[List[str]] = None,
+    searchable: bool = True,
+    sortable: bool = True,
+    **kwargs,
+) -> VirtualTable:
+    """
+    Render a server-sliced table for very large datasets (1M+ rows).
+
+    Only ``page_size`` rows are present in the DOM at a time; sorting, search,
+    and pagination fetch slices from ``/_pdu/vtable/{id}``. Accepts pandas DataFrames,
+    polars DataFrames, DuckDB relations, Arrow tables, or a callable returning
+    ``(rows, total, columns)``.
+
+    Example::
+
+        pdu.virtual_table(df, page_size=50, height="520px")
+    """
+    return _add_component(VirtualTable(
+        source=source,
+        page_size=page_size,
+        height=height,
+        columns=columns,
+        searchable=searchable,
+        sortable=sortable,
+        **kwargs,
+    ))
+
+
 def table(data: Any, columns: Optional[List[str]] = None, **kwargs) -> DataTable:
     """Render a structured data table."""
     return _add_component(DataTable(data=data, columns=columns, **kwargs))
@@ -2592,20 +2624,22 @@ class _FormWrapper(Component):
     """
     Renders an HTML5 form container wired to HTMX for batched form submission.
     """
-    def __init__(self, key: str, children: List[Component], clear_on_submit: bool = False, border: bool = True, class_name: str = ""):
+    def __init__(self, key: str, children: List[Component], clear_on_submit: bool = False, border: bool = True, class_name: str = "", persist_draft: bool = False):
         super().__init__()
         self.key = key
         self.children_list = children
         self.clear_on_submit = clear_on_submit
         self.border = border
         self.class_name = class_name
+        self.persist_draft = persist_draft
 
     def render(self, state_snapshot=None) -> str:
         rendered_children = "".join(c.render(state_snapshot) for c in self.children_list)
         border_cls = "border border-border/80 rounded-2xl bg-card/60 p-6 space-y-4 shadow-sm" if self.border else "space-y-4"
         reset_attr = " hx-on::after-request='this.reset()'" if self.clear_on_submit else ""
+        draft_attr = f" data-pdu-draft-scope='{escape_html(self.key)}'" if self.persist_draft else ""
         return (
-            f"<form id='form_{escape_html(self.key)}' class='pdu-form {border_cls} {self.class_name}'{reset_attr}>"
+            f"<form id='form_{escape_html(self.key)}' class='pdu-form {border_cls} {self.class_name}'{reset_attr}{draft_attr}>"
             f"<input type='hidden' name='_form_key' value='{escape_html(self.key)}' />"
             f"{rendered_children}"
             f"</form>"
@@ -2613,10 +2647,11 @@ class _FormWrapper(Component):
 
 
 class _FormContext:
-    def __init__(self, key: str, clear_on_submit: bool = False, border: bool = True):
+    def __init__(self, key: str, clear_on_submit: bool = False, border: bool = True, persist_draft: bool = False):
         self.key = key
         self.clear_on_submit = clear_on_submit
         self.border = border
+        self.persist_draft = persist_draft
         self.children: List[Component] = []
 
     def __enter__(self):
@@ -2652,20 +2687,24 @@ class _FormContext:
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
 
-def form(key: str, clear_on_submit: bool = False, border: bool = True, **kwargs) -> _FormContext:
+def form(key: str, clear_on_submit: bool = False, border: bool = True, persist_draft: bool = False, **kwargs) -> _FormContext:
     """
     Context manager to create a batched form container (Streamlit `st.form` equivalent).
     Widgets inside the form batch their inputs until `form_submit_button` is clicked.
 
+    Set ``persist_draft=True`` to save unsubmitted input values to ``sessionStorage``
+    and restore them after navigation, reloads, or accidental tab closes. Drafts are
+    cleared automatically once the form is submitted successfully.
+
     Example::
 
-        with pdu.form("login_form"):
+        with pdu.form("login_form", persist_draft=True):
             pdu.text_input("Username", key="username")
             pdu.text_input("Password", type="password", key="password")
             pdu.form_submit_button("Sign In", on_click=handle_login)
     """
-    ctx = _FormContext(key, clear_on_submit=clear_on_submit, border=border)
-    _add_component(_FormWrapper(key, ctx.children, clear_on_submit=clear_on_submit, border=border, **kwargs))
+    ctx = _FormContext(key, clear_on_submit=clear_on_submit, border=border, persist_draft=persist_draft)
+    _add_component(_FormWrapper(key, ctx.children, clear_on_submit=clear_on_submit, border=border, persist_draft=persist_draft, **kwargs))
     return ctx
 
 
@@ -5039,6 +5078,253 @@ def require_auth(roles: Optional[List[str]] = None, redirect_to: str = "/login")
             switch_page(redirect_to)
             return False
     return True
+
+
+def _coerce_query_value(default: Any, raw: Any) -> Any:
+    if raw is None:
+        return default
+    if isinstance(default, bool):
+        if isinstance(raw, bool):
+            return raw
+        return str(raw).strip().lower() in ("1", "true", "yes", "on")
+    if isinstance(default, int) and not isinstance(default, bool):
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return default
+    if isinstance(default, float):
+        try:
+            return float(raw)
+        except (TypeError, ValueError):
+            return default
+    if isinstance(default, (list, tuple)):
+        if isinstance(raw, (list, tuple)):
+            return list(raw)
+        return [raw]
+    if default is None:
+        text = str(raw).strip()
+        if text.lower() in ("true", "false"):
+            return text.lower() == "true"
+        try:
+            return int(text)
+        except ValueError:
+            pass
+        try:
+            return float(text)
+        except ValueError:
+            pass
+        return text
+    return str(raw)
+
+
+def query_state(schema_or_defaults: Any = None, push_url: bool = True) -> Any:
+    """
+    Bind URL query parameters to typed page filters and sync them to session state.
+
+    Accepts a Pydantic ``BaseModel`` (class or instance) or a dict of defaults.
+    Values are coerced to the declared types, stored in ``pdu.session_state``,
+    and (when ``push_url=True``) emitted as ``HX-Push-Url`` so browser
+    Back/Forward navigation restores the filter state.
+
+    Example::
+
+        from pydantic import BaseModel
+
+        class Filters(BaseModel):
+            region: str = "APAC"
+            year: int = 2025
+            active: bool = True
+
+        @pdu.page("/orders")
+        def orders():
+            f = pdu.query_state(Filters)
+            pdu.virtual_table(load_orders(f.region, f.year))
+    """
+    from .request import current_request
+    from .state import _current_session
+
+    raw: Dict[str, Any] = {}
+    request = current_request()
+    if request is not None:
+        try:
+            raw = {str(k): v for k, v in dict(request.query_params).items()}
+        except Exception:
+            raw = {}
+        if not raw:
+            from urllib.parse import parse_qs, urlparse
+            headers = getattr(request, "headers", {}) or {}
+            current_url = (headers.get("hx-current-url") or headers.get("HX-Current-URL") or "")
+            if current_url:
+                try:
+                    parsed = parse_qs(urlparse(str(current_url)).query, keep_blank_values=True)
+                    raw = {k: (v[0] if len(v) == 1 else v) for k, v in parsed.items()}
+                except Exception:
+                    raw = {}
+
+    model_cls = None
+    defaults: Dict[str, Any] = {}
+
+    if schema_or_defaults is None:
+        defaults = {}
+    elif isinstance(schema_or_defaults, dict):
+        defaults = dict(schema_or_defaults)
+    elif isinstance(schema_or_defaults, type) and (
+        hasattr(schema_or_defaults, "model_validate") or hasattr(schema_or_defaults, "parse_obj")
+    ):
+        model_cls = schema_or_defaults
+        fields = getattr(model_cls, "model_fields", None) or getattr(model_cls, "__fields__", {}) or {}
+        for name, field in fields.items():
+            default = getattr(field, "default", None)
+            if default is None or type(default).__name__ == "PydanticUndefinedType":
+                default = None
+            defaults[name] = default
+    elif hasattr(schema_or_defaults, "model_dump") or hasattr(schema_or_defaults, "dict"):
+        model_cls = type(schema_or_defaults)
+        if hasattr(schema_or_defaults, "model_dump"):
+            defaults = dict(schema_or_defaults.model_dump())
+        else:
+            defaults = dict(schema_or_defaults.dict())
+    else:
+        raise TypeError(
+            "query_state() expects a Pydantic BaseModel class/instance or a dict of defaults"
+        )
+
+    values: Dict[str, Any] = {}
+    for key, default in defaults.items():
+        values[key] = _coerce_query_value(default, raw[key]) if key in raw else default
+
+    result: Any = values
+    if model_cls is not None:
+        try:
+            if hasattr(model_cls, "model_validate"):
+                result = model_cls.model_validate(values)
+            else:
+                result = model_cls.parse_obj(values)
+            values = result.model_dump() if hasattr(result, "model_dump") else result.dict()
+        except Exception:
+            try:
+                if hasattr(model_cls, "parse_obj"):
+                    result = model_cls.parse_obj(defaults)
+                else:
+                    result = model_cls(**defaults)
+            except Exception:
+                result = values
+
+    try:
+        session = _current_session.get()
+        if session is not None:
+            dx_state = session.data.setdefault("dx_session_state", {})
+            if isinstance(dx_state, dict):
+                dx_state.update(values)
+            if push_url:
+                from urllib.parse import urlencode
+                session.data["_pdu_push_url"] = "?" + urlencode(
+                    {k: v for k, v in values.items() if v is not None}
+                )
+    except Exception:
+        pass
+
+    return result
+
+
+def background(func: Optional[Callable] = None, *, mode: str = "thread"):
+    """Run the decorated function in the background (thread or process) and return a task id."""
+    from .tasks import background as _background
+    return _background(func, mode=mode)
+
+
+def task_progress(value: float, message: str = "") -> None:
+    """Report progress (0-100) from inside a function decorated with ``@pdu.background``."""
+    from .tasks import task_progress as _task_progress
+    return _task_progress(value, message)
+
+
+def task_status(task_id: str, label: str = "Task"):
+    """Return a live SSE-bound progress bar for a background task."""
+    from .tasks import task_status as _task_status
+    return _add_component(_task_status(task_id, label=label))
+
+
+def get_task(task_id: str) -> Optional[Dict[str, Any]]:
+    """Return the current status record for a background task, or None."""
+    from .tasks import get_task as _get_task
+    return _get_task(task_id)
+
+
+def protect(roles=(), redirect_to: str = "/login", public: bool = False, csrf: bool = True):
+    """Unified RBAC + CSRF guard for pages, API routes, and event callbacks."""
+    from .auth.decorators import protect as _protect
+    return _protect(roles=roles, redirect_to=redirect_to, public=public, csrf=csrf)
+
+
+def require_role(*roles, redirect_to: str = "/login"):
+    """Require the current user to hold at least one of the given roles."""
+    from .auth.decorators import require_role as _require_role
+    return _require_role(*roles, redirect_to=redirect_to)
+
+
+def static_page(path: str, title: Optional[str] = None, description: str = "",
+                og_image: Optional[str] = None, canonical: Optional[str] = None,
+                sitemap: bool = True, **kwargs):
+    """
+    Register a pre-rendered, cacheable HTML page with OpenGraph tags and sitemap entry.
+
+    The page is rendered once (lazily on first request), served with a strong ETag
+    and ``Cache-Control``, and included in ``/sitemap.xml``.
+
+    Example::
+
+        @pdu.static_page("/about", title="About | DataPilot",
+                         description="Our mission and team.",
+                         og_image="https://example.com/og.png")
+        def about():
+            pdu.title("About us")
+            pdu.markdown(open("about.md").read())
+    """
+    app = get_app()
+
+    def decorator(func: Callable):
+        def render_wrapper():
+            page_components: List[Component] = []
+            page_sidebar: List[Component] = []
+            page_container_stack: List[List[Component]] = []
+            token_sb = _active_page_sidebar.set(page_sidebar)
+            token_stack = _active_container_stack.set(page_container_stack)
+            try:
+                with _ContainerContext(page_components):
+                    res = func()
+            finally:
+                _active_page_sidebar.reset(token_sb)
+                _active_container_stack.reset(token_stack)
+
+            if res is not None:
+                return res
+
+            is_wide = _page_config.get("layout") == "wide"
+            theme_val = _page_config.get("theme", "zinc")
+            theme_css = _resolve_theme_css(theme_val)
+
+            effective_sidebar = page_sidebar if page_sidebar else _sidebar_components
+
+            return _ProceduralPageLayout(
+                sidebar_components=effective_sidebar,
+                main_components=page_components,
+                is_wide=is_wide,
+                theme_css=theme_css,
+            )
+
+        render_wrapper.__name__ = getattr(func, "__name__", "static_page_wrapper")
+        return app.static_page(
+            path,
+            title=title,
+            description=description,
+            og_image=og_image,
+            canonical=canonical,
+            sitemap=sitemap,
+            **kwargs,
+        )(render_wrapper)
+
+    return decorator
 
 
 def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable] = None, *, public: bool = False, roles=(), **kwargs):

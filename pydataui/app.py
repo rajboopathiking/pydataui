@@ -94,6 +94,11 @@ class App:
         from .storage import parse_storage_backend, create_session_store
         backend_type, target = parse_storage_backend(self.config.storage)
         session_store = create_session_store(self.config.storage)
+        if backend_type == "signed":
+            if "session_secret" in kwargs:
+                session_store.set_secret(self.config.session_secret)
+            else:
+                self.config.session_secret = session_store.secret
         if backend_type in ("sqlite", "postgres"):
             # Ensure multi-worker cluster secret continuity:
             # If PYDATAUI_SESSION_SECRET is not in env and session_secret was not explicitly
@@ -110,6 +115,8 @@ class App:
         self._tunnel = None
         self._public_url: Optional[str] = None
         self._custom_api_routes = []
+        self._static_pages: Dict[str, Dict[str, Any]] = {}
+        self._static_routes_registered: set = set()
         self._setup_internal_routes()
         for url_path, dir_path in dict(self.config.static_dirs or {}).items():
             self.mount_static(url_path=url_path, directory=dir_path)
@@ -306,6 +313,110 @@ class App:
             return func
         return decorator
 
+    def static_page(self, path: str, title: Optional[str] = None, description: str = "",
+                    og_image: Optional[str] = None, canonical: Optional[str] = None,
+                    sitemap: bool = True, **kwargs) -> Callable:
+        """Register a pre-rendered, cacheable HTML page with OpenGraph tags."""
+        def decorator(func: Callable):
+            self._static_pages[path] = {
+                'handler': func,
+                'title': title,
+                'description': description,
+                'og_image': og_image,
+                'canonical': canonical,
+                'sitemap': sitemap,
+                'html': None,
+                'etag': None,
+                'kwargs': kwargs,
+            }
+            if path not in self._static_routes_registered:
+                self._register_static_page_route(path)
+                self._static_routes_registered.add(path)
+            return func
+        return decorator
+
+    def _register_static_page_route(self, path: str) -> None:
+        @self._engine.get(path)
+        def static_page_handler(request):
+            return self._serve_static_page(request, path)
+
+    def _absolute_url(self, request: Any, url: Optional[str]) -> Optional[str]:
+        if not url:
+            return None
+        if '://' in url:
+            return url
+        try:
+            base = str(request.base_url).rstrip('/')
+        except Exception:
+            base = ''
+        return base + url if base and url.startswith('/') else url
+
+    def _serve_static_page(self, request: Any, path: str) -> Any:
+        import hashlib
+        import html as html_module
+        record = self._static_pages.get(path)
+        if record is None:
+            return PlainTextResponse('Page not found', status_code=404)
+        if record.get('html') is None:
+            with self._request_context(request):
+                component = record['handler']()
+                if inspect.isawaitable(component):
+                    import asyncio
+                    try:
+                        loop = asyncio.get_event_loop()
+                        component = (asyncio.run_coroutine_threadsafe(component, loop).result()
+                                     if loop.is_running() else loop.run_until_complete(component))
+                    except RuntimeError:
+                        component = asyncio.run(component)
+
+                page_title = record.get('title') or self.config.title
+                canonical = self._absolute_url(request, record.get('canonical') or path)
+                og_image = self._absolute_url(request, record.get('og_image'))
+                description = record.get('description') or self.config.description or ''
+                tags = []
+                if description:
+                    tags.append(f'<meta name="description" content="{html_module.escape(description, quote=True)}" />')
+                    tags.append(f'<meta property="og:description" content="{html_module.escape(description, quote=True)}" />')
+                tags.append(f'<meta property="og:title" content="{html_module.escape(str(page_title), quote=True)}" />')
+                tags.append('<meta property="og:type" content="website" />')
+                if og_image:
+                    tags.append(f'<meta property="og:image" content="{html_module.escape(og_image, quote=True)}" />')
+                    tags.append('<meta name="twitter:card" content="summary_large_image" />')
+                if canonical:
+                    tags.append(f'<meta property="og:url" content="{html_module.escape(canonical, quote=True)}" />')
+                    tags.append(f'<link rel="canonical" href="{html_module.escape(canonical, quote=True)}" />')
+                rendered = self._renderer.render_page(
+                    lambda: component,
+                    {},
+                    title=page_title,
+                    head_extra='\n'.join(tags),
+                )
+            record['html'] = rendered
+            record['etag'] = hashlib.sha256(rendered.encode('utf-8')).hexdigest()[:32]
+
+        etag = record['etag']
+        headers = {'ETag': f'"{etag}"', 'Cache-Control': 'public, max-age=3600'}
+        request_headers = getattr(request, 'headers', {}) or {}
+        if_none_match = request_headers.get('if-none-match') or request_headers.get('If-None-Match') or ''
+        if etag and etag in str(if_none_match):
+            return Response(status_code=304, headers=headers)
+        return HTMLResponse(record['html'], headers=headers)
+
+    def _serve_sitemap(self, request: Any) -> Any:
+        from urllib.parse import quote
+        safe_chars = ":/?#[]@!$&'()*+,;=%"
+        urls = []
+        for path, record in self._static_pages.items():
+            if not record.get('sitemap'):
+                continue
+            loc = self._absolute_url(request, path) or path
+            urls.append(f'<url><loc>{quote(loc, safe=safe_chars)}</loc></url>')
+        body = ('<?xml version="1.0" encoding="UTF-8"?>'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                + ''.join(urls) + '</urlset>')
+        return Response(content=body, media_type='application/xml',
+                        headers={'Cache-Control': 'public, max-age=3600'})
+
     def channel(self, channel_name: str) -> Callable:
         """Register a WebSocket streaming generator or handler on this application."""
         return self.channel_hub.register(channel_name)
@@ -491,11 +602,14 @@ class App:
     @contextmanager
     def _request_context(self, request):
         from .auth.manager import _current_auth_var, _current_user_var
+        from .request import set_current_request, reset_current_request
         auth_token = _current_auth_var.set(self.auth)
         user_token = _current_user_var.set(self.auth.require_auth_middleware(request) if self.auth else None)
+        request_token = set_current_request(request, self)
         try:
             yield
         finally:
+            reset_current_request(request_token)
             _current_user_var.reset(user_token)
             _current_auth_var.reset(auth_token)
 
@@ -557,6 +671,93 @@ class App:
         @self._engine.post(f'{self.config.internal_prefix}/event/{{state_name}}/{{method_name}}')
         def event_handler(request, state_name: str, method_name: str):
             return self._handle_event(request, state_name, method_name)
+
+        @self._engine.get('/sitemap.xml')
+        def sitemap_handler(request):
+            return self._serve_sitemap(request)
+
+        @self._engine.get(f'{self.config.internal_prefix}/vtable/{{table_id}}')
+        def virtual_table_handler(request, table_id: str):
+            from .components.data_science import get_virtual_table_source, slice_virtual_table
+            source = get_virtual_table_source(table_id)
+            if source is None:
+                return JSONResponse({'error': 'Table not found or expired'}, status_code=404)
+            request = request_context(request, self)
+            params = request.query_params
+
+            def _int(name: str, default: int) -> int:
+                try:
+                    return int(params.get(name, default))
+                except (TypeError, ValueError):
+                    return default
+
+            payload = slice_virtual_table(
+                source,
+                offset=_int('offset', 0),
+                limit=_int('limit', 50),
+                sort_by=params.get('sort_by') or None,
+                sort_dir=str(params.get('sort_dir') or 'asc'),
+                query=str(params.get('q') or ''),
+            )
+            return JSONResponse(payload, headers={'Cache-Control': 'no-store'})
+
+        @self._engine.get(f'{self.config.internal_prefix}/tasks/{{task_id}}')
+        def task_status_handler(request, task_id: str):
+            request = request_context(request, self)
+            from .tasks import registry
+            record = registry.get(task_id)
+            if record is None:
+                return JSONResponse({'error': 'Task not found'}, status_code=404)
+            session = self._get_session(request)
+            owner = record.get('owner_session_id')
+            if owner and owner != session.session_id:
+                return JSONResponse({'error': 'Forbidden'}, status_code=403)
+            return JSONResponse(record)
+
+        @self._engine.get(f'{self.config.internal_prefix}/tasks/{{task_id}}/stream')
+        async def task_stream_handler(request, task_id: str):
+            import asyncio
+            request = request_context(request, self)
+            from .tasks import registry
+            record = registry.get(task_id)
+            if record is None:
+                return JSONResponse({'error': 'Task not found'}, status_code=404)
+            session = self._get_session(request)
+            owner = record.get('owner_session_id')
+            if owner and owner != session.session_id:
+                return JSONResponse({'error': 'Forbidden'}, status_code=403)
+
+            async def event_generator():
+                last_payload = None
+                deadline = time.time() + 1800
+                while True:
+                    current = registry.get(task_id)
+                    if current is None:
+                        yield 'data: {"status": "missing"}\n\n'
+                        return
+                    snapshot = {
+                        key: current.get(key)
+                        for key in (
+                            'task_id', 'name', 'status', 'progress', 'message',
+                            'result', 'error', 'created_at', 'started_at', 'finished_at',
+                        )
+                    }
+                    payload = json.dumps(snapshot, default=str)
+                    if payload != last_payload:
+                        yield f'data: {payload}\n\n'
+                        last_payload = payload
+                    if current.get('status') in ('done', 'error'):
+                        return
+                    if time.time() > deadline:
+                        yield 'data: {"status": "timeout"}\n\n'
+                        return
+                    await asyncio.sleep(0.1)
+
+            return StreamingResponse(
+                event_generator(),
+                media_type='text/event-stream',
+                headers={'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'},
+            )
 
         from starlette.websockets import WebSocket
 
@@ -1168,8 +1369,10 @@ self.addEventListener('fetch', (event) => {
                 )
                 content = error_toast + content
 
-            cookie_val = self._session_manager.get_session_cookie_value(session)
             resp_headers = {"Set-Cookie": self._session_cookie(session), "Cache-Control": "no-store"}
+            push_url = session.data.pop('_pdu_push_url', None)
+            if push_url:
+                resp_headers['HX-Push-Url'] = push_url
             if hasattr(state_instance, 'get_dirty_fields'):
                 dirty = state_instance.get_dirty_fields()
                 if dirty:

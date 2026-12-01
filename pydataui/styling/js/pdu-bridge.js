@@ -136,6 +136,332 @@
             }, 3000);
         }
 
+        // 6.5 Declarative client bindings: toggles, modals, tabs, and offline drafts.
+        function pduStorage(fn) {
+            try { return fn(); } catch (e) { return null; }
+        }
+
+        function pduElement(target) {
+            if (!target) return null;
+            var id = String(target);
+            if (id.charAt(0) === '#' || id.charAt(0) === '.') {
+                try { return document.querySelector(id); } catch (e) { return null; }
+            }
+            return document.getElementById(id);
+        }
+
+        function pduShowModal(modal) {
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.setAttribute('aria-hidden', 'false');
+            modal.setAttribute('data-pdu-open', 'true');
+        }
+
+        function pduHideModal(modal) {
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.setAttribute('aria-hidden', 'true');
+            modal.removeAttribute('data-pdu-open');
+        }
+
+        function initDeclarativeBindings() {
+            document.addEventListener('click', function (e) {
+                var toggle = e.target.closest('[data-pdu-toggle]');
+                if (toggle) {
+                    e.preventDefault();
+                    var target = pduElement(toggle.getAttribute('data-pdu-toggle'));
+                    if (target) {
+                        var hidden = target.classList.toggle('hidden');
+                        toggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+                    }
+                    return;
+                }
+
+                var opener = e.target.closest('[data-pdu-modal]');
+                if (opener) {
+                    e.preventDefault();
+                    pduShowModal(pduElement(opener.getAttribute('data-pdu-modal')));
+                    return;
+                }
+
+                var closer = e.target.closest('[data-pdu-modal-close]');
+                if (closer) {
+                    e.preventDefault();
+                    var closeId = closer.getAttribute('data-pdu-modal-close');
+                    pduHideModal(closeId ? pduElement(closeId) : closer.closest('[data-pdu-modal-panel], [role="dialog"]'));
+                    return;
+                }
+
+                var tab = e.target.closest('[data-pdu-tab]');
+                if (tab) {
+                    e.preventDefault();
+                    var panel = pduElement(tab.getAttribute('data-pdu-tab'));
+                    var group = tab.closest('[data-pdu-tabs]') || document;
+                    var panels = group.querySelectorAll('[data-pdu-panel]');
+                    for (var i = 0; i < panels.length; i++) {
+                        panels[i].classList.add('hidden');
+                        panels[i].setAttribute('aria-hidden', 'true');
+                    }
+                    if (panel) {
+                        panel.classList.remove('hidden');
+                        panel.setAttribute('aria-hidden', 'false');
+                    }
+                    var tabs = group.querySelectorAll('[data-pdu-tab]');
+                    for (var j = 0; j < tabs.length; j++) {
+                        tabs[j].setAttribute('aria-selected', tabs[j] === tab ? 'true' : 'false');
+                        tabs[j].classList.toggle('pdu-tab-active', tabs[j] === tab);
+                    }
+                }
+            });
+        }
+
+        function pduDraftFields(root) {
+            var fields = [];
+            var scopes = root.querySelectorAll('[data-pdu-draft-scope]');
+            for (var i = 0; i < scopes.length; i++) {
+                var scope = scopes[i];
+                var sk = scope.getAttribute('data-pdu-draft-scope');
+                var inputs = scope.querySelectorAll('input[name], select[name], textarea[name]');
+                for (var j = 0; j < inputs.length; j++) {
+                    fields.push([inputs[j], 'pdu:draft:' + sk + ':' + inputs[j].name]);
+                }
+            }
+            var standalone = root.querySelectorAll('[data-pdu-draft]');
+            for (var k = 0; k < standalone.length; k++) {
+                fields.push([standalone[k], 'pdu:draft:' + standalone[k].getAttribute('data-pdu-draft')]);
+            }
+            return fields;
+        }
+
+        function pduDraftable(field) {
+            var tag = (field.tagName || '').toLowerCase();
+            if (tag !== 'input' && tag !== 'select' && tag !== 'textarea') return false;
+            if (tag === 'input') {
+                var type = (field.type || 'text').toLowerCase();
+                if (type === 'file' || type === 'password' || type === 'hidden' || type === 'submit' || type === 'button') return false;
+            }
+            return true;
+        }
+
+        function restoreDrafts(root) {
+            var fields = pduDraftFields(root || document);
+            for (var i = 0; i < fields.length; i++) {
+                var field = fields[i][0], key = fields[i][1];
+                if (!pduDraftable(field)) continue;
+                var saved = pduStorage(function () { return sessionStorage.getItem(key); });
+                if (saved === null || saved === undefined) continue;
+                if (field.type === 'checkbox') {
+                    field.checked = saved === '1';
+                } else if (field.type === 'radio') {
+                    var radios = document.getElementsByName(field.name);
+                    for (var r = 0; r < radios.length; r++) {
+                        radios[r].checked = radios[r].value === saved;
+                    }
+                } else if (!field.value) {
+                    field.value = saved;
+                }
+            }
+        }
+
+        function saveDraftFor(field) {
+            if (!field || !pduDraftable(field)) return;
+            var form = field.closest('[data-pdu-draft-scope]');
+            var key = null;
+            if (form) {
+                key = 'pdu:draft:' + form.getAttribute('data-pdu-draft-scope') + ':' + field.name;
+            } else if (field.hasAttribute('data-pdu-draft')) {
+                key = 'pdu:draft:' + field.getAttribute('data-pdu-draft');
+            }
+            if (!key || !field.name && !field.hasAttribute('data-pdu-draft')) return;
+            var value = field.type === 'checkbox' ? (field.checked ? '1' : '0') : field.value;
+            if (field.type === 'radio') {
+                if (!field.checked) return;
+                value = field.value;
+            }
+            pduStorage(function () { sessionStorage.setItem(key, value); });
+        }
+
+        function clearDrafts(container) {
+            var fields = pduDraftFields(container || document);
+            for (var i = 0; i < fields.length; i++) {
+                (function (key) {
+                    pduStorage(function () { sessionStorage.removeItem(key); });
+                })(fields[i][1]);
+            }
+        }
+
+        function initDraftPersistence() {
+            restoreDrafts(document);
+            document.addEventListener('input', function (e) { saveDraftFor(e.target); });
+            document.addEventListener('change', function (e) { saveDraftFor(e.target); });
+            document.body.addEventListener('htmx:afterSettle', function () { restoreDrafts(document); });
+            document.body.addEventListener('htmx:afterRequest', function (evt) {
+                var detail = evt.detail || {};
+                if (!detail.successful) return;
+                var elt = detail.elt;
+                var scope = elt && elt.closest ? elt.closest('[data-pdu-draft-scope]') : null;
+                if (scope) clearDrafts(scope);
+            });
+        }
+
+        // 6.6 Background task progress (Server-Sent Events).
+        function initTaskStreams(root) {
+            if (!window.EventSource) return;
+            var nodes = (root || document).querySelectorAll('[data-pdu-task-stream]');
+            for (var i = 0; i < nodes.length; i++) {
+                (function (node) {
+                    if (node.__pduTaskStream) return;
+                    var taskId = node.getAttribute('data-pdu-task-stream');
+                    if (!taskId) return;
+                    node.__pduTaskStream = true;
+                    var source = new EventSource('/_pdu/tasks/' + encodeURIComponent(taskId) + '/stream');
+                    node.__pduEventSource = source;
+                    source.onmessage = function (evt) {
+                        var data;
+                        try { data = JSON.parse(evt.data); } catch (e) { return; }
+                        if (data.status === 'missing') { source.close(); return; }
+                        var pct = Math.max(0, Math.min(100, Number(data.progress) || 0));
+                        var bar = node.querySelector('[data-pdu-task-progress]');
+                        var percent = node.querySelector('[data-pdu-task-percent]');
+                        var message = node.querySelector('[data-pdu-task-message]');
+                        var label = node.getAttribute('data-pdu-task-label') || 'Task';
+                        if (bar) bar.style.width = pct + '%';
+                        if (percent) percent.innerText = Math.round(pct) + '%';
+                        if (message) {
+                            if (data.status === 'error') {
+                                message.innerText = data.error || label;
+                                node.classList.add('text-destructive');
+                            } else if (data.status === 'done') {
+                                message.innerText = (data.message || label) + ' — complete';
+                            } else if (data.message) {
+                                message.innerText = data.message;
+                            }
+                        }
+                        node.setAttribute('data-pdu-task-status', data.status || 'running');
+                        if (data.status === 'done' || data.status === 'error' || data.status === 'timeout') {
+                            source.close();
+                        }
+                    };
+                })(nodes[i]);
+            }
+        }
+
+        // 6.7 Virtual tables (server-sliced for 1M+ row datasets).
+        function pduVtableFetch(wrap) {
+            if (!wrap) return;
+            var id = wrap.getAttribute('data-pdu-vtable');
+            var offset = parseInt(wrap.getAttribute('data-offset') || '0', 10) || 0;
+            var limit = parseInt(wrap.getAttribute('data-page-size') || '50', 10) || 50;
+            var sortBy = wrap.getAttribute('data-sort-by') || '';
+            var sortDir = wrap.getAttribute('data-sort-dir') || 'asc';
+            var q = wrap.getAttribute('data-q') || '';
+            var params = new URLSearchParams({ offset: offset, limit: limit, sort_dir: sortDir });
+            if (sortBy) params.set('sort_by', sortBy);
+            if (q) params.set('q', q);
+            fetch('/_pdu/vtable/' + encodeURIComponent(id) + '?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var body = wrap.querySelector('[data-pdu-vtable-body]');
+                    if (!body) return;
+                    var cols = data.columns || [];
+                    var rows = data.rows || [];
+                    while (body.firstChild) body.removeChild(body.firstChild);
+                    if (!rows.length) {
+                        var tr = document.createElement('tr');
+                        var td = document.createElement('td');
+                        td.colSpan = Math.max(1, cols.length);
+                        td.className = 'px-4 py-6 text-center text-muted-foreground';
+                        td.textContent = 'No rows';
+                        tr.appendChild(td);
+                        body.appendChild(tr);
+                    } else {
+                        for (var i = 0; i < rows.length; i++) {
+                            var row = document.createElement('tr');
+                            row.className = 'border-b border-border/60 hover:bg-muted/40';
+                            for (var j = 0; j < rows[i].length; j++) {
+                                var cell = document.createElement('td');
+                                cell.className = 'px-4 py-2 align-middle whitespace-nowrap';
+                                var v = rows[i][j];
+                                cell.textContent = (v === null || v === undefined) ? '' : String(v);
+                                row.appendChild(cell);
+                            }
+                            body.appendChild(row);
+                        }
+                    }
+                    var total = Number(data.total) || 0;
+                    wrap.setAttribute('data-total', String(total));
+                    wrap.setAttribute('data-offset', String(offset));
+                    var info = wrap.querySelector('[data-pdu-vtable-info]');
+                    if (info) {
+                        var start = total ? offset + 1 : 0;
+                        var end = Math.min(offset + rows.length, total);
+                        info.textContent = 'Showing ' + start + '-' + end + ' of ' + total;
+                    }
+                    var prev = wrap.querySelector('[data-pdu-vtable-prev]');
+                    var next = wrap.querySelector('[data-pdu-vtable-next]');
+                    if (prev) prev.disabled = offset <= 0;
+                    if (next) next.disabled = offset + limit >= total;
+                })
+                .catch(function (err) {
+                    console.warn('[PyDataUI] Virtual table fetch failed:', err);
+                });
+        }
+
+        function initVirtualTables() {
+            if (document.__pduVtableInit) return;
+            document.__pduVtableInit = true;
+            var timers = {};
+            document.addEventListener('click', function (e) {
+                var prev = e.target.closest('[data-pdu-vtable-prev]');
+                var next = e.target.closest('[data-pdu-vtable-next]');
+                var sort = e.target.closest('[data-pdu-vtable-sort]');
+                if (!prev && !next && !sort) return;
+                var wrap = e.target.closest('[data-pdu-vtable]');
+                if (!wrap) return;
+                var pageSize = parseInt(wrap.getAttribute('data-page-size') || '50', 10) || 50;
+                var offset = parseInt(wrap.getAttribute('data-offset') || '0', 10) || 0;
+                if (prev) {
+                    wrap.setAttribute('data-offset', String(Math.max(0, offset - pageSize)));
+                } else if (next) {
+                    wrap.setAttribute('data-offset', String(offset + pageSize));
+                } else if (sort) {
+                    var col = sort.getAttribute('data-pdu-vtable-sort');
+                    var current = wrap.getAttribute('data-sort-by') || '';
+                    var dir = (current === col && (wrap.getAttribute('data-sort-dir') || 'asc') === 'asc') ? 'desc' : 'asc';
+                    wrap.setAttribute('data-sort-by', col);
+                    wrap.setAttribute('data-sort-dir', dir);
+                    wrap.setAttribute('data-offset', '0');
+                    var arrows = wrap.querySelectorAll('[data-pdu-vtable-arrow]');
+                    for (var a = 0; a < arrows.length; a++) arrows[a].textContent = '';
+                    var arrow = sort.querySelector('[data-pdu-vtable-arrow]');
+                    if (arrow) arrow.textContent = dir === 'asc' ? '▲' : '▼';
+                }
+                e.preventDefault();
+                pduVtableFetch(wrap);
+            });
+            document.addEventListener('input', function (e) {
+                var input = e.target.closest('[data-pdu-vtable-q]');
+                if (!input) return;
+                var wrap = input.closest('[data-pdu-vtable]');
+                if (!wrap) return;
+                var id = wrap.getAttribute('data-pdu-vtable');
+                wrap.setAttribute('data-q', input.value || '');
+                wrap.setAttribute('data-offset', '0');
+                clearTimeout(timers[id]);
+                timers[id] = setTimeout(function () { pduVtableFetch(wrap); }, 250);
+            });
+        }
+
+        initVirtualTables();
+
+        initDeclarativeBindings();
+        initDraftPersistence();
+        initTaskStreams(document);
+        document.body.addEventListener('htmx:afterSettle', function () { initTaskStreams(document); });
+
+
         // 7. Dynamic Backend Host Switcher & Health Watcher
         function defaultBackend() {
             try {

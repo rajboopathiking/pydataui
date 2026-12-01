@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## [1.9.6] - 2026-12-01 - Seven Pillars: Stateless Sessions, Background Tasks, Virtual Tables & SEO
+
+- **1. Stateless Signed-Cookie Sessions (`storage="signed"`)**:
+  - Added `SignedCookieSessionStore` (`pydataui/storage.py`): HMAC-SHA256-signed, zlib-compressed, base64url session payload stored entirely in the `pdu-session` cookie — no Redis or database required.
+  - Cookies remain `HttpOnly; SameSite=Lax` (plus `Secure` when configured) and are capped at 4 KB with a clear error before the browser rejects them. A per-process cache keeps hot sessions fast, while any worker can rehydrate a session from the cookie. Shared-worker signing uses `session_secret=`, `PYDATAUI_SESSION_SECRET`, or the generated `.pydataui_signed_secret` file.
+- **2. Declarative Client Bindings & Offline Drafts**:
+  - `pdu-bridge.js` now handles `data-pdu-toggle`, `data-pdu-modal`, `data-pdu-modal-close`, and `data-pdu-tab` declaratively with zero custom JavaScript.
+  - Added `pdu.form(..., persist_draft=True)`: unsubmitted inputs are saved to `sessionStorage`, restored after reload/navigation, and cleared automatically after a successful HTMX submit. Password/file fields are never persisted.
+- **3. Background Tasks with Live SSE Progress (`@pdu.background`)**:
+  - New `pydataui/tasks.py` with a thread-safe task registry, thread pool for I/O work, and process pool for GIL-free CPU work.
+  - `pdu.task_progress(percent, message)` reports progress from inside tasks; `pdu.task_status(task_id)` renders a live progress bar fed by `GET /_pdu/tasks/{id}/stream` (Server-Sent Events). `GET /_pdu/tasks/{id}` exposes JSON status, and task reads are owner-session scoped.
+- **4. URL Query-State Binding (`pdu.query_state`)**:
+  - Bind Pydantic models or typed default dicts to URL query parameters with strict coercion (`int`, `float`, `bool`, lists).
+  - Validated values sync into `pdu.session_state` and emit `HX-Push-Url`, so filters survive reloads and browser Back/Forward. Event re-renders read the current URL via `HX-Current-URL`.
+- **5. VirtualTable for 1M+ Row Datasets (`pdu.virtual_table`)**:
+  - Server-sliced table (default 50 rows/page) with search, sortable headers, and pagination backed by `GET /_pdu/vtable/{id}`.
+  - Supports pandas, polars, DuckDB relations, Arrow tables, and callables returning `(rows, total, columns)`. Only the current page is rendered into the DOM.
+- **6. Unified RBAC Guard (`@pdu.protect` / `@pdu.require_role`)**:
+  - One decorator for `@pdu.page`, `@app.api`, and event callbacks. Unauthenticated HTMX requests return `401` with `HX-Redirect` to the login page; non-HTMX requests redirect (`303`), JSON clients get structured `401/403` errors.
+  - Enforces CSRF on cookie-authenticated mutations while allowing bearer/API-key clients. Unconfigured authentication fails closed with `401`.
+- **7. Static Pages, OpenGraph & Sitemaps (`@pdu.static_page`)**:
+  - Pre-rendered, cacheable pages with `description`, `og:title`, `og:description`, `og:image`, `og:url`, `twitter:card`, and canonical links.
+  - Responses carry a strong `ETag` + `Cache-Control: public, max-age=3600` and honor `If-None-Match` (`304`). Seed pages are listed automatically in `/sitemap.xml`.
+- **Tests**: 303 passed, 8 skipped (new `tests/test_v1_9_6_seven_pillars.py` covers all seven pillars).
+
 ## [1.9.1] - 2026-11-30 - Hybrid Client + Server Runtime (Alpine.js, Plotly.react, StaticFiles & Full Offline Mode)
 
 - **1. Bundled Client Runtime (`alpine.min.js`) & First-Class Directives**:

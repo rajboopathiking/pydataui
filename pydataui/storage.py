@@ -10,11 +10,16 @@ Supports:
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import sqlite3
 import threading
 import time
+import zlib
 from abc import ABC, abstractmethod
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 from dataclasses import asdict
@@ -267,6 +272,163 @@ class MemoryAuthStore(BaseAuthStore):
                 self._users_by_username.pop(user.username, None)
                 return True
             return False
+
+
+# ==============================================================================
+# Stateless Signed-Cookie Session Storage (Zero External Infrastructure)
+# ==============================================================================
+
+class SignedCookieSessionStore(BaseSessionStore):
+    """
+    Stateless session store that signs and compresses the entire session payload
+    into the client cookie (HMAC-SHA256 + zlib + base64url).
+
+    No Redis, database, or server-side session table is required, which makes it
+    ideal for stateless container replicas behind a load balancer. A per-process
+    LRU cache avoids re-decoding the cookie on every request; the cookie itself is
+    the source of truth, so any worker can rehydrate a session it has never seen.
+
+    Requirements / limits:
+    - All workers must share the same signing secret (``PYDATAUI_SESSION_SECRET``,
+      an explicit ``session_secret=`` argument, or the generated
+      ``.pydataui_signed_secret`` file).
+    - The encoded cookie is capped at 4 KB (browser limit). Keep session data
+      small; use ``storage='sqlite:///.pydataui_storage.db'`` for large payloads.
+    - There is no server-side revocation. Logging out clears the cookie.
+    """
+
+    COOKIE_VERSION = "v1"
+    DEFAULT_MAX_COOKIE_BYTES = 4000
+    DEFAULT_SECRET_FILE = ".pydataui_signed_secret"
+
+    def __init__(
+        self,
+        secret: Optional[str] = None,
+        max_cookie_bytes: int = DEFAULT_MAX_COOKIE_BYTES,
+        secret_file: Optional[str] = None,
+        **kwargs: Any,
+    ):
+        self._lock = threading.RLock()
+        self._max_cookie_bytes = int(max_cookie_bytes)
+        self._secret_file = secret_file or self.DEFAULT_SECRET_FILE
+        self._sessions: Dict[str, Tuple[Dict[str, Any], float, int]] = {}
+        self._secret: Optional[bytes] = None
+        self._secret_arg = secret
+
+    def _ensure_secret(self) -> bytes:
+        if self._secret is None:
+            self.set_secret(
+                self._secret_arg
+                or os.environ.get("PYDATAUI_SESSION_SECRET")
+                or self._read_or_create_secret()
+            )
+        return self._secret
+
+    @property
+    def secret(self) -> str:
+        return self._ensure_secret().decode("utf-8")
+
+    def set_secret(self, secret: str) -> None:
+        if not secret:
+            raise ValueError("SignedCookieSessionStore requires a non-empty secret")
+        self._secret = str(secret).encode("utf-8")
+
+    def _read_or_create_secret(self) -> str:
+        path = self._secret_file
+        try:
+            if path and os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as fh:
+                    value = fh.read().strip()
+                if value:
+                    return value
+            value = secrets.token_hex(32)
+            if path:
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(value)
+                return value
+        except OSError:
+            pass
+        return secrets.token_hex(32)
+
+    def _sign(self, body: str) -> str:
+        return hmac.new(self._ensure_secret(), body.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    def encode_cookie_value(self, payload: Dict[str, Any]) -> str:
+        """Serialize, compress, and sign a full session payload for the cookie."""
+        raw = json.dumps(payload, separators=(",", ":"), default=str).encode("utf-8")
+        compressed = zlib.compress(raw, 9)
+        body = f"{self.COOKIE_VERSION}.{base64.urlsafe_b64encode(compressed).decode('ascii').rstrip('=')}"
+        token = f"{body}.{self._sign(body)}"
+        if len(token) > self._max_cookie_bytes:
+            raise ConcurrencyError(
+                f"Signed cookie session payload is {len(token)} bytes, exceeding the "
+                f"{self._max_cookie_bytes}-byte browser limit. Keep session_state small "
+                f"or configure storage='sqlite:///.pydataui_storage.db' for large payloads."
+            )
+        return token
+
+    def decode_cookie_value(self, token: str) -> Optional[Dict[str, Any]]:
+        """Verify the HMAC and decode a cookie value. Returns None when tampered with."""
+        if not token or not token.startswith(f"{self.COOKIE_VERSION}."):
+            return None
+        try:
+            body, signature = token.rsplit(".", 1)
+            if not hmac.compare_digest(signature, self._sign(body)):
+                return None
+            encoded = body.split(".", 1)[1]
+            padding = "=" * (-len(encoded) % 4)
+            compressed = base64.urlsafe_b64decode(encoded + padding)
+            payload = json.loads(zlib.decompress(compressed).decode("utf-8"))
+            if not isinstance(payload, dict) or not payload.get("session_id"):
+                return None
+            return payload
+        except (ValueError, zlib.error, UnicodeDecodeError, json.JSONDecodeError):
+            return None
+
+    def get(self, session_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            record = self._sessions.get(session_id)
+            if record:
+                payload = dict(record[0])
+                payload["_version"] = record[2]
+                return payload
+            return None
+
+    def save(self, session_id: str, payload: Dict[str, Any], last_accessed: float, expected_version: Optional[int] = None) -> int:
+        with self._lock:
+            record = self._sessions.get(session_id)
+            if expected_version is not None and record is not None:
+                curr_ver = record[2]
+                if curr_ver != expected_version:
+                    raise ConcurrencyError(
+                        f"Concurrent update conflict for session '{session_id}': expected version {expected_version}, found {curr_ver}."
+                    )
+                new_ver = curr_ver + 1
+            elif record is not None:
+                new_ver = record[2] + 1
+            else:
+                new_ver = 1
+            self._sessions[session_id] = (dict(payload), last_accessed, new_ver)
+            return new_ver
+
+    def touch(self, session_id: str, last_accessed: float) -> None:
+        with self._lock:
+            record = self._sessions.get(session_id)
+            if record:
+                self._sessions[session_id] = (record[0], last_accessed, record[2])
+
+    def delete(self, session_id: str) -> None:
+        with self._lock:
+            self._sessions.pop(session_id, None)
+
+    def cleanup_expired(self, max_age: int) -> int:
+        now = time.time()
+        with self._lock:
+            expired = [sid for sid, (_, la, _) in self._sessions.items() if now - la > max_age]
+            for sid in expired:
+                del self._sessions[sid]
+            return len(expired)
 
 
 # ==============================================================================
@@ -1461,12 +1623,17 @@ def parse_storage_backend(storage_url: Optional[str]) -> Tuple[str, str]:
     - Memory:
       - 'memory', ':memory:', '', None
       -> returns ('memory', '')
+    - Signed cookie (stateless):
+      - 'signed', 'cookie', 'signed-cookie'
+      -> returns ('signed', '')
     """
     if not storage_url:
         return ("memory", "")
     url = str(storage_url).strip()
     if url in ("memory", ":memory:", ""):
         return ("memory", "")
+    if url.lower() in ("signed", "cookie", "signed-cookie"):
+        return ("signed", "")
 
     # PostgreSQL detection
     for prefix in ("postgresql+psycopg://", "postgresql+psycopg2://", "postgresql://", "postgres://"):
@@ -1511,6 +1678,8 @@ def create_session_store(storage_url: Optional[str], **kwargs) -> BaseSessionSto
         return PostgresSessionStore(target, **kwargs)
     elif backend == "sqlite":
         return SQLiteSessionStore(target, **kwargs)
+    elif backend == "signed":
+        return SignedCookieSessionStore(**kwargs)
     else:
         return MemorySessionStore()
 

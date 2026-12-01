@@ -46,6 +46,7 @@ www/
 *.sqlite
 *.sqlite3
 .pydataui_storage*
+.pydataui_signed_secret*
 .pulse_metrics*
 .*.db*
 

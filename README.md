@@ -7,7 +7,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/pydataui.svg?color=6366f1&label=PyPI%20Version)](https://pypi.org/project/pydataui/)
 [![PyPI Downloads](https://img.shields.io/pypi/dm/pydataui?color=blue&label=Downloads)](https://pypi.org/project/pydataui/)
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://pypi.org/project/pydataui/)
-[![Tests](https://img.shields.io/badge/tests-287%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
+[![Tests](https://img.shields.io/badge/tests-303%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-indigo.svg)](https://rajboopathiking.github.io/pydataui/)
 
@@ -36,6 +36,22 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 * **Zero Full-Script Re-runs**: Powered by surgical HTMX DOM morphing — ML models, DB pools, and FastAPI services stay resident in memory.
 * **Native OpenAPI (`/docs`), Notebooks & `share=True`**: Auto Swagger docs, Jupyter/Google Colab zero-config execution (`pdu.run(share=True)`), and instant free Cloudflare Quick Tunnels.
 * **Secondary / Optional Bonus Surfaces**: Need headless SSH inspection or native shells later? Optionally render the exact same app in **Terminal UI (`pdu.run_tui()`)** or package it for **Desktop / Mobile (PWA, Tauri, Capacitor)** without changing your core stack.
+
+---
+
+## 🆕 What's New in v1.9.6 — The Seven Pillars
+
+Seven production capabilities landed together, still with **zero Node.js, zero Rust, zero Celery/Redis**:
+
+| Pillar | API | What it gives you |
+| :--- | :--- | :--- |
+| **1. Stateless Sessions** | `App(storage="signed")` | HMAC-signed session cookies with no DB/Redis — scale workers behind a load balancer; 4 KB guard built in. |
+| **2. Declarative Bindings** | `data-pdu-toggle`, `data-pdu-modal`, `data-pdu-tab`, `pdu.form(persist_draft=True)` | Toggles, modals, tabs, and offline form drafts with zero custom JavaScript. |
+| **3. Background Tasks** | `@pdu.background`, `pdu.task_progress`, `pdu.task_status` | Thread/process task pools with live SSE progress bars — no Celery or broker. |
+| **4. URL Query State** | `pdu.query_state(Filters)` | Typed, validated filters bound to URL params, synced to session state, with `HX-Push-Url` Back/Forward support. |
+| **5. Virtual Tables** | `pdu.virtual_table(df, page_size=50)` | Server-sliced search/sort/pagination for 1M+ row pandas, polars, or DuckDB datasets — only one page in the DOM. |
+| **6. Unified RBAC** | `@pdu.protect(roles=[...])`, `@pdu.require_role(...)` | One guard for pages, APIs, and actions; HTMX gets `HX-Redirect` on 401 plus strict CSRF on mutations. |
+| **7. SEO Static Pages** | `@pdu.static_page(...)` | Pre-rendered pages with OpenGraph tags, `ETag` caching, and an automatic `/sitemap.xml`. |
 
 ---
 
@@ -1011,7 +1027,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.1 (Embedded Hybrid Client+Server on FastAPI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.6 (Embedded Hybrid Client+Server on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |
@@ -1057,7 +1073,7 @@ See [docs/PYDATAUI_VS_REFLEX.md](docs/PYDATAUI_VS_REFLEX.md) for the full archit
 PyDataUI is powered directly by the **FastAPI and Starlette ASGI ecosystem**, delivering enterprise-grade asynchronous performance, high-throughput concurrency, and complete integration with existing Python services:
 
 1. **Native ASGI Engine (FastAPI Default)**: Runs on Starlette and FastAPI with Uvicorn worker clusters. Zero C or Rust compilation toolchains required.
-2. **Hybrid SSR + Client Islands (`v1.9.1`, Livewire/Hotwire-style)**: Pair server `@pdu.page` / `@pdu.fragment` / `@app.api` endpoints with `client=True` Alpine widget islands (`x-model` on `$store.pdu`), `pdu.client_dataset()` plus `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.dataframe()`, and `pdu.plotly_chart()` (0ms in-browser KPI/table filtering and `Plotly.react()` redraws), `pdu.mount_static()` FastAPI `StaticFiles`, and `offline=True` (zero external CDN dependencies). No bundler or build step required.
+2. **Hybrid SSR + Client Islands (`v1.9.6`, Livewire/Hotwire-style)**: Pair server `@pdu.page` / `@pdu.fragment` / `@app.api` endpoints with `client=True` Alpine widget islands (`x-model` on `$store.pdu`), `pdu.client_dataset()` plus `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.dataframe()`, and `pdu.plotly_chart()` (0ms in-browser KPI/table filtering and `Plotly.react()` redraws), `pdu.mount_static()` FastAPI `StaticFiles`, and `offline=True` (zero external CDN dependencies). No bundler or build step required.
 3. **Automatic OpenAPI 3.1 & Swagger UI**: Every state action and API route is documented at `/docs` out of the box.
 4. **Bi-Directional WebSockets**: Built-in native WebSocket routing at `/_pdu/ws/{channel_name}` with full support for HTMX WebSocket extensions (`htmx-ws.js`).
 5. **Seamless Middleware Stack**: 100% compatible with Starlette CORS, GZip, Session, and security middlewares.

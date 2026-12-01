@@ -10,7 +10,7 @@ class Renderer:
     def __init__(self, config: AppConfig):
         self.config = config
         
-    def render_page(self, page_func: Callable, state_snapshot: StateSnapshot, title: Optional[str] = None) -> str:
+    def render_page(self, page_func: Callable, state_snapshot: StateSnapshot, title: Optional[str] = None, head_extra: str = "") -> str:
         """Render a full page: call page_func, get component tree, render to HTML, wrap in shell."""
         token = _current_snapshot.set(state_snapshot)
         try:
@@ -58,6 +58,14 @@ class Renderer:
         is_reload = bool(getattr(self.config, 'reload', False) or os.environ.get("PYDATAUI_RELOAD") == "1")
         from ..middleware.security import csrf_token
         session = _current_session.get()
+        extra_head = getattr(self.config, 'head', '') or ''
+        if head_extra:
+            if isinstance(extra_head, list):
+                extra_head = list(extra_head) + [head_extra]
+            elif extra_head:
+                extra_head = [extra_head, head_extra]
+            else:
+                extra_head = head_extra
         return get_base_html(
             csrf_token=csrf_token(session) if session else "",
             title=title or self.config.title,
@@ -78,7 +86,7 @@ class Renderer:
             custom_css=getattr(self.config, 'custom_css', None),
             stylesheets=getattr(self.config, 'stylesheets', None) or [],
             scripts=getattr(self.config, 'scripts', None) or [],
-            extra_head=getattr(self.config, 'head', '') or '',
+            extra_head=extra_head,
             pwa_manifest_url=manifest_url,
             pwa_sw_url=sw_url,
             live_reload=is_reload,

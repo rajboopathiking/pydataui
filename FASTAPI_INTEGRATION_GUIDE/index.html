@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#fastapi-pydataui-complete-integration-guide-v196" class="md-skip">
+        <a href="#fastapi-pydataui-complete-integration-guide-v200" class="md-skip">
           Skip to content
         </a>
       
@@ -382,7 +382,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../DEPLOYMENT/" class="md-tabs__link">
+        <a href="../V2_SEVEN_PILLARS_AND_HARDENING/" class="md-tabs__link">
           
   
   
@@ -890,10 +890,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-hybrid-client-server-mode-offlinetrue-v196" class="md-nav__link">
+  <a href="#10-hybrid-client-server-mode-offlinetrue-v200" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Hybrid Client + Server Mode &amp; offline=True (v1.9.6)
+        10. Hybrid Client + Server Mode &amp; offline=True (v2.0.0)
       
     </span>
   </a>
@@ -1547,10 +1547,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-hybrid-client-server-mode-offlinetrue-v196" class="md-nav__link">
+  <a href="#10-hybrid-client-server-mode-offlinetrue-v200" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Hybrid Client + Server Mode &amp; offline=True (v1.9.6)
+        10. Hybrid Client + Server Mode &amp; offline=True (v2.0.0)
       
     </span>
   </a>
@@ -2400,6 +2400,8 @@
       
         
       
+        
+      
     
     
     
@@ -2444,6 +2446,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../V2_SEVEN_PILLARS_AND_HARDENING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI v2: Seven Pillars & Hardening
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -3189,10 +3219,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-hybrid-client-server-mode-offlinetrue-v196" class="md-nav__link">
+  <a href="#10-hybrid-client-server-mode-offlinetrue-v200" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Hybrid Client + Server Mode &amp; offline=True (v1.9.6)
+        10. Hybrid Client + Server Mode &amp; offline=True (v2.0.0)
       
     </span>
   </a>
@@ -3247,7 +3277,7 @@
   
 
 
-<h1 id="fastapi-pydataui-complete-integration-guide-v196">FastAPI + PyDataUI Complete Integration Guide (v1.9.6)</h1>
+<h1 id="fastapi-pydataui-complete-integration-guide-v200">FastAPI + PyDataUI Complete Integration Guide (v2.0.0)</h1>
 <blockquote>
 <p><strong>Build APIs and UIs on the exact same <code>FastAPI</code> instance — same process, same event loop, same Pydantic models, same dependencies, and zero fear.</strong></p>
 </blockquote>
@@ -3633,7 +3663,7 @@
 </tbody>
 </table>
 <h3 id="openapi-swagger-ui-docs-configuration">OpenAPI &amp; Swagger UI (<code>/docs</code>) Configuration</h3>
-<p>Understand the exact rules verified in PyDataUI v1.9.6:</p>
+<p>Understand the exact rules verified in PyDataUI v2.0.0:</p>
 <ul>
 <li><strong>Customize or role-protect Swagger UI at runtime</strong> (<code>Track 1</code> or <code>Track 2</code>):
   <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span>
@@ -3658,7 +3688,7 @@
 </ul>
 <hr />
 <h2 id="8-no-fear-guarantees-gotchas-checklist">8. No-Fear Guarantees &amp; Gotchas Checklist</h2>
-<p>Read these <strong>6 real engineering behaviors</strong> verified directly against PyDataUI <code>1.9.6</code> so nothing surprises you in staging or production:</p>
+<p>Read these <strong>6 real engineering behaviors</strong> verified directly against PyDataUI <code>2.0.0</code> so nothing surprises you in staging or production:</p>
 <ol>
 <li><strong>Sub-mounted (<code>path="/ui"</code>) Track 1 helper URLs:</strong></li>
 <li>Track 2 <code>EventHandler</code> actions and core Track 1 <code>EventHandler</code>-backed controls (<code>pdu.button</code>, <code>pdu.slider</code>, <code>pdu.selectbox</code>, <code>pdu.checkbox</code>, <code>pdu.radio</code>, <code>pdu.switch</code>) automatically prefix <code>_current_root_path</code> (emitting <code>/ui/_pdu/event/...</code>), and static assets / PWA files / login redirects also prefix <code>/ui</code>.</li>
@@ -3743,8 +3773,8 @@
 </span><span id="__span-9-62"><a id="__codelineno-9-62" name="__codelineno-9-62" href="#__codelineno-9-62"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 </span></code></pre></div>
 <hr />
-<h2 id="10-hybrid-client-server-mode-offlinetrue-v196">10. Hybrid Client + Server Mode &amp; <code>offline=True</code> (v1.9.6)</h2>
-<p>In the spirit of Livewire and Hotwire, PyDataUI <code>1.9.6</code> lets you keep heavy queries and auth on FastAPI while running filters, KPIs, and <code>Plotly.react()</code> redraws instantaneously inside the browser via the bundled Alpine.js runtime:</p>
+<h2 id="10-hybrid-client-server-mode-offlinetrue-v200">10. Hybrid Client + Server Mode &amp; <code>offline=True</code> (v2.0.0)</h2>
+<p>In the spirit of Livewire and Hotwire, PyDataUI <code>2.0.0</code> lets you keep heavy queries and auth on FastAPI while running filters, KPIs, and <code>Plotly.react()</code> redraws instantaneously inside the browser via the bundled Alpine.js runtime:</p>
 <blockquote>
 <p><strong>Scope note:</strong> this is server-rendered HTML with client islands — not a Next.js clone. There is no file-system router, bundler, or React Server Components; routes are decorator-based (<code>@ui.page</code>) and components render to HTML in Python.</p>
 </blockquote>

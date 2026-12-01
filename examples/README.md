@@ -89,6 +89,7 @@ pydataui desktop build
 | `todo_app.py` | Full reactive Todo list with state mutation | `python examples/todo_app.py` |
 | `crud_app.py` | Database CRUD operations and tables | `python examples/crud_app.py` |
 | `dashboard.py` | Executive analytics dashboard | `python examples/dashboard.py` |
+| `client_side_simple.py` | Hybrid SSR + Alpine islands: instant filters, 0ms metric/table/chart updates, client datasets, and a server-computed chart delta | `python examples/client_side_simple.py` |
 | `custom_ui_app.py` | Tailwind and shadcn/ui custom styling | `python examples/custom_ui_app.py` |
 | `ml_portal_app.py` | Machine Learning model deployment portal | `python examples/ml_portal_app.py` |
 | `data_team_samples.py` | Pre-built templates for data engineering | `python examples/data_team_samples.py` |

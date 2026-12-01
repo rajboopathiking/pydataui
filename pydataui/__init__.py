@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '2.0.0'
+__version__ = '1.9.9'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -160,6 +160,9 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'client_toggle': ('.dx', 'client_toggle'),
     'client_state': ('.dx', 'client_state'),
     'client_dataset': ('.dx', 'client_dataset'),
+    'client_each': ('.dx', 'client_each'),
+    'repeater': ('.dx', 'repeater'),
+    'infinite_scroll': ('.dx', 'infinite_scroll'),
     'get_value': ('.dx', 'get_value'),
     'value': ('.dx', 'value'),
     'loader': ('.dx', 'loader'),
@@ -321,6 +324,9 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'client_toggle': ('.dx', 'client_toggle'),
     'client_state': ('.dx', 'client_state'),
     'client_dataset': ('.dx', 'client_dataset'),
+    'client_each': ('.dx', 'client_each'),
+    'repeater': ('.dx', 'repeater'),
+    'infinite_scroll': ('.dx', 'infinite_scroll'),
     'get_value': ('.dx', 'get_value'),
     'value': ('.dx', 'value'),
     'progress': ('.dx', 'progress'),

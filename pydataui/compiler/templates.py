@@ -331,6 +331,10 @@ def get_base_html(
     alpine_url: Optional[str] = None,
     alpine_version: str = '3.14.8',
     include_alpine: bool = True,
+    include_chartjs: bool = True,
+    include_ws: bool = True,
+    use_tailwind_cdn: Optional[bool] = None,
+    hx_boost: bool = True,
     chartjs_url: Optional[str] = None,
     plotly_url: Optional[str] = None,
     offline: bool = False,
@@ -515,7 +519,8 @@ def get_base_html(
     plotly_script = f'    <!-- Plotly.js (loaded once) -->\n    <script src="{plotly_url}" defer></script>\n' if plotly_url else ""
     safe_seed_json = json.dumps(client_seed or {}, default=str).replace("</", "<\\/")
     client_seed_tag = f'<script type="application/json" id="pdu-client-seed">{safe_seed_json}</script>'
-    tailwind_tags = "" if offline else f'''    <!-- Tailwind CSS Play CDN -->
+    enable_tw_cdn = (not offline) if use_tailwind_cdn is None else bool(use_tailwind_cdn)
+    tailwind_tags = "" if not enable_tw_cdn else f'''    <!-- Tailwind CSS Play CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         if (window.tailwind) {{
@@ -526,11 +531,20 @@ def get_base_html(
     ws_err = "" if offline else f' onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/htmx.org@{htmx_version}/dist/ext/ws.js\'"'
     chartjs_err = "" if offline else ' onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js\'"'
     alpine_err = "" if offline else f' onerror="this.onerror=null;this.src=\'https://cdn.jsdelivr.net/npm/alpinejs@{alpine_version}/dist/cdn.min.js\'"'
+    ws_script = (
+        f'    <!-- HTMX WebSocket Extension -->\n    <script src="{ws_url}"{ws_err}></script>\n'
+        if include_ws else ""
+    )
+    chartjs_script = (
+        f'    <!-- Chart.js 4.4 (local offline bundle) -->\n    <script src="{chartjs_url}"{chartjs_err}></script>\n'
+        if include_chartjs else ""
+    )
     alpine_script = (
         f'    <!-- Alpine.js Hybrid Client Runtime -->\n'
         f'    <script defer src="{alpine_url}"{alpine_err}></script>\n'
         if include_alpine else ""
     )
+    boost_attr = ' hx-boost="true"' if hx_boost else ''
 
     return f'''<!DOCTYPE html>
 <html lang="en" class="{theme_class}">
@@ -554,16 +568,12 @@ def get_base_html(
     </style>
     <!-- HTMX -->
     <script src="{htmx_url}"{htmx_err}></script>
-    <!-- HTMX WebSocket Extension -->
-    <script src="{ws_url}"{ws_err}></script>
-    <!-- Chart.js 4.4 (local offline bundle) -->
-    <script src="{chartjs_url}"{chartjs_err}></script>
-{plotly_script}    <!-- PyDataUI CSS -->
+{ws_script}{chartjs_script}{plotly_script}    <!-- PyDataUI CSS -->
     <link rel="stylesheet" href="{css_url}">
     {stylesheets_html}
     {extra_head_str}
 </head>
-<body class="min-h-screen" hx-headers='{json.dumps({"X-CSRF-Token": csrf_token})}'>
+<body class="min-h-screen"{boost_attr} hx-headers='{json.dumps({"X-CSRF-Token": csrf_token})}'>
     <div id="pdu-root" class="min-h-screen">
         {content}
     </div>

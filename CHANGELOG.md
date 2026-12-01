@@ -1,4 +1,21 @@
 # CHANGELOG
+
+## [1.9.9] - 2026-12-01 - Multi-Worker Callback Safety, Conditional JS, Production CSS Build & Client Repeaters
+
+- **1. Deterministic Callbacks & `vals` / `hx-vals` (Zero Memory Leak + Multi-Worker Safe)**:
+  - Replaced incremental `len(_callbacks)` IDs in `register_callback()` (`pydataui/dx.py`) with deterministic SHA-1 fingerprints (`_callback_fingerprint`) over function module/qualname/bytecode/defaults/closure, eliminating per-request memory growth and ensuring identical `action_id`s across Uvicorn workers.
+  - Added first-class `vals=` / `hx_vals=` support in `Component._get_event_htmx_attrs()` (`pydataui/components/base.py`) so N catalog cards can share 1 static Python callback via JSON `hx-vals`.
+- **2. Conditional JS Loading + `hx-boost="true"` + Immutable Static Caching**:
+  - Updated `Renderer.render_page()` and `get_base_html()` to load `chart.umd.min.js`, `htmx-ws.js`, and `alpine.min.js` conditionally (`'auto'` default) only when the rendered HTML uses `<canvas>`, WebSockets, or Alpine directives/client state.
+  - Added `hx-boost="true"` on `<body>` (configurable via `AppConfig.hx_boost`) for SPA-like soft navigation between `@pdu.page` routes.
+  - Versioned `/_pdu/static/...?v=1.9.9` asset URLs and updated `app.py` static serving to emit `Cache-Control: public, max-age=31536000, immutable` on versioned assets.
+- **3. Production CSS Compilation (`pydataui build --css-only`)**:
+  - Added `pydataui/cli/build.py` (`compile_tailwind_css`) scanning `.py` files for Tailwind utility tokens (using standalone `tailwindcss` binary if present, or pure-Python purging from `pydataui.css` with zero Node.js required) to emit `static/app.css`.
+  - When `static/app.css` (or `AppConfig.compiled_css_path`) exists in production (`debug=False`), `Renderer` serves it directly and omits `cdn.tailwindcss.com`.
+- **4. Client Repeater (`pdu.client_each`) & HTMX Infinite Scroll (`pdu.infinite_scroll`)**:
+  - Added `pdu.client_each()` (aliased as `pdu.repeater`) rendering Alpine `<template x-for>` lists directly from `pdu.client_dataset()` with zero SSR card bloat.
+  - Added `pdu.infinite_scroll()` emitting `hx-trigger="revealed"` pagination sentinels.
+
 ## [2.0.0] - 2026-12-01 - PyDataUI v2: Seven Pillars + Production Hardening
 
 **PyDataUI v2** is the first stable v2 release. It packages the seven-pillar feature set from 1.9.6 together with the production-hardening contract below. No existing public API was removed; v2 is the supported baseline going forward.

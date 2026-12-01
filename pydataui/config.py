@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '2.0.0'
+    version: str = '1.9.9'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -29,8 +29,12 @@ class AppConfig:
     cookie_secure: bool = False
     static_dir: Optional[str] = None
     static_dirs: Optional[Dict[str, str]] = None
-    include_alpine: bool = True
+    include_alpine: Any = 'auto'
+    include_chartjs: Any = 'auto'
+    include_ws: Any = 'auto'
     include_plotlyjs: Any = 'auto'
+    hx_boost: bool = True
+    compiled_css_path: Optional[str] = None
     offline: bool = False
     storage: Optional[str] = None  # None / 'memory' / 'sqlite' / 'sqlite:///path/to/storage.db' / 'signed'
     session_secret_file: Optional[str] = None  # shared signing secret path for storage='signed'

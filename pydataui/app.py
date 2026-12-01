@@ -141,7 +141,10 @@ class App:
         self._static_pages: Dict[str, Dict[str, Any]] = {}
         self._static_routes_registered: set = set()
         self._setup_internal_routes()
-        for url_path, dir_path in dict(self.config.static_dirs or {}).items():
+        static_mounts = dict(self.config.static_dirs or {})
+        if os.path.isfile("static/app.css") and "/static" not in static_mounts:
+            static_mounts["/static"] = "static"
+        for url_path, dir_path in static_mounts.items():
             self.mount_static(url_path=url_path, directory=dir_path)
         self._register_api_endpoints()
         self.discovered_pages: List[Dict[str, Any]] = []
@@ -877,16 +880,17 @@ class App:
             '.html': 'text/html; charset=utf-8',
         }
 
-        def serve_file(target_path: str, ext: str):
+        def serve_file(target_path: str, ext: str, immutable: bool = False):
             media_type = MIME_TYPES.get(ext) or 'application/octet-stream'
             try:
                 with open(target_path, 'rb') as f:
                     content = f.read()
+                cache_val = "public, max-age=31536000, immutable" if immutable else "public, max-age=3600"
                 return Response(
                     content=content,
                     status_code=200,
                     media_type=media_type,
-                    headers={"Cache-Control": "public, max-age=3600"}
+                    headers={"Cache-Control": cache_val}
                 )
             except FileNotFoundError:
                 return PlainTextResponse("Not found", status_code=404)
@@ -904,24 +908,25 @@ class App:
             if '..' in clean.split('/'):
                 return PlainTextResponse("Forbidden", status_code=403)
             ext = os.path.splitext(clean)[1].lower()
+            is_versioned = bool(getattr(request, 'query_params', {}).get('v'))
 
             # 1. Check custom static_dir override if configured
             if self.config.static_dir and os.path.isdir(self.config.static_dir):
                 found = _safe_join(self.config.static_dir, clean)
                 if found:
-                    return serve_file(found, ext)
+                    return serve_file(found, ext, immutable=is_versioned)
 
             # 2. Check pydataui/styling directory (exact nested path or root .css/.js alias)
             static_base = os.path.join(os.path.dirname(__file__), 'styling')
             found = _safe_join(static_base, clean)
             if found:
-                return serve_file(found, ext)
+                return serve_file(found, ext, immutable=True)
             if '/' not in clean:
                 sub = 'css' if ext == '.css' else ('js' if ext == '.js' else None)
                 if sub:
                     found = _safe_join(os.path.join(static_base, sub), clean)
                     if found:
-                        return serve_file(found, ext)
+                        return serve_file(found, ext, immutable=True)
             if clean == 'plotly.min.js':
                 try:
                     import plotly.offline as _po

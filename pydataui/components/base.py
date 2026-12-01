@@ -116,7 +116,7 @@ class Component:
         
         # Data attributes, Alpine directives, and other props
         for key, value in self.props.items():
-            if key == 'bind':
+            if key in ('bind', 'vals', 'hx_vals', 'hx-vals'):
                 continue
             resolved = self._resolve_value(value, state_snapshot)
             if resolved is None or resolved is False:
@@ -244,6 +244,20 @@ class Component:
         encoding_val = self.props.get('hx-encoding')
         if encoding_val and attrs:
             attrs['hx-encoding'] = encoding_val
+
+        vals_val = self.props.get('hx-vals') or self.props.get('hx_vals') or self.props.get('vals')
+        if vals_val and attrs:
+            if isinstance(vals_val, dict):
+                merged_vals = {}
+                if 'hx-vals' in attrs and isinstance(attrs['hx-vals'], str):
+                    try:
+                        merged_vals.update(_json.loads(attrs['hx-vals']))
+                    except Exception:
+                        pass
+                merged_vals.update(vals_val)
+                attrs['hx-vals'] = _json.dumps(merged_vals, default=str)
+            else:
+                attrs['hx-vals'] = str(vals_val)
 
         target_val = self.props.get('hx-target') or self.props.get('target')
         if not target_val:

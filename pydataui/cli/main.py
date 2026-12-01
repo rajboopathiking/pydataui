@@ -229,6 +229,11 @@ def build_app(args):
         shutil.copy(js_src, os.path.join(static_dest, "htmx.min.js"))
     if os.path.exists(css_src):
         shutil.copy(css_src, os.path.join(static_dest, "pydataui.css"))
+    try:
+        from pydataui.cli.build import compile_tailwind_css
+        compile_tailwind_css(file_path.parent, os.path.join(static_dest, "app.css"))
+    except Exception:
+        pass
         
     dockerfile_content = '''FROM python:3.11-slim
 WORKDIR /app
@@ -393,9 +398,11 @@ def main():
     m_install.add_argument("--platform", choices=["android", "ios"], default="android", help="Target platform")
 
     # build
-    parser_build = subparsers.add_parser("build", help="Build static assets and Docker configuration")
+    parser_build = subparsers.add_parser("build", help="Build static assets, compiled CSS, and Docker configuration")
     parser_build.add_argument("file", nargs="?", default="app.py", help="App entrypoint file (default: app.py)")
     parser_build.add_argument("--output", default="dist", help="Output directory (default: dist)")
+    parser_build.add_argument("--css-only", action="store_true", help="Compile purged static/app.css without full Docker bundle")
+    parser_build.add_argument("--css-out", default="static/app.css", help="Compiled CSS output path (default: static/app.css)")
 
     # version
     parser_version = subparsers.add_parser("version", help="Show PyDataUI version")
@@ -434,7 +441,12 @@ def main():
     elif args.command == "mobile":
         mobile_cmd(args)
     elif args.command == "build":
-        build_app(args)
+        if getattr(args, "css_only", False):
+            from pydataui.cli.build import compile_tailwind_css
+            out_css = compile_tailwind_css(Path(args.file).resolve().parent if Path(args.file).exists() else Path.cwd(), args.css_out)
+            print(f"✅ Compiled production CSS: {out_css}")
+        else:
+            build_app(args)
     elif args.command == "version":
         show_version(args)
     elif args.command == "docs":

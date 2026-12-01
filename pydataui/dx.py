@@ -572,14 +572,44 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
 _action_fragment_map: Dict[str, str] = {}
 
 
+def _callback_fingerprint(func: Callable, frag_target: Optional[str]) -> str:
+    """Build a deterministic callback ID stable across re-renders and Uvicorn workers."""
+    raw_name = getattr(func, '__name__', 'cb')
+    safe_name = "".join(c if (c.isalnum() or c == '_') else '_' for c in raw_name).strip('_') or 'cb'
+    h = hashlib.sha1()
+    h.update(f"{getattr(func, '__module__', '')}.{getattr(func, '__qualname__', raw_name)}".encode('utf-8'))
+    code = getattr(func, '__code__', None)
+    if code is not None:
+        h.update(f":{code.co_firstlineno}:".encode('utf-8'))
+        h.update(code.co_code)
+    defaults = getattr(func, '__defaults__', None)
+    if defaults:
+        h.update(repr(defaults).encode('utf-8', errors='replace'))
+    closure = getattr(func, '__closure__', None)
+    if closure:
+        vals = []
+        for cell in closure:
+            try:
+                vals.append(repr(cell.cell_contents))
+            except ValueError:
+                vals.append('<empty>')
+        h.update("|".join(vals).encode('utf-8', errors='replace'))
+    if frag_target:
+        h.update(f"#{frag_target}".encode('utf-8'))
+    return f"act_{h.hexdigest()[:12]}_{safe_name}"
+
+
 def register_callback(func: Callable) -> str:
-    """Register a plain Python function as an ActionState method."""
-    action_id = f"act_{len(_callbacks)}_{getattr(func, '__name__', 'cb')}"
+    """Register a plain Python function deterministically as an ActionState method."""
+    frag_target = _active_fragment_target.get()
+    action_id = _callback_fingerprint(func, frag_target)
     _callbacks[action_id] = func
 
-    frag_target = _active_fragment_target.get()
     if frag_target and frag_target.startswith("#"):
         _action_fragment_map[action_id] = frag_target[1:]
+
+    if hasattr(ActionState, action_id):
+        return action_id
 
     def action_method(self=None, *args, **kwargs):
         cb = _callbacks.get(action_id)
@@ -1132,6 +1162,92 @@ def client_dataset(name: str, data: Any) -> RawHtml:
     safe_json = _json_mod.dumps(records, default=str).replace("</", "<\\/")
     return _add_component(
         RawHtml(f'<script type="application/json" id="pdu-dataset-{escape_html(name)}">{safe_json}</script>')
+    )
+
+
+def client_each(
+    dataset: str,
+    *,
+    filters: Any = None,
+    item_var: str = "item",
+    card_fields: Optional[Dict[str, str]] = None,
+    template_html: Optional[str] = None,
+    empty_text: str = "No matching items",
+    class_name: str = "grid grid-cols-1 md:grid-cols-3 gap-4 my-3",
+    item_class: str = "rounded-xl border border-border bg-card p-4 shadow-sm space-y-1.5",
+) -> RawHtml:
+    """
+    Render a client-side Alpine ``<template x-for>`` repeater bound to ``pdu.client_dataset(dataset, ...)``.
+    Keeps SSR HTML tiny while filtering and rendering 1,000+ records at 0ms in the browser.
+    """
+    f_json = _json_mod.dumps(filters or {})
+    ds_json = _json_mod.dumps(dataset)
+    if template_html is not None:
+        inner_tpl = template_html
+    else:
+        fields = card_fields or {}
+        title_f = fields.get("title", "name")
+        sub_f = fields.get("subtitle", "")
+        badge_f = fields.get("badge", "")
+        meta_f = fields.get("meta", "")
+        parts = [
+            f"<div class='{escape_html(item_class)}'>",
+            f"<div class='flex items-center justify-between gap-2'>"
+            f"<h4 class='font-semibold text-sm text-foreground' x-text='{item_var}[{_json_mod.dumps(title_f)}] ?? \"\"'></h4>"
+            + (
+                f"<span class='px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground' "
+                f"x-text='{item_var}[{_json_mod.dumps(badge_f)}] ?? \"\"'></span>"
+                if badge_f else ""
+            )
+            + "</div>",
+        ]
+        if sub_f:
+            parts.append(
+                f"<p class='text-xs text-muted-foreground' x-text='{item_var}[{_json_mod.dumps(sub_f)}] ?? \"\"'></p>"
+            )
+        if meta_f:
+            parts.append(
+                f"<div class='text-xs font-medium text-primary pt-1' x-text='{item_var}[{_json_mod.dumps(meta_f)}] ?? \"\"'></div>"
+            )
+        parts.append("</div>")
+        inner_tpl = "".join(parts)
+
+    x_data_expr = (
+        f"{{ items() {{ return window.PyDataUI ? "
+        f"window.PyDataUI.filterRows({ds_json}, window.PyDataUI._resolveFilters({f_json})) : []; }} }}"
+    )
+    html_out = (
+        f"<div class='pdu-client-each {escape_html(class_name)}' x-data='{escape_html(x_data_expr)}'>"
+        f"<template x-for='({item_var}, idx) in items()' :key='{item_var}.id ?? idx'>"
+        f"{inner_tpl}"
+        f"</template>"
+        f"<div class='col-span-full text-sm text-muted-foreground p-4 border border-dashed rounded-xl text-center' "
+        f"x-show='items().length === 0' x-cloak>{escape_html(empty_text)}</div>"
+        f"</div>"
+    )
+    return _add_component(RawHtml(html_out))
+
+
+repeater = client_each
+
+
+def infinite_scroll(
+    endpoint: str,
+    *,
+    target: str = "this",
+    swap: str = "outerHTML",
+    trigger: str = "revealed",
+    loading_text: str = "Loading more...",
+    class_name: str = "py-4 text-center text-xs text-muted-foreground",
+) -> RawHtml:
+    """Render an HTMX infinite-scroll sentinel that fetches the next slice when revealed."""
+    return _add_component(
+        RawHtml(
+            f"<div class='pdu-infinite-scroll {escape_html(class_name)}' "
+            f"hx-get='{escape_html(endpoint)}' hx-trigger='{escape_html(trigger)}' "
+            f"hx-target='{escape_html(target)}' hx-swap='{escape_html(swap)}'>"
+            f"{escape_html(loading_text)}</div>"
+        )
     )
 
 

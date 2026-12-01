@@ -39,7 +39,13 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 
 ---
 
-## 🆕 What's New in v2.0.0 — Seven Pillars, Production-Hardened
+## 🆕 What's New in v1.9.9 — Performance, Multi-Worker Safety & Seven Pillars
+
+**v1.9.9 Performance & Multi-Worker Fixes (on top of the Seven Pillars & Hybrid Client/Server runtime):**
+- **Deterministic Callbacks & `vals=` (`hx-vals`)**: `register_callback()` uses deterministic SHA-1 fingerprints instead of growing `_callbacks`, eliminating per-request memory leaks and enabling multi-worker deployments; pass `vals={"id": ...}` to share 1 callback across N cards.
+- **Conditional JS + `hx-boost="true"` + Immutable Static Cache**: `chart.umd.min.js`, `htmx-ws.js`, and `alpine.min.js` load only when used on the page; `/_pdu/static/...?v=1.9.9` serves `Cache-Control: public, max-age=31536000, immutable`; `hx-boost="true"` enables SPA-like soft navigation.
+- **Production CSS Compiler (`pydataui build --css-only`)**: Scans `.py` files and purges `static/app.css` (zero Node.js required); automatically disables `cdn.tailwindcss.com` in production (`debug=False`).
+- **Client Repeater (`pdu.client_each`) & `pdu.infinite_scroll`**: Render Alpine `<template x-for>` lists from `pdu.client_dataset()` or `hx-trigger="revealed"` pagination sentinels.
 
 Seven production capabilities landed together, still with **zero Node.js, zero Rust, zero Celery/Redis**:
 
@@ -1036,7 +1042,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2.0.0 (Embedded Hybrid Client+Server on FastAPI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v1.9.9 (Embedded Hybrid Client+Server on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |
@@ -1082,7 +1088,7 @@ See [docs/PYDATAUI_VS_REFLEX.md](docs/PYDATAUI_VS_REFLEX.md) for the full archit
 PyDataUI is powered directly by the **FastAPI and Starlette ASGI ecosystem**, delivering enterprise-grade asynchronous performance, high-throughput concurrency, and complete integration with existing Python services:
 
 1. **Native ASGI Engine (FastAPI Default)**: Runs on Starlette and FastAPI with Uvicorn worker clusters. Zero C or Rust compilation toolchains required.
-2. **Hybrid SSR + Client Islands (`v2.0.0`, Livewire/Hotwire-style)**: Pair server `@pdu.page` / `@pdu.fragment` / `@app.api` endpoints with `client=True` Alpine widget islands (`x-model` on `$store.pdu`), `pdu.client_dataset()` plus `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.dataframe()`, and `pdu.plotly_chart()` (0ms in-browser KPI/table filtering and `Plotly.react()` redraws), `pdu.mount_static()` FastAPI `StaticFiles`, and `offline=True` (zero external CDN dependencies). No bundler or build step required.
+2. **Hybrid SSR + Client Islands (`v1.9.9`, Livewire/Hotwire-style)**: Pair server `@pdu.page` / `@pdu.fragment` / `@app.api` endpoints with `client=True` Alpine widget islands (`x-model` on `$store.pdu`), `pdu.client_dataset()` plus `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.dataframe()`, and `pdu.plotly_chart()` (0ms in-browser KPI/table filtering and `Plotly.react()` redraws), `pdu.client_each()`, `pydataui build --css-only`, `pdu.mount_static()` FastAPI `StaticFiles`, and `offline=True` (zero external CDN dependencies). No bundler or build step required.
 3. **Automatic OpenAPI 3.1 & Swagger UI**: Every state action and API route is documented at `/docs` out of the box.
 4. **Bi-Directional WebSockets**: Built-in native WebSocket routing at `/_pdu/ws/{channel_name}` with full support for HTMX WebSocket extensions (`htmx-ws.js`).
 5. **Seamless Middleware Stack**: 100% compatible with Starlette CORS, GZip, Session, and security middlewares.

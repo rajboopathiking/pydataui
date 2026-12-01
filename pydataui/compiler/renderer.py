@@ -29,7 +29,34 @@ class Renderer:
         ws_url = f'{prefix}{self.config.internal_prefix}/static/js/htmx-ws.js'
         alpine_url = f'{prefix}{self.config.internal_prefix}/static/js/alpine.min.js'
         chartjs_url = f'{prefix}{self.config.internal_prefix}/static/js/chart.umd.min.js'
-        include_alpine = bool(getattr(self.config, 'include_alpine', True))
+        client_seed = {}
+        try:
+            from ..dx import get_client_seed
+            client_seed = get_client_seed()
+        except Exception:
+            client_seed = {}
+
+        alpine_cfg = getattr(self.config, 'include_alpine', 'auto')
+        if isinstance(alpine_cfg, str) and alpine_cfg.lower() == 'auto':
+            include_alpine = bool(client_seed) or any(
+                tok in content
+                for tok in ('x-data', 'x-show', 'x-model', 'x-text', 'x-effect', 'x-init', 'x-for', 'pdu-dataset-')
+            )
+        else:
+            include_alpine = bool(alpine_cfg)
+
+        chartjs_cfg = getattr(self.config, 'include_chartjs', 'auto')
+        if isinstance(chartjs_cfg, str) and chartjs_cfg.lower() == 'auto':
+            include_chartjs = ('<canvas ' in content) or ('pdu-chart-container' in content) or ('pdu-sparkline' in content)
+        else:
+            include_chartjs = bool(chartjs_cfg)
+
+        ws_cfg = getattr(self.config, 'include_ws', 'auto')
+        if isinstance(ws_cfg, str) and ws_cfg.lower() == 'auto':
+            include_ws = ('hx-ext="ws"' in content) or ("hx-ext='ws'" in content) or ('ws-connect=' in content)
+        else:
+            include_ws = bool(ws_cfg)
+
         offline = bool(getattr(self.config, 'offline', False))
         local_plotly_url = f'{prefix}{self.config.internal_prefix}/static/plotly.min.js'
         plotly_cfg = getattr(self.config, 'include_plotlyjs', 'auto')
@@ -44,18 +71,22 @@ class Renderer:
             plotly_url = plotly_cfg
         else:
             plotly_url = None
-        client_seed = {}
-        try:
-            from ..dx import get_client_seed
-            client_seed = get_client_seed()
-        except Exception:
-            client_seed = {}
         pwa = getattr(self.config, 'pwa', True)
         manifest_url = f'{prefix}{self.config.internal_prefix}/manifest.json' if pwa else None
         sw_url = f'{prefix}{self.config.internal_prefix}/sw.js' if pwa else None
         health_url = f'{prefix}{self.config.internal_prefix}/health'
         import os
         is_reload = bool(getattr(self.config, 'reload', False) or os.environ.get("PYDATAUI_RELOAD") == "1")
+        stylesheets = list(getattr(self.config, 'stylesheets', None) or [])
+        compiled_path = getattr(self.config, 'compiled_css_path', None)
+        if not compiled_path and not getattr(self.config, 'debug', False) and os.path.isfile('static/app.css'):
+            compiled_path = 'static/app.css'
+        use_tailwind_cdn = not offline
+        if compiled_path and os.path.isfile(compiled_path):
+            use_tailwind_cdn = False
+            compiled_url = f"{prefix}/{compiled_path.lstrip('/')}"
+            if compiled_url not in stylesheets:
+                stylesheets.append(compiled_url)
         from ..middleware.security import csrf_token
         session = _current_session.get()
         extra_head = getattr(self.config, 'head', '') or ''
@@ -76,6 +107,10 @@ class Renderer:
             ws_url=ws_url,
             alpine_url=alpine_url,
             include_alpine=include_alpine,
+            include_chartjs=include_chartjs,
+            include_ws=include_ws,
+            use_tailwind_cdn=use_tailwind_cdn,
+            hx_boost=bool(getattr(self.config, 'hx_boost', True)),
             chartjs_url=chartjs_url,
             plotly_url=plotly_url,
             offline=offline,
@@ -84,7 +119,7 @@ class Renderer:
             palette=getattr(self.config, 'palette', 'zinc'),
             tailwind_config=getattr(self.config, 'tailwind_config', None),
             custom_css=getattr(self.config, 'custom_css', None),
-            stylesheets=getattr(self.config, 'stylesheets', None) or [],
+            stylesheets=stylesheets,
             scripts=getattr(self.config, 'scripts', None) or [],
             extra_head=extra_head,
             pwa_manifest_url=manifest_url,

@@ -210,7 +210,7 @@ async def test_offline_mode_zero_cdn_and_client_dataset_bindings():
     assert "cdn.jsdelivr.net" not in html
     assert "cdn.plot.ly" not in html
     assert "/_pdu/static/plotly.min.js" in html
-    assert "/_pdu/static/js/chart.umd.min.js" in html
+    assert "/_pdu/static/js/chart.umd.min.js" not in html
     assert "/_pdu/static/js/alpine.min.js" in html
     assert "PyDataUI.updateClientMetric" in html
     assert "PyDataUI.updateClientPlotly" in html

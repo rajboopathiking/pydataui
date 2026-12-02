@@ -26,7 +26,7 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 1. **Streamlit**: Runs on an isolated Tornado server (`port 8501`) that **cannot embed cleanly into FastAPI**, re-executes your entire Python script from line 1 on every click, bottlenecks concurrency, and exposes zero OpenAPI REST routes.
 2. **Reflex / Transpilers**: Require Node.js/npm build toolchains, 450+ MB `node_modules`, and a separate JS runtime alongside your FastAPI backend.
 
-**PyDataUI keeps Streamlit's ergonomic `pdu.*` procedural API as its MAIN Track — embedded directly inside a real `fastapi.FastAPI` instance:**
+**PyDataUI keeps Streamlit's ergonomic `pdu.*` procedural API as its MAIN Track — embedded directly inside a real `fastapi.FastAPI` instance:**. Its not a replacement for js ecosystem , its for python developer community needs
 
 ![Architecture Comparison](assets/architecture_comparison.svg)
 

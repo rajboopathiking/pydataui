@@ -441,16 +441,26 @@ def main():
     db_mig = db_subs.add_parser("migrate", help="Create missing tables and apply additive column migrations")
     db_mig.add_argument("file", nargs="?", default="app.py", help="App entrypoint file (default: app.py)")
 
+    # bench
+    parser_bench = subparsers.add_parser("bench", help="Benchmark concurrency, latency, memory, and session isolation on your app")
+    parser_bench.add_argument("file", nargs="?", default="app.py", help="App entrypoint file (default: app.py)")
+    parser_bench.add_argument("--path", default="/", help="Route path to benchmark (default: /)")
+    parser_bench.add_argument("-n", "--requests", type=int, default=100, help="Total concurrent requests (default: 100)")
+    parser_bench.add_argument("-c", "--concurrency", type=int, default=10, help="Max concurrent workers (default: 10)")
+    parser_bench.add_argument("--json", action="store_true", help="Output JSON report")
+    parser_bench.add_argument("--fail-p95-ms", type=float, default=None, help="Exit non-zero if p95 latency exceeds threshold")
+
     # generate key
     parser_gen = subparsers.add_parser("generate", help="Generate assets (e.g. API keys)")
     parser_gen_sub = parser_gen.add_subparsers(dest="gen_type", required=True)
     parser_key = parser_gen_sub.add_parser("key", help="Generate a production API key")
     parser_key.add_argument("--name", required=True, help="Name or label for the key")
 
-    # add (shadcn component ingester)
-    parser_add = subparsers.add_parser("add", help="Add upcoming shadcn or community components directly in pure Python")
-    parser_add.add_argument("component", help="Component name (e.g. carousel, resizable) or direct JSON registry URL")
-    parser_add.add_argument("--dir", default="components/shadcn", help="Destination folder for Python component (default: components/shadcn)")
+    # add (shadcn component or React/Vite island ingester)
+    parser_add = subparsers.add_parser("add", help="Add shadcn components or scaffold a React/Vite island")
+    parser_add.add_argument("component", help="Component name, 'island', or direct JSON registry URL")
+    parser_add.add_argument("name", nargs="?", default=None, help="Island name when running 'pydataui add island <Name>'")
+    parser_add.add_argument("--dir", default="components/shadcn", help="Destination folder (default: components/shadcn)")
 
     args = parser.parse_args()
 
@@ -490,6 +500,11 @@ def main():
             from pydataui.db import migrate_models
             res = migrate_models(*getattr(app, "_admin_models", ()), db=app.db)
             print(f"✅ Database migration complete: created={res['created']}, altered={res['altered']}")
+    elif args.command == "bench":
+        from pydataui.cli.bench import bench_cmd
+        rc = bench_cmd(args)
+        if rc:
+            sys.exit(rc)
     elif args.command == "generate":
         if args.gen_type == "key":
             generate_key(args)

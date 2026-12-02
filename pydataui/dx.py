@@ -1048,6 +1048,7 @@ def set_page_config(
     docs_roles: Optional[List[str]] = None,
     backend: Optional[str] = None,
     offline: Optional[bool] = None,
+    offline_queue: Optional[bool] = None,
     **kwargs
 ) -> None:
     """
@@ -1073,10 +1074,14 @@ def set_page_config(
         _page_config["backend"] = backend
     if offline is not None:
         _page_config["offline"] = bool(offline)
+    if offline_queue is not None:
+        _page_config["offline_queue"] = bool(offline_queue)
 
     app = get_app()
     if offline is not None:
         app.config.offline = bool(offline)
+    if offline_queue is not None:
+        app.config.offline_queue = bool(offline_queue)
     if title:
         app.config.title = title
     if dark_mode is not None:
@@ -6286,7 +6291,7 @@ from .ai import (  # noqa: E402, F401
     ai_component,
     ai_citation,
 )
-from .islands import IslandComponent, island  # noqa: E402, F401
+from .islands import CanvasBoard, IslandComponent, island, register_inline_island  # noqa: E402, F401
 from .auth import OAuthProvider, GitHubOAuth, GoogleOAuth, OIDCProvider  # noqa: E402, F401
 
 
@@ -6378,6 +6383,58 @@ def issue_magic_link(
         expires_minutes=expires_minutes,
         roles=roles,
     )
+
+
+def canvas(
+    width: int = 560,
+    height: int = 280,
+    *,
+    stroke_color: str = "#6366f1",
+    line_width: int = 3,
+    background: str = "#ffffff",
+    clear_button: bool = True,
+    clear_label: str = "Clear Canvas",
+    input_name: Optional[str] = None,
+    id: Optional[str] = None,
+    class_name: Optional[str] = None,
+) -> IslandComponent:
+    """Mount a built-in 60-120 FPS interactive HTML5 Canvas island (zero JS build required)."""
+    return _add_component(
+        CanvasBoard(
+            width=width,
+            height=height,
+            stroke_color=stroke_color,
+            line_width=line_width,
+            background=background,
+            clear_button=clear_button,
+            clear_label=clear_label,
+            input_name=input_name,
+            island_id=id,
+            island_class=class_name,
+        )
+    )
+
+
+def offline_banner(
+    message: str = "Offline mode — queued actions will sync automatically when reconnected",
+    *,
+    id: Optional[str] = None,
+    class_name: str = "",
+) -> RawHtml:
+    """Render an automatic network-status banner synced with ``offline_queue=True``."""
+    import html as _html
+    id_attr = f' id="{_html.escape(id)}"' if id else ""
+    extra_cls = f" {_html.escape(class_name)}" if class_name else ""
+    banner_html = (
+        f'<div{id_attr} data-pdu-offline-banner hidden '
+        f'style="display:none" '
+        f'class="pdu-offline-banner fixed bottom-4 right-4 z-[9990] items-center gap-2 rounded-lg '
+        f'border border-amber-500/40 bg-amber-950/95 text-amber-100 px-3.5 py-2 text-xs shadow-lg{extra_cls}">'
+        f'<span>{_html.escape(message)}</span>'
+        f'<span class="px-1.5 py-0.5 rounded bg-amber-500/20 font-mono" data-pdu-offline-count>0</span>'
+        f'</div>'
+    )
+    return _add_component(RawHtml(banner_html))
 
 
 def sitemap(func: Callable) -> Callable:
@@ -6472,6 +6529,7 @@ def reset() -> None:
         "dark_mode": True,
         "backend": "fastapi",
         "offline": False,
+        "offline_queue": False,
     })
 
 

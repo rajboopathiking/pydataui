@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '2.2.0'
+__version__ = '2.2.2'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -385,7 +385,11 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'enable_oauth': ('.dx', 'enable_oauth'),
     'issue_magic_link': ('.dx', 'issue_magic_link'),
     'IslandComponent': ('.islands', 'IslandComponent'),
+    'CanvasBoard': ('.islands', 'CanvasBoard'),
     'island': ('.islands', 'island'),
+    'canvas': ('.dx', 'canvas'),
+    'offline_banner': ('.dx', 'offline_banner'),
+    'register_inline_island': ('.islands', 'register_inline_island'),
     'build_islands': ('.islands', 'build_islands'),
     'CronJob': ('.cron', 'CronJob'),
     'CronScheduler': ('.cron', 'CronScheduler'),
@@ -538,6 +542,7 @@ if TYPE_CHECKING:
         request_cache, abort_not_found, redirect, cookies, headers, pathname,
         route_middleware, sitemap, robots,
         migrate, admin, ai_stream, stream_chat, cron, enable_oauth, issue_magic_link,
+        canvas, offline_banner,
         wizard, model_viewer, client_toggle,
         set_page_config, theme_toggle, page, page_link, switch_page, rerun,
         form, form_submit_button, dialog, status, empty, cache_data, cache_resource, navigation,
@@ -547,7 +552,7 @@ if TYPE_CHECKING:
     from .db import Model, TableRepository, migrate_models
     from .ai import StreamChat, ai_token, ai_tool_call, ai_component, ai_citation
     from .auth import OAuthProvider, GitHubOAuth, GoogleOAuth, OIDCProvider
-    from .islands import IslandComponent, island, build_islands
+    from .islands import CanvasBoard, IslandComponent, island, build_islands, register_inline_island
     from .cron import CronJob, CronScheduler
     from .redis_backend import RedisSessionStore, RedisAuthStore, RedisSharedCache
     from . import html, templates, components

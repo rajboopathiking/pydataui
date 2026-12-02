@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '2.2.0'
+    version: str = '2.2.2'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -49,6 +49,9 @@ class AppConfig:
     fonts: Optional[List[Any]] = None
     view_transitions: bool = False
     inline_css: bool = False
+    offline_queue: bool = False  # queue failed/offline non-GET HTMX mutations in browser localStorage and replay on reconnect
+    slow_handler_warn_ms: float = 250.0
+    session_warn_bytes: int = 65536
     image_remote_patterns: Optional[List[str]] = None
     robots: Optional[Union[str, Dict[str, Any]]] = None
     manifest: Optional[Dict[str, Any]] = None

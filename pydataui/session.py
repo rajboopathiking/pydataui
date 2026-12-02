@@ -72,7 +72,7 @@ class Session:
         return session
 
 class SessionManager:
-    """Thread-safe and cross-process session manager with pluggable storage and OCC."""
+    """Thread-safe and cross-process session manager with per-session locking and OCC."""
     def __init__(self, secret: str, max_age: int = 3600, store: Optional[Any] = None):
         from .storage import MemorySessionStore
         self._lock = threading.RLock()
@@ -80,6 +80,19 @@ class SessionManager:
         self._max_age = max_age
         self._store = store if store is not None else MemorySessionStore()
         self._active_sessions: Dict[str, Session] = {}
+        self._session_locks: Dict[str, threading.RLock] = {}
+
+    def _lock_for(self, session_id: str) -> threading.RLock:
+        with self._lock:
+            lock = self._session_locks.get(session_id)
+            if lock is None:
+                if len(self._session_locks) > 4096:
+                    stale = [k for k in self._session_locks if k not in self._active_sessions]
+                    for k in stale[:1024]:
+                        self._session_locks.pop(k, None)
+                lock = threading.RLock()
+                self._session_locks[session_id] = lock
+            return lock
 
     @property
     def _sessions(self) -> Dict[str, Session]:
@@ -89,28 +102,36 @@ class SessionManager:
         session_id = uuid.uuid4().hex
         session = Session(session_id, version=1)
         session.snapshot_baseline()
-        with self._lock:
-            self._active_sessions[session_id] = session
+        with self._lock_for(session_id):
             new_ver = self._store.save(session_id, session.to_dict(), session.last_accessed, expected_version=None)
             session.version = new_ver
+            with self._lock:
+                self._active_sessions[session_id] = session
         return session
 
     def get_session(self, session_id: str) -> Optional[Session]:
-        with self._lock:
-            now = time.time()
+        now = time.time()
+        with self._lock_for(session_id):
             payload = self._store.get(session_id)
             if not payload:
-                self._active_sessions.pop(session_id, None)
+                with self._lock:
+                    self._active_sessions.pop(session_id, None)
                 return None
             last_accessed = payload.get("last_accessed", payload.get("created_at", now))
             if now - last_accessed > self._max_age:
-                self.delete_session(session_id)
+                with self._lock:
+                    self._active_sessions.pop(session_id, None)
+                    self._session_locks.pop(session_id, None)
+                self._store.delete(session_id)
                 return None
+            self._store.touch(session_id, now)
 
-            version = payload.pop("_version", payload.get("version", 1))
-
+        version = payload.pop("_version", payload.get("version", 1))
+        with self._lock:
             session = self._active_sessions.get(session_id)
-            if session is not None:
+
+        if session is not None:
+            with session.lock:
                 session.version = version
                 session.last_accessed = now
                 session.data = payload.get("data", session.data)
@@ -130,51 +151,49 @@ class SessionManager:
                                 setattr(inst, k, v)
                             session.state_instances[sname] = inst
                 session.snapshot_baseline()
-            else:
-                payload["version"] = version
-                session = Session.from_dict(payload)
-                session.last_accessed = now
+        else:
+            payload["version"] = version
+            session = Session.from_dict(payload)
+            session.last_accessed = now
+            with self._lock:
                 self._active_sessions[session_id] = session
 
-            # Touch access time in store without modifying payload version
-            self._store.touch(session_id, now)
-            return session
+        return session
 
     def save_session(self, session: Session, auto_merge: bool = True, max_retries: int = 5) -> None:
         """
         Thread-safe and cross-worker OCC session save.
-        If a concurrent update conflict occurs and auto_merge=True, calculates
-        the delta against baseline and reconciles with the latest database version,
-        guaranteeing zero lost updates across concurrent workers.
+        Follows strict lock order (session.lock -> _lock_for(session_id) -> _lock) to prevent deadlocks.
         """
-        with self._lock:
-            for attempt in range(max_retries):
-                session.last_accessed = time.time()
-                try:
-                    new_ver = self._store.save(
-                        session.session_id,
-                        session.to_dict(),
-                        session.last_accessed,
-                        expected_version=session.version
-                    )
-                    session.version = new_ver
-                    session.snapshot_baseline()
-                    self._active_sessions[session.session_id] = session
-                    return
-                except ConcurrencyError as err:
-                    if not auto_merge or attempt == max_retries - 1:
-                        raise err
+        with session.lock:
+            with self._lock_for(session.session_id):
+                for attempt in range(max_retries):
+                    session.last_accessed = time.time()
+                    try:
+                        new_ver = self._store.save(
+                            session.session_id,
+                            session.to_dict(),
+                            session.last_accessed,
+                            expected_version=session.version
+                        )
+                        session.version = new_ver
+                        session.snapshot_baseline()
+                        with self._lock:
+                            self._active_sessions[session.session_id] = session
+                        return
+                    except ConcurrencyError as err:
+                        if not auto_merge or attempt == max_retries - 1:
+                            raise err
 
-                    # Auto-merge: fetch latest payload from DB
-                    fresh_payload = self._store.get(session.session_id)
-                    if not fresh_payload:
-                        raise err
+                        # Auto-merge: fetch latest payload from DB
+                        fresh_payload = self._store.get(session.session_id)
+                        if not fresh_payload:
+                            raise err
 
-                    fresh_version = fresh_payload.pop("_version", fresh_payload.get("version", 1))
-                    fresh_data = fresh_payload.get("data", {})
+                        fresh_version = fresh_payload.pop("_version", fresh_payload.get("version", 1))
+                        fresh_data = fresh_payload.get("data", {})
 
-                    # Reconcile session.data deltas against session._initial_data
-                    with session.lock:
+                        # Reconcile session.data deltas against session._initial_data
                         for k, current_val in list(session.data.items()):
                             initial_val = session._initial_data.get(k)
                             # If numeric value modified by both: add the delta
@@ -255,8 +274,10 @@ class SessionManager:
         return self.create_session()
 
     def delete_session(self, session_id: str) -> None:
-        with self._lock:
-            self._active_sessions.pop(session_id, None)
+        with self._lock_for(session_id):
+            with self._lock:
+                self._active_sessions.pop(session_id, None)
+                self._session_locks.pop(session_id, None)
             self._store.delete(session_id)
 
     def cleanup_expired(self) -> int:
@@ -265,7 +286,8 @@ class SessionManager:
             expired = [sid for sid, s in list(self._active_sessions.items()) if now - s.last_accessed > self._max_age]
             for sid in expired:
                 self._active_sessions.pop(sid, None)
-            return self._store.cleanup_expired(self._max_age)
+                self._session_locks.pop(sid, None)
+        return self._store.cleanup_expired(self._max_age)
 
     def sign_session_id(self, session_id: str) -> str:
         signature = hmac.new(self._secret, session_id.encode('utf-8'), hashlib.sha256).hexdigest()
@@ -302,13 +324,14 @@ class SessionManager:
                 return None
             payload.pop("_version", None)
             payload["_version"] = payload.get("version", 1)
-            with self._lock:
+            with self._lock_for(session_id):
                 try:
                     self._store.save(session_id, payload, last_accessed, expected_version=None)
                 except Exception:
                     return None
                 # The cookie is the source of truth in stateless mode.
-                self._active_sessions.pop(session_id, None)
+                with self._lock:
+                    self._active_sessions.pop(session_id, None)
             return self.get_session(session_id)
         session_id = self.verify_session_id(cookie_value)
         if session_id:

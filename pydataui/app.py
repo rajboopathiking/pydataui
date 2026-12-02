@@ -167,6 +167,7 @@ class App:
         self._cron_scheduler: Optional[Any] = None
         self._cron_hooks_installed: bool = False
         self._request_traces: deque = deque(maxlen=50)
+        self._inspector_warnings: deque = deque(maxlen=40)
         self._db: Optional[Any] = None
         self._shared_cache: Optional[Any] = None
         self._oauth_states: Dict[str, Tuple[str, float, str]] = {}
@@ -395,15 +396,43 @@ class App:
         htmx: bool,
         failed: bool,
         started_perf: float,
+        session: Any = None,
     ) -> None:
+        dur_ms = round((time.perf_counter() - started_perf) * 1000.0, 2)
+        now_ts = round(time.time(), 3)
         self._request_traces.append({
             "method": method,
             "path": path,
             "htmx": bool(htmx),
             "status": 500 if failed else 200,
-            "duration_ms": round((time.perf_counter() - started_perf) * 1000.0, 2),
-            "timestamp": round(time.time(), 3),
+            "duration_ms": dur_ms,
+            "timestamp": now_ts,
         })
+        slow_thresh = float(getattr(self.config, "slow_handler_warn_ms", 250.0) or 0.0)
+        if slow_thresh > 0 and dur_ms >= slow_thresh:
+            self._inspector_warnings.append({
+                "type": "slow_handler",
+                "path": path,
+                "duration_ms": dur_ms,
+                "threshold_ms": slow_thresh,
+                "hint": "Use async I/O or @pdu.background(...) to keep workers non-blocking.",
+                "timestamp": now_ts,
+            })
+        sess_thresh = int(getattr(self.config, "session_warn_bytes", 65536) or 0)
+        if session is not None and sess_thresh > 0 and getattr(session, "data", None):
+            try:
+                approx_bytes = len(json.dumps(session.data, default=str))
+            except Exception:
+                approx_bytes = 0
+            if approx_bytes >= sess_thresh:
+                self._inspector_warnings.append({
+                    "type": "large_session",
+                    "path": path,
+                    "session_bytes": approx_bytes,
+                    "threshold_bytes": sess_thresh,
+                    "hint": "Store large DataFrames/objects in app.db or RedisSharedCache instead of session_state.",
+                    "timestamp": now_ts,
+                })
 
     @staticmethod
     def _match_route_pattern(path: str, patterns: List[str]) -> bool:
@@ -1907,8 +1936,27 @@ class App:
                     return self._engine.openapi()
 
         @self._engine.post(f'{self.config.internal_prefix}/event/{{state_name}}/{{method_name}}')
-        def event_handler(request, state_name: str, method_name: str):
-            return self._handle_event(request, state_name, method_name)
+        async def event_handler(request, state_name: str, method_name: str):
+            import asyncio
+            return await asyncio.to_thread(self._handle_event, request, state_name, method_name)
+
+        @self._engine.get(f'{self.config.internal_prefix}/island/{{slug}}.js')
+        def inline_island_script_handler(request, slug: str):
+            from .islands import get_inline_island
+            entry = get_inline_island(slug)
+            if not entry:
+                return PlainTextResponse('Island script not found', status_code=404)
+            js_code, etag = entry
+            hdrs = {'ETag': f'"{etag}"', 'Cache-Control': 'public, max-age=3600'}
+            req_headers = getattr(request, 'headers', {}) or {}
+            if etag in str(req_headers.get('if-none-match') or req_headers.get('If-None-Match') or ''):
+                return Response(status_code=304, headers=hdrs)
+            return Response(
+                content=js_code.encode('utf-8'),
+                status_code=200,
+                media_type='application/javascript; charset=utf-8',
+                headers=hdrs,
+            )
 
         @self._engine.get('/sitemap.xml')
         def sitemap_handler(request):
@@ -2161,31 +2209,45 @@ class App:
 
         @self._engine.get(f'{self.config.internal_prefix}/sw.js')
         def pwa_sw_handler(request):
-            sw_code = """// PyDataUI Mobile PWA Service Worker
+            enable_doc_fallback = 'true' if (getattr(self.config, 'offline', False) or getattr(self.config, 'offline_queue', False)) else 'false'
+            sw_code = f"""// PyDataUI PWA Service Worker
 const CACHE_NAME = 'pydataui-cache-v1';
-self.addEventListener('install', (event) => {
+const DOC_FALLBACK = {enable_doc_fallback};
+self.addEventListener('install', (event) => {{
     self.skipWaiting();
-});
-self.addEventListener('activate', (event) => {
+}});
+self.addEventListener('activate', (event) => {{
     event.waitUntil(clients.claim());
-});
-self.addEventListener('fetch', (event) => {
+}});
+self.addEventListener('fetch', (event) => {{
+    if (event.request.method !== 'GET') return;
     const url = new URL(event.request.url);
-    if (url.pathname.includes('/_pdu/static/')) {
+    if (url.pathname.includes('/_pdu/static/') || url.pathname.includes('/_pdu/island/') || url.pathname.startsWith('/static/')) {{
         event.respondWith(
-            caches.open(CACHE_NAME).then((cache) => {
-                return cache.match(event.request).then((cached) => {
-                    return cached || fetch(event.request).then((response) => {
-                        if (response.status === 200) {
+            caches.open(CACHE_NAME).then((cache) => {{
+                return cache.match(event.request).then((cached) => {{
+                    return cached || fetch(event.request).then((response) => {{
+                        if (response.status === 200) {{
                             cache.put(event.request, response.clone());
-                        }
+                        }}
                         return response;
-                    });
-                });
-            })
+                    }});
+                }});
+            }})
         );
-    }
-});
+        return;
+    }}
+    if (DOC_FALLBACK && !url.pathname.includes('/_pdu/') && !url.pathname.startsWith('/api/')) {{
+        event.respondWith(
+            fetch(event.request).then((response) => {{
+                if (response && response.status === 200 && event.request.mode === 'navigate') {{
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, response.clone()));
+                }}
+                return response;
+            }}).catch(() => caches.match(event.request))
+        );
+    }}
+}});
 """
             return Response(
                 content=sw_code.strip(),
@@ -2335,6 +2397,7 @@ self.addEventListener('fetch', (event) => {
                 'ai_streams': list(self._ai_streams.keys()),
                 'cron_jobs': self._cron_scheduler.status_list() if self._cron_scheduler else [],
                 'recent_requests': list(self._request_traces),
+                'warnings': list(self._inspector_warnings),
             }
 
         @self._engine.get(f'{self.config.internal_prefix}/inspector.json')
@@ -2364,12 +2427,18 @@ self.addEventListener('fetch', (event) => {
                 for c in data['cron_jobs']
             ) or "<tr><td colspan='4' class='py-2 px-3 text-xs text-zinc-400'>No cron jobs registered</td></tr>"
             trace_rows = ''.join(
-                f"<tr><td class='py-1.5 px-3 font-mono text-xs'>{_html.escape(str(t['path']))}</td>"
+                f"<tr><td class='py-1.5 px-3 font-mono text-xs'>{_html.escape(str(t.get('method', 'GET')))} {_html.escape(str(t['path']))}</td>"
                 f"<td class='py-1.5 px-3 text-xs'>{t['status']}</td>"
                 f"<td class='py-1.5 px-3 text-xs'>{'htmx' if t['htmx'] else 'doc'}</td>"
                 f"<td class='py-1.5 px-3 text-xs'>{t['duration_ms']} ms</td></tr>"
                 for t in reversed(data['recent_requests'])
             ) or "<tr><td colspan='4' class='py-2 px-3 text-xs text-zinc-400'>No recent requests</td></tr>"
+            warn_rows = ''.join(
+                f"<tr><td class='py-1.5 px-3 font-mono text-xs text-amber-400'>{_html.escape(str(w.get('type', 'warn')))}</td>"
+                f"<td class='py-1.5 px-3 font-mono text-xs'>{_html.escape(str(w.get('path', '')))}</td>"
+                f"<td class='py-1.5 px-3 text-xs text-zinc-300'>{_html.escape(str(w.get('hint', '')))}</td></tr>"
+                for w in reversed(data['warnings'])
+            ) or "<tr><td colspan='3' class='py-2 px-3 text-xs text-zinc-400'>No runtime warnings</td></tr>"
             body = (
                 f"<!DOCTYPE html><html><head><meta charset='utf-8'/>"
                 f"<title>PyDataUI Inspector - {_html.escape(data['title'])}</title>"
@@ -2387,6 +2456,7 @@ self.addEventListener('fetch', (event) => {
                 f"<div class='rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden'><div class='px-4 py-2.5 border-b border-zinc-800 font-semibold text-sm'>Cron Jobs ({len(data['cron_jobs'])})</div><table class='w-full text-left'>{cron_rows}</table></div>"
                 f"</div>"
                 f"<div class='rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden'><div class='px-4 py-2.5 border-b border-zinc-800 font-semibold text-sm'>Recent Requests ({len(data['recent_requests'])})</div><table class='w-full text-left'>{trace_rows}</table></div>"
+                f"<div class='rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden'><div class='px-4 py-2.5 border-b border-zinc-800 font-semibold text-sm'>Runtime &amp; Session Guardrail Warnings ({len(data['warnings'])})</div><table class='w-full text-left'>{warn_rows}</table></div>"
                 f"</div></body></html>"
             )
             return HTMLResponse(content=body, status_code=200, headers={'Cache-Control': 'no-store'})
@@ -2879,7 +2949,7 @@ self.addEventListener('fetch', (event) => {
                 else:
                     content = self._build_default_error_html(path, e, is_htmx)
             finally:
-                self._record_request_trace('GET', path, is_htmx, render_failed, t0_req)
+                self._record_request_trace('GET', path, is_htmx, render_failed, t0_req, session=session)
                 if token_stream is not None:
                     _active_stream_slots.reset(token_stream)
                 _current_session.reset(token_sess)
@@ -2961,7 +3031,7 @@ self.addEventListener('fetch', (event) => {
                 else:
                     content = self._build_default_error_html(path, e, is_htmx)
             finally:
-                self._record_request_trace('GET', path, is_htmx, render_failed, t0_req)
+                self._record_request_trace('GET', path, is_htmx, render_failed, t0_req, session=session)
                 _current_session.reset(token_sess)
                 _current_snapshot.reset(token_snap)
                 _request_cache.reset(token_rc)
@@ -3027,6 +3097,7 @@ self.addEventListener('fetch', (event) => {
                 _bind_sync()
             
     def _handle_event(self, request: Any, state_name: str, method_name: str) -> Any:
+        t0_evt = time.perf_counter()
         request = request_context(request, self)
         session = self._get_session(request)
         cls = StateMeta._registry.get(state_name)
@@ -3041,7 +3112,10 @@ self.addEventListener('fetch', (event) => {
             if denied is not None:
                 return denied
             with self._request_context(request):
-                return self._render_event(request, state_name, method_name)
+                try:
+                    return self._render_event(request, state_name, method_name)
+                finally:
+                    self._record_request_trace('POST', f"/_pdu/event/{state_name}.{method_name}", True, False, t0_evt, session=session)
 
     def _render_event(self, request: Any, state_name: str, method_name: str) -> Any:
         """Handle an event from HTMX with full error boundary and graceful degradation."""

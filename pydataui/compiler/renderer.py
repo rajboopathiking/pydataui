@@ -158,6 +158,11 @@ class Renderer:
             preload_tags.append(f'<link rel="preload" as="image" href="{escape_html(href)}"{ss_attr}{sz_attr} fetchpriority="high" />')
         extra_head = getattr(self.config, 'head', '') or ''
         all_head_parts = [extra_head] if extra_head else []
+        if getattr(self.config, 'offline_queue', False):
+            all_head_parts.append(
+                f'<meta name="pdu-offline-queue" content="1" />'
+                f'<meta name="pdu-internal-prefix" content="{escape_html(prefix + self.config.internal_prefix)}" />'
+            )
         if preload_tags:
             all_head_parts.extend(preload_tags)
         if head_extra:

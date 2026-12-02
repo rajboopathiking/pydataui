@@ -15,6 +15,7 @@
 
 ### 📖 Featured Architecture & Implementation Guides
 - **[⚡ FastAPI + PyDataUI Complete Guide](FASTAPI_INTEGRATION_GUIDE.md)** — Use `pdu.get_fastapi()`, `pdu.mount()`, `APIRouter`, `Depends()`, CORS, WebSockets, and `TestClient` without fear.
+- **[⚖️ Capabilities, Tradeoffs & Architectural Limits (v2.2.2)](CAPABILITIES_AND_LIMITATIONS.md)** — Honest engineering guide to what PyDataUI implements, what requires config/tradeoffs, and what is out of scope.
 - **[🚀 PyDataUI v2: Seven Pillars & Production Hardening](V2_SEVEN_PILLARS_AND_HARDENING.md)** — Signed sessions, background tasks, virtual tables, URL state, RBAC guards, SEO pages, and the v2 hardening contract.
 - **[📱 Native Offline & Standalone Mobile](NATIVE_OFFLINE_AND_STANDALONE.md)** — React Native-parity offline builds, bundled assets, and in-process JNI routing.
 - **[🎨 UI Customization, shadcn/ui & GSAP](CUSTOMIZATION.md)** — Tailwind CSS, Radix HSL design tokens, and 60fps GSAP timelines.
@@ -72,7 +73,7 @@ With PyDataUI:
 
 ### Comparison with Existing Frameworks
 
-| Capability | PyDataUI v2 (2.2.0 Stable) | Streamlit | Reflex (Transpiler) | FastAPI (Backend Only) |
+| Capability | PyDataUI v2 (2.2.2 Stable) | Streamlit | Reflex (Transpiler) | FastAPI (Backend Only) |
 |---|---|---|---|---|
 | **Main Workflow** | **Streamlit DX (`pdu.*`) on FastAPI** | `st.*` procedural | Component trees | API endpoints only |
 | **Embed Inside FastAPI App** | ✅ **Native (`mount()` & `get_fastapi()`)** | ❌ Separate process | ❌ Separate front/backend | ✅ Core backend only |

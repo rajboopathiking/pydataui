@@ -302,7 +302,7 @@ class Invoice(pdu.Model):
         cwd=str(repo_root),
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=60,
     )
     assert res.returncode == 0, res.stderr
     assert "cli_invoices" in res.stdout

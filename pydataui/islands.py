@@ -1,10 +1,12 @@
 """Typed client-side JS/React island bridge and optional Vite build hook."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
 import subprocess
+import textwrap
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple, Type, Union
 
@@ -13,10 +15,27 @@ from pydantic import BaseModel
 from .components.base import Component
 from .types import StateSnapshot
 
+_INLINE_ISLAND_SCRIPTS: Dict[str, Tuple[str, str]] = {}
+
 
 def _slugify_island(name: str) -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", name).strip("-").lower()
     return slug or "island"
+
+
+def register_inline_island(name_or_slug: str, js_code: str) -> str:
+    """Register an inline ES module script for zero-build ``@pdu.island(inline_js=...)``."""
+    slug = _slugify_island(name_or_slug)
+    clean = textwrap.dedent(js_code).strip()
+    etag = hashlib.sha256(clean.encode("utf-8")).hexdigest()[:12]
+    _INLINE_ISLAND_SCRIPTS[slug] = (clean, etag)
+    return f"/_pdu/island/{slug}.js?v={etag}"
+
+
+def get_inline_island(slug: str) -> Optional[Tuple[str, str]]:
+    """Retrieve registered ``(js_code, etag)`` for an inline island slug."""
+    clean_slug = _slugify_island(slug[:-3] if slug.endswith(".js") else slug)
+    return _INLINE_ISLAND_SCRIPTS.get(clean_slug)
 
 
 def _resolve_nested(val: Any, owner: Component, state_snapshot: Optional[StateSnapshot]) -> Any:
@@ -153,10 +172,17 @@ class IslandFactory:
         )
 
 
+def _resolve_island_src(name: str, src: Optional[str], inline_js: Optional[str]) -> Optional[str]:
+    if inline_js is not None and not src:
+        return register_inline_island(name, inline_js)
+    return src
+
+
 def island(
     target_or_name: Optional[Union[str, Type[BaseModel], Callable[..., Any]]] = None,
     *,
     src: Optional[str] = None,
+    inline_js: Optional[str] = None,
     schema: Optional[Type[BaseModel]] = None,
     class_name: Optional[str] = None,
     fallback: Any = None,
@@ -168,37 +194,51 @@ def island(
     """
     Create or declare a typed client-side JS/React island.
 
-    Supports three ergonomic styles:
-    1. Decorator on a ``pydantic.BaseModel``::
+    Supports four ergonomic styles:
+    1. Decorator on a ``pydantic.BaseModel`` with static/Vite bundle ``src=``::
 
            @pdu.island("RevenueChart", src="/static/islands/revenue-chart.js")
            class RevenueChart(BaseModel):
                series: list[dict]
                currency: str = "USD"
 
-    2. Bare decorator ``@pdu.island`` (infers name and ``/static/islands/<slug>.js``).
-    3. Direct component call::
+    2. Zero-build inline ES module via ``inline_js=`` (served at ``/_pdu/island/<slug>.js``)::
+
+           @pdu.island("SketchPad", inline_js="export function mount(el, props) { ... }")
+           class SketchPad(BaseModel):
+               color: str = "#6366f1"
+
+    3. Bare decorator ``@pdu.island`` (infers name and ``/static/islands/<slug>.js``).
+    4. Direct component call::
 
            pdu.island("Chart", src="/static/islands/chart.js", props={"n": 1})
     """
-    if isinstance(target_or_name, type) and issubclass(target_or_name, BaseModel):
-        return IslandFactory(
-            target_or_name.__name__,
-            schema=target_or_name,
-            src=src,
-            class_name=class_name,
-            fallback=fallback,
-        )
+    def _build_factory(target: Any, explicit_name: Optional[str] = None) -> IslandFactory:
+        resolved_name = explicit_name or getattr(target, "__name__", "Island")
+        effective_src = _resolve_island_src(resolved_name, src, inline_js)
+        if isinstance(target, type) and issubclass(target, BaseModel):
+            return IslandFactory(
+                resolved_name,
+                schema=target,
+                src=effective_src,
+                class_name=class_name,
+                fallback=fallback,
+            )
+        if callable(target):
+            return IslandFactory(
+                resolved_name,
+                schema=schema,
+                src=effective_src,
+                class_name=class_name,
+                fallback=fallback,
+                render_fallback=target,
+            )
+        raise TypeError("@pdu.island must decorate a pydantic BaseModel subclass or callable.")
 
-    if callable(target_or_name) and not isinstance(target_or_name, str):
-        return IslandFactory(
-            getattr(target_or_name, "__name__", "Island"),
-            schema=schema,
-            src=src,
-            class_name=class_name,
-            fallback=fallback,
-            render_fallback=target_or_name,
-        )
+    if (isinstance(target_or_name, type) and issubclass(target_or_name, BaseModel)) or (
+        callable(target_or_name) and not isinstance(target_or_name, str)
+    ):
+        return _build_factory(target_or_name)
 
     if props is not None or children:
         if not isinstance(target_or_name, str) or not target_or_name:
@@ -206,7 +246,7 @@ def island(
         return IslandComponent(
             target_or_name,
             props=props,
-            src=src,
+            src=_resolve_island_src(target_or_name, src, inline_js),
             schema=schema,
             fallback=fallback,
             children=children,
@@ -216,29 +256,117 @@ def island(
         )
 
     explicit_name = target_or_name if isinstance(target_or_name, str) else None
+    return lambda target: _build_factory(target, explicit_name=explicit_name)
 
-    def _decorator(target: Any) -> IslandFactory:
-        resolved_name = explicit_name or getattr(target, "__name__", "Island")
-        if isinstance(target, type) and issubclass(target, BaseModel):
-            return IslandFactory(
-                resolved_name,
-                schema=target,
-                src=src,
-                class_name=class_name,
-                fallback=fallback,
-            )
-        if callable(target):
-            return IslandFactory(
-                resolved_name,
-                schema=schema,
-                src=src,
-                class_name=class_name,
-                fallback=fallback,
-                render_fallback=target,
-            )
-        raise TypeError("@pdu.island must decorate a pydantic BaseModel subclass or callable.")
 
-    return _decorator
+_CANVAS_BOARD_JS = """
+export function mount(el, props) {
+  const wrap = document.createElement('div');
+  wrap.className = 'pdu-canvas-wrap flex flex-col gap-2';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Number(props.width || 560);
+  canvas.height = Number(props.height || 280);
+  canvas.className = 'rounded-lg border border-border w-full touch-none cursor-crosshair block';
+  canvas.style.maxWidth = canvas.width + 'px';
+  canvas.style.background = props.background || '#ffffff';
+
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = props.background || '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = props.stroke_color || '#6366f1';
+  ctx.lineWidth = Number(props.line_width || 3);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  let hiddenInput = null;
+  if (props.input_name) {
+    hiddenInput = document.createElement('input');
+    hiddenInput.type = 'hidden';
+    hiddenInput.name = props.input_name;
+    hiddenInput.value = canvas.toDataURL('image/png');
+  }
+
+  let drawing = false;
+  function pointOf(evt) {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: (evt.clientX - r.left) * (canvas.width / Math.max(1, r.width)),
+      y: (evt.clientY - r.top) * (canvas.height / Math.max(1, r.height)),
+    };
+  }
+  function onDown(evt) {
+    drawing = true;
+    const p = pointOf(evt);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    if (canvas.setPointerCapture) {
+      try { canvas.setPointerCapture(evt.pointerId); } catch (e) {}
+    }
+  }
+  function onMove(evt) {
+    if (!drawing) return;
+    const p = pointOf(evt);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+  function onUp() {
+    if (!drawing) return;
+    drawing = false;
+    ctx.closePath();
+    if (hiddenInput) hiddenInput.value = canvas.toDataURL('image/png');
+    el.dispatchEvent(new CustomEvent('pdu:canvas-change', {
+      bubbles: true,
+      detail: { dataUrl: canvas.toDataURL('image/png') }
+    }));
+  }
+
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  wrap.appendChild(canvas);
+  if (hiddenInput) wrap.appendChild(hiddenInput);
+
+  let clearBtn = null;
+  function clearCanvas() {
+    ctx.fillStyle = props.background || '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (hiddenInput) hiddenInput.value = canvas.toDataURL('image/png');
+  }
+  if (props.clear_button !== false) {
+    clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.textContent = props.clear_label || 'Clear Canvas';
+    clearBtn.className = 'self-start px-3 py-1 rounded border border-border text-xs font-medium hover:bg-muted';
+    clearBtn.addEventListener('click', clearCanvas);
+    wrap.appendChild(clearBtn);
+  }
+
+  el.replaceChildren(wrap);
+  return function cleanup() {
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onUp);
+    if (clearBtn) clearBtn.removeEventListener('click', clearCanvas);
+  };
+}
+"""
+
+
+@island("CanvasBoard", inline_js=_CANVAS_BOARD_JS)
+class CanvasBoard(BaseModel):
+    """Built-in 60-120 FPS browser HTML5 Canvas drawing/annotation island (zero Node.js)."""
+
+    width: int = 560
+    height: int = 280
+    stroke_color: str = "#6366f1"
+    line_width: int = 3
+    background: str = "#ffffff"
+    clear_button: bool = True
+    clear_label: str = "Clear Canvas"
+    input_name: Optional[str] = None
 
 
 def build_islands(project_dir: Union[str, Path] = ".", *, npx_bin: Optional[str] = None) -> Optional[Path]:
@@ -274,8 +402,11 @@ def build_islands(project_dir: Union[str, Path] = ".", *, npx_bin: Optional[str]
 
 
 __all__ = [
+    "CanvasBoard",
     "IslandComponent",
     "IslandFactory",
     "island",
     "build_islands",
+    "register_inline_island",
+    "get_inline_island",
 ]

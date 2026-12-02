@@ -22,7 +22,8 @@ def _clean_component_name(name: str) -> str:
 
 
 def _to_pascal_case(name: str) -> str:
-    return "".join(part.capitalize() for part in re.split(r"[-_ ]+", name) if part)
+    parts = [part for part in re.split(r"[-_ ]+", name) if part]
+    return "".join((p[0].upper() + p[1:]) for p in parts)
 
 
 def fetch_registry_schema(component_or_url: str) -> Dict[str, Any]:
@@ -110,9 +111,100 @@ class {class_name}(Component):
     return code
 
 
+def _scaffold_island(target: str, output_dir: str) -> None:
+    """Scaffold a Vite + React ES module island and build config under ``islands/``."""
+    comp_name = target or "CustomWidget"
+    slug = comp_name.lower().replace("_", "-").replace(" ", "-")
+    pascal = _to_pascal_case(comp_name)
+    islands_dir = Path(output_dir if output_dir != "components/shadcn" else "islands")
+    islands_dir.mkdir(parents=True, exist_ok=True)
+    proj_root = islands_dir.parent if islands_dir.name == "islands" else Path.cwd()
+
+    pkg_path = proj_root / "package.json"
+    if not pkg_path.exists():
+        pkg_path.write_text(
+            json.dumps(
+                {
+                    "name": "pydataui-islands",
+                    "private": True,
+                    "type": "module",
+                    "scripts": {"build": "vite build"},
+                    "dependencies": {"react": "^18.3.1", "react-dom": "^18.3.1"},
+                    "devDependencies": {"vite": "^5.4.0", "@vitejs/plugin-react": "^4.3.0"},
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+    vite_path = proj_root / "vite.config.js"
+    if not vite_path.exists():
+        vite_path.write_text(
+            '''import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { resolve } from 'path';
+import { readdirSync } from 'fs';
+
+const entries = {};
+for (const file of readdirSync(resolve(__dirname, 'islands'))) {
+  if (/\\.(js|jsx|ts|tsx)$/.test(file)) {
+    const name = file.replace(/\\.[^.]+$/, '');
+    entries[name] = resolve(__dirname, 'islands', file);
+  }
+}
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    outDir: 'static/islands',
+    emptyOutDir: true,
+    lib: { entry: entries, formats: ['es'] },
+  },
+});
+''',
+            encoding="utf-8",
+        )
+
+    jsx_path = islands_dir / f"{slug}.jsx"
+    jsx_path.write_text(
+        f'''import React from 'react';
+import {{ createRoot }} from 'react-dom/client';
+
+function {pascal}({{ title = "{pascal}" }}) {{
+  return (
+    <div className="rounded-lg border p-4 bg-card text-card-foreground">
+      <div className="font-semibold text-sm">{{title}}</div>
+    </div>
+  );
+}}
+
+export function mount(el, props) {{
+  const root = createRoot(el);
+  root.render(<{pascal} {{...props}} />);
+  return () => root.unmount();
+}}
+''',
+        encoding="utf-8",
+    )
+    print(f"\n🏝️  [PyDataUI] Scaffolded React island '{pascal}':")
+    print(f"   📁 Component: {jsx_path}")
+    print(f"   ⚙️  Build:     npm install && pydataui build app.py")
+    print(f"   🐍 Python:")
+    print(f'      @pdu.island("{pascal}", src="/static/islands/{slug}.js")')
+    print(f"      class {pascal}Props(BaseModel):")
+    print(f'          title: str = "{pascal}"\n')
+
+
 def add_component(args) -> None:
-    """CLI handler for `pydataui add <component>`."""
+    """CLI handler for `pydataui add <component>` or `pydataui add island <Name>`."""
     target = args.component
+    extra_name = getattr(args, "name", None)
+    if str(target).lower() == "island":
+        if not extra_name:
+            raise ValueError("Usage: pydataui add island <ComponentName>")
+        _scaffold_island(extra_name, getattr(args, "dir", "components/shadcn"))
+        return
     output_dir = getattr(args, "dir", "components/shadcn")
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)

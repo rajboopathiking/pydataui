@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## [2.2.2] - 2026-12-02 - DX-First Runtime Hardening, Offline Queue, Zero-Build Inline JS & Canvas Islands, Self-Benchmark CLI & Architectural Limits Docs
+
+PyDataUI `2.2.2` builds on the `2.2.0` platform release with runtime concurrency fixes, offline/JS developer ergonomics, and full architectural transparency:
+
+- **Per-Session Locking & Async Event Thread Offloading (`pydataui/session.py`, `pydataui/app.py`)**:
+  - Updated `SessionManager` (`_lock_for(session_id)`) so external DB/Redis session I/O locks per session instead of serializing unrelated users behind a single worker lock.
+  - Changed `POST /_pdu/event/{state_name}/{method_name}` to `async def` executing synchronous handlers cleanly via `asyncio.to_thread(...)`, preventing sync event handlers from stalling concurrent SSE streams, WebSockets, or `/_pdu/health`.
+- **Opt-In Offline Mutation Queue & Enhanced Service Worker (`pydataui/config.py`, `pydataui/styling/js/pdu-bridge.js`, `pydataui/dx.py`)**:
+  - Added `AppConfig.offline_queue` + `pdu.offline_banner()` to capture failed/offline non-GET HTMX requests in `localStorage`, refresh `/_pdu/csrf`, and replay queued actions FIFO on reconnect.
+  - Enhanced `/_pdu/sw.js` to cache `/_pdu/static/`, `/_pdu/island/`, and `/static/` assets and provide network-first GET fallback when `offline=True` or `offline_queue=True`.
+- **Zero-Build `@pdu.island(inline_js=...)`, Built-in `pdu.canvas()`, & `pydataui add island` (`pydataui/islands.py`, `pydataui/cli/add.py`)**:
+  - Added `@pdu.island(..., inline_js=...)` serving validated inline ES modules from `/_pdu/island/<slug>.js` with ETag caching without `npm` or Vite.
+  - Added `CanvasBoard` / `pdu.canvas()` 60–120 FPS pointer-events HTML5 canvas island and `pydataui add island <Name>` React/Vite scaffold CLI.
+- **Built-In `pydataui bench` CLI, Inspector Guardrails & Capabilities/Limits Docs (`pydataui/cli/bench.py`, `docs/CAPABILITIES_AND_LIMITATIONS.md`)**:
+  - Added `pydataui bench [file]` reporting real ASGI throughput, `p50`/`p95`/`p99` latency, Python `tracemalloc` heap delta, and two-client session isolation verification.
+  - Added `slow_handler_warn_ms` and `session_warn_bytes` runtime guardrail warnings surfaced in `/_pdu/inspector` and `/_pdu/inspector.json`.
+  - Documented implemented features, partial boundaries, and architecturally impossible/out-of-scope behaviors in `docs/CAPABILITIES_AND_LIMITATIONS.md`.
+
 ## [2.2.0] - 2026-12-02 - Next-Level Platform Release: ORM/Admin, OAuth2/Magic Links, AI SSE Streaming, Distributed Redis, Typed JS Islands & Cron/Inspector
 
 PyDataUI `2.2.0` elevates the pure-Python full-stack platform across all six enterprise & AI workflow pillars:

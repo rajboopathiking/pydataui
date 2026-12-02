@@ -39,9 +39,12 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 
 ---
 
-## 🆕 What's New in PyDataUI v2 (v2.2.0) — Full-Stack Models/Admin, OAuth2/Magic Links, AI Agent Streaming, Distributed Redis, Typed JS Islands & Cron/Inspector
+## 🆕 What's New in PyDataUI v2 (v2.2.2) — Full-Stack Models/Admin, OAuth2/Magic Links, AI Agent Streaming, Redis, JS Islands, Offline Queue & Self-Bench CLI
 
-**v2.2.0 Platform Capabilities:**
+**v2.2.2 Platform, DX & Concurrency Additions:**
+- **Non-Blocking Runtime & Guardrails (`pydataui/session.py`, `pydataui/app.py`, `pydataui bench`)**: Per-session locking in `SessionManager` (no cross-user store I/O blocking), `asyncio.to_thread` offloading on HTMX events, Inspector `slow_handler` / `large_session` warnings, and built-in `pydataui bench` concurrency/latency/session-isolation CLI.
+- **Resumable Offline DX & Zero-Build Canvas/JS Islands**: Opt-in `offline_queue=True` + `pdu.offline_banner()` with CSRF-refreshed reconnect replay, `@pdu.island(inline_js=...)` served from `/_pdu/island/<slug>.js` (no npm required), built-in `pdu.canvas()` 60–120 FPS canvas island, and `pydataui add island <Name>` React/Vite scaffold.
+- **Honest Architecture & Limits Reference**: See [docs/CAPABILITIES_AND_LIMITATIONS.md](docs/CAPABILITIES_AND_LIMITATIONS.md) for full details on what PyDataUI implements, what requires configuration, and what is architecturally out of scope vs React/Next.js.
 - **Declarative Schema Models, Migrations & Auto-Admin (`pdu.Model`, `app.admin()`, `pydataui db migrate`)**: Define Pydantic-backed SQL tables, run additive `ALTER TABLE` migrations automatically across SQLite/Postgres, and mount RBAC + CSRF-protected CRUD + CSV export admin portals in one line.
 - **Zero-Config OAuth2 / OIDC + Passwordless Magic Links**: `GitHubOAuth`, `GoogleOAuth`, `OIDCProvider`, single-use `issue_magic_link()`, session fixation rotation, and automatic social login buttons on `LoginPage`.
 - **AI Token, Tool-Call, Citation & Widget SSE Streaming (`StreamChat`, `@app.ai_stream`)**: Stream LLM tokens alongside live status badges, citations, interactive PyDataUI components, and `AbortController` cancel support.
@@ -1063,7 +1066,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.2.0 — Embedded Hybrid Client+Server on FastAPI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.2.2 — Embedded Hybrid Client+Server on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |
@@ -1114,7 +1117,7 @@ PyDataUI is powered directly by the **FastAPI and Starlette ASGI ecosystem**, de
 4. **Bi-Directional WebSockets**: Built-in native WebSocket routing at `/_pdu/ws/{channel_name}` with full support for HTMX WebSocket extensions (`htmx-ws.js`).
 5. **Seamless Middleware Stack**: 100% compatible with Starlette CORS, GZip, Session, and security middlewares.
 
-> **Scope note:** PyDataUI is HTML-over-the-wire, not a Next.js clone. Routing is decorator-based (`@page`), there is no file-system router, bundler, or React Server Components — components are Python and render to server HTML.
+> **Scope note:** PyDataUI is HTML-over-the-wire (`HTMX` + `Alpine` + FastAPI SSR, with optional `@pdu.island` client JS/React escape hatches), not a React Virtual DOM runtime. See [docs/CAPABILITIES_AND_LIMITATIONS.md](docs/CAPABILITIES_AND_LIMITATIONS.md) for what is supported vs. out of scope.
 
 ### Multi-Worker Production Deployment (Uvicorn & Granian)
 

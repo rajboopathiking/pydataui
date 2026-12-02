@@ -1294,6 +1294,141 @@
             };
             mountPduIslands(document);
 
+            var OFFLINE_QUEUE_KEY = 'pdu_offline_queue';
+            function readOfflineQueue() {
+                try {
+                    var raw = window.localStorage && window.localStorage.getItem(OFFLINE_QUEUE_KEY);
+                    var parsed = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) { return []; }
+            }
+            function writeOfflineQueue(items) {
+                try {
+                    if (window.localStorage) {
+                        window.localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify((items || []).slice(-50)));
+                    }
+                } catch (e) {}
+                updateOfflineBanner();
+            }
+            function updateOfflineBanner() {
+                var isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+                var q = readOfflineQueue();
+                var banners = document.querySelectorAll('[data-pdu-offline-banner]');
+                for (var i = 0; i < banners.length; i++) {
+                    var el = banners[i];
+                    var countEl = el.querySelector('[data-pdu-offline-count]');
+                    if (countEl) countEl.textContent = String(q.length);
+                    if (isOffline || q.length > 0) {
+                        el.removeAttribute('hidden');
+                        el.style.display = 'flex';
+                    } else {
+                        el.setAttribute('hidden', '');
+                        el.style.display = 'none';
+                    }
+                }
+            }
+            function isOfflineQueueEnabled(elt) {
+                if (document.querySelector('meta[name="pdu-offline-queue"][content="1"]')) return true;
+                return !!(elt && elt.closest && elt.closest('[data-pdu-offline-queue="true"]'));
+            }
+            function serializeHtmxParams(cfg) {
+                if (!cfg || !cfg.parameters) return '';
+                var parts = [];
+                for (var k in cfg.parameters) {
+                    if (!Object.prototype.hasOwnProperty.call(cfg.parameters, k) || k === 'csrf_token') continue;
+                    var v = cfg.parameters[k];
+                    if (Array.isArray(v)) {
+                        for (var j = 0; j < v.length; j++) parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v[j])));
+                    } else if (v !== undefined && v !== null) {
+                        parts.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(v)));
+                    }
+                }
+                return parts.join('&');
+            }
+            function enqueueOfflineAction(cfg) {
+                if (!cfg || !cfg.path) return;
+                var verb = String(cfg.verb || 'post').toUpperCase();
+                if (verb === 'GET' || verb === 'HEAD') return;
+                var q = readOfflineQueue();
+                var tgtId = (cfg.target && cfg.target.id) ? ('#' + cfg.target.id) : '';
+                q.push({ url: cfg.path, verb: verb, body: serializeHtmxParams(cfg), targetSelector: tgtId, queuedAt: Date.now() });
+                writeOfflineQueue(q);
+                window.dispatchEvent(new CustomEvent('pdu:offline-queued', { detail: { count: q.length } }));
+            }
+            function getInternalPrefix() {
+                var meta = document.querySelector('meta[name="pdu-internal-prefix"]');
+                return (meta && meta.getAttribute('content')) ? meta.getAttribute('content') : '/_pdu';
+            }
+            var _flushingQueue = false;
+            async function flushOfflineQueue() {
+                if (_flushingQueue || (typeof navigator !== 'undefined' && navigator.onLine === false)) return 0;
+                var q = readOfflineQueue();
+                if (!q.length) return 0;
+                _flushingQueue = true;
+                var synced = 0;
+                try {
+                    var csrfResp = await fetch(getInternalPrefix() + '/csrf', { credentials: 'same-origin' });
+                    var csrfData = csrfResp.ok ? await csrfResp.json() : {};
+                    var tok = csrfData.csrf_token || '';
+                    while (q.length) {
+                        var item = q[0];
+                        var resp = await fetch(item.url, {
+                            method: item.verb || 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                                'HX-Request': 'true',
+                                'X-CSRF-Token': tok
+                            },
+                            body: item.body || ''
+                        });
+                        if (!resp.ok) break;
+                        var html = await resp.text();
+                        if (item.targetSelector) {
+                            var tgt = document.querySelector(item.targetSelector);
+                            if (tgt) {
+                                tgt.innerHTML = html;
+                                if (window.htmx && window.htmx.process) window.htmx.process(tgt);
+                                mountPduIslands(tgt);
+                            }
+                        }
+                        q.shift();
+                        synced++;
+                        writeOfflineQueue(q);
+                    }
+                    if (synced > 0) {
+                        window.dispatchEvent(new CustomEvent('pdu:offline-synced', { detail: { synced: synced, remaining: q.length } }));
+                    }
+                } catch (e) {
+                } finally {
+                    _flushingQueue = false;
+                    updateOfflineBanner();
+                }
+                return synced;
+            }
+            window.PyDataUI.flushOfflineQueue = flushOfflineQueue;
+            window.addEventListener('online', function () { updateOfflineBanner(); flushOfflineQueue(); });
+            window.addEventListener('offline', updateOfflineBanner);
+            updateOfflineBanner();
+
+            document.body.addEventListener('htmx:beforeRequest', function (evt) {
+                var cfg = evt.detail && evt.detail.requestConfig;
+                var elt = cfg && cfg.elt;
+                var verb = cfg && String(cfg.verb || 'get').toUpperCase();
+                if (typeof navigator !== 'undefined' && navigator.onLine === false && verb !== 'GET' && isOfflineQueueEnabled(elt)) {
+                    evt.preventDefault();
+                    enqueueOfflineAction(cfg);
+                }
+            });
+            document.body.addEventListener('htmx:sendError', function (evt) {
+                var cfg = evt.detail && evt.detail.requestConfig;
+                var elt = cfg && cfg.elt;
+                var verb = cfg && String(cfg.verb || 'get').toUpperCase();
+                if (verb !== 'GET' && isOfflineQueueEnabled(elt)) {
+                    enqueueOfflineAction(cfg);
+                }
+            });
+
             document.body.addEventListener('htmx:afterSettle', function (evt) {
                 var elt = evt.detail && (evt.detail.elt || (evt.detail.requestConfig && evt.detail.requestConfig.elt));
                 if (elt && elt.getAttribute && elt.getAttribute('data-pdu-scroll') === 'top') {

@@ -3,6 +3,7 @@ import sys
 import json
 import time
 import threading
+from collections import deque
 from contextlib import contextmanager
 import secrets
 import inspect
@@ -56,6 +57,7 @@ class App:
         base_url: Optional[str] = None,
         static_cache_max_age: int = 3600,
         cache_dir: Optional[str] = None,
+        cache_url: Optional[str] = None,
         **kwargs
     ):
         from . import __version__
@@ -75,6 +77,7 @@ class App:
             storage=storage,
             backend=effective_backend,
             cache_dir=cache_dir,
+            cache_url=cache_url,
             **kwargs
         )
         if storage is not None:
@@ -91,6 +94,8 @@ class App:
             self.config.static_cache_max_age = int(static_cache_max_age)
         if cache_dir is not None:
             self.config.cache_dir = cache_dir
+        if cache_url is not None:
+            self.config.cache_url = cache_url
 
         self.backend = effective_backend
         docs_url = self.config.docs_url if self.config.docs_url else None
@@ -157,6 +162,19 @@ class App:
         self._robots_provider: Optional[Callable] = None
         self._registered_fastapi_error_handlers: bool = False
         self._image_cache: Dict[Tuple[str, Optional[int], int], Tuple[bytes, str, str]] = {}
+        self._admin_models: List[Any] = []
+        self._ai_streams: Dict[str, Any] = {}
+        self._cron_scheduler: Optional[Any] = None
+        self._cron_hooks_installed: bool = False
+        self._request_traces: deque = deque(maxlen=50)
+        self._db: Optional[Any] = None
+        self._shared_cache: Optional[Any] = None
+        self._oauth_states: Dict[str, Tuple[str, float, str]] = {}
+        self._init_shared_redis_infrastructure(
+            backend_type=backend_type,
+            storage=self.config.storage,
+            cache_url=getattr(self.config, 'cache_url', None),
+        )
         self._setup_internal_routes()
         if getattr(self.config, 'security_headers', False):
             self._ensure_http_middleware_installed()
@@ -211,6 +229,181 @@ class App:
         """Attach Starlette or FastAPI middleware directly to the underlying application."""
         if hasattr(self._engine, "add_middleware"):
             self._engine.add_middleware(middleware_class, **options)
+
+    def _init_shared_redis_infrastructure(
+        self,
+        *,
+        backend_type: str,
+        storage: Any,
+        cache_url: Any,
+    ) -> None:
+        redis_target = cache_url if cache_url is not None else (storage if backend_type == "redis" else None)
+        if redis_target is None:
+            return
+        from .redis_backend import RedisSharedCache
+        self._shared_cache = RedisSharedCache(redis_target)
+        self.channel_hub = ChannelHub()
+        self.channel_hub.bind_redis(redis_target)
+
+    def _resolve_db_url(self) -> str:
+        raw = self.config.storage
+        if isinstance(raw, str):
+            text = raw.strip()
+            if text == "sqlite":
+                return ".pydataui_storage.db"
+            if text.startswith(("sqlite://", "postgres://", "postgresql://", "postgresql+")) or text.endswith(
+                (".db", ".sqlite", ".sqlite3")
+            ):
+                return text
+        return ".pydataui_storage.db"
+
+    @property
+    def db(self) -> Any:
+        """Lazy Database handle backed by configured SQLite or Postgres storage."""
+        if self._db is None:
+            from .storage import Database
+            self._db = Database(self._resolve_db_url())
+        return self._db
+
+    def migrate(self, *models: Any) -> Dict[str, Any]:
+        """Run idempotent additive schema migrations for one or more ``pdu.Model`` classes."""
+        from .db import migrate_models
+        return migrate_models(*models, db=self.db)
+
+    def admin(
+        self,
+        *models: Any,
+        prefix: str = "/admin",
+        roles: Tuple[str, ...] = ("admin",),
+        title: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Mount RBAC + CSRF-protected Admin CRUD & CSV export routes for ``pdu.Model`` classes."""
+        from .db import register_admin_routes
+        return register_admin_routes(
+            self,
+            *models,
+            prefix=prefix,
+            roles=roles,
+            db=self.db,
+            title=title or f"{self.config.title} Admin",
+        )
+
+    def ai_stream(
+        self,
+        path: str = "/_pdu/ai/chat",
+        *,
+        public: bool = True,
+        roles: Tuple[str, ...] = (),
+    ) -> Callable[..., Any]:
+        """Register an SSE streaming AI agent handler for ``StreamChat`` components."""
+        from .ai import register_ai_stream
+
+        def _decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+            register_ai_stream(self, path=path, handler=fn, public=public, roles=roles)
+            return fn
+
+        return _decorator
+
+    def _get_cron_scheduler(self) -> Any:
+        if self._cron_scheduler is None:
+            from .cron import CronScheduler
+            self._cron_scheduler = CronScheduler()
+        return self._cron_scheduler
+
+    @property
+    def cron_scheduler(self) -> Any:
+        """Built-in async background cron scheduler."""
+        return self._get_cron_scheduler()
+
+    def _ensure_cron_hooks(self) -> None:
+        if self._cron_hooks_installed:
+            return
+        fastapi_app = self.fastapi
+        if not hasattr(fastapi_app, "add_event_handler"):
+            return
+
+        async def _start_cron() -> None:
+            await self._get_cron_scheduler().start_async()
+
+        async def _stop_cron() -> None:
+            if self._cron_scheduler is not None:
+                await self._cron_scheduler.stop()
+
+        fastapi_app.add_event_handler("startup", _start_cron)
+        fastapi_app.add_event_handler("shutdown", _stop_cron)
+        self._cron_hooks_installed = True
+
+    def cron(
+        self,
+        schedule: Union[int, float, str],
+        *,
+        name: Optional[str] = None,
+        run_on_startup: bool = False,
+    ) -> Callable[..., Any]:
+        """Register a periodic background job (seconds interval or 5-field UTC cron string)."""
+        def _decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+            self._get_cron_scheduler().register(
+                fn,
+                schedule=schedule,
+                name=name,
+                run_on_startup=run_on_startup,
+            )
+            self._ensure_cron_hooks()
+            return fn
+
+        return _decorator
+
+    def enable_oauth(
+        self,
+        *providers: Any,
+        auth_manager: Optional[Any] = None,
+        allow_registration: bool = False,
+    ) -> Any:
+        """Enable authentication (if not yet active) and register OAuth2/OIDC providers."""
+        if self.auth is None:
+            from .auth import AuthManager
+            self.setup_auth(auth_manager or AuthManager(), allow_registration=allow_registration)
+        for provider in providers:
+            self.auth.register_oauth_provider(provider)
+        return self.auth
+
+    def issue_magic_link(
+        self,
+        identifier: str,
+        *,
+        base_url: Optional[str] = None,
+        email: str = "",
+        expires_minutes: int = 15,
+        roles: Optional[List[str]] = None,
+    ) -> str:
+        """Create a single-use passwordless login URL (``/_pdu/auth/magic?token=...``)."""
+        if self.auth is None:
+            raise RuntimeError("Authentication is not configured. Call app.setup_auth(...) first.")
+        tok = self.auth.create_magic_link_token(
+            identifier,
+            email=email,
+            expires_minutes=expires_minutes,
+            roles=roles,
+        )
+        root = (base_url or getattr(self.config, "base_url", None) or "").rstrip("/")
+        return f"{root}{self.config.internal_prefix}/auth/magic?token={tok}"
+
+    def _record_request_trace(
+        self,
+        method: str,
+        path: str,
+        htmx: bool,
+        failed: bool,
+        started_perf: float,
+    ) -> None:
+        self._request_traces.append({
+            "method": method,
+            "path": path,
+            "htmx": bool(htmx),
+            "status": 500 if failed else 200,
+            "duration_ms": round((time.perf_counter() - started_perf) * 1000.0, 2),
+            "timestamp": round(time.time(), 3),
+        })
 
     @staticmethod
     def _match_route_pattern(path: str, patterns: List[str]) -> bool:
@@ -850,7 +1043,7 @@ class App:
         return bool(tok and secrets.compare_digest(str(tok), self._draft_token()))
 
     def revalidate_path(self, path: str) -> bool:
-        """Purge cached static/ISR HTML for ``path`` across in-memory and shared disk caches."""
+        """Purge cached static/ISR HTML for ``path`` across in-memory, disk, and Redis caches."""
         import hashlib
         clean = '/' + path.lstrip('/') if path != '/' else '/'
         now = time.time()
@@ -872,6 +1065,10 @@ class App:
         stamp_file = self._shared_cache_path('isr', f"path_{path_hash}.txt")
         if stamp_file:
             self._write_cache_atomic(stamp_file, str(now).encode('utf-8'))
+        if self._shared_cache is not None:
+            if self._shared_cache.delete(f"isr:page:{path_hash}"):
+                found = True
+            self._shared_cache.set_json(f"isr:path_inval:{path_hash}", {"ts": now}, ttl=86400)
         return found
 
     def revalidate_tag(self, tag: str) -> int:
@@ -884,6 +1081,8 @@ class App:
         stamp_file = self._shared_cache_path('isr', f"tag_{tag_hash}.txt")
         if stamp_file:
             self._write_cache_atomic(stamp_file, str(now).encode('utf-8'))
+        if self._shared_cache is not None:
+            self._shared_cache.set_json(f"isr:tag_inval:{tag_hash}", {"ts": now}, ttl=86400)
         cleared = 0
         for p, rec in self._static_pages.items():
             if tag_str in (rec.get('tags') or ()):
@@ -896,9 +1095,9 @@ class App:
         latest = float(self._static_tag_invalidations.get(f'__path__:{path}', 0.0))
         for t in tags:
             latest = max(latest, float(self._static_tag_invalidations.get(t, 0.0)))
+        path_hash = hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]
         cache_dir = self._resolve_cache_dir()
         if cache_dir:
-            path_hash = hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]
             files = [self._shared_cache_path('isr', f"path_{path_hash}.txt")] + [
                 self._shared_cache_path('isr', f"tag_{hashlib.sha256(t.encode('utf-8')).hexdigest()[:32]}.txt")
                 for t in tags
@@ -910,7 +1109,39 @@ class App:
                             latest = max(latest, float(f.read().strip() or '0'))
                     except Exception:
                         pass
+        if self._shared_cache is not None:
+            redis_keys = [f"isr:path_inval:{path_hash}"] + [
+                f"isr:tag_inval:{hashlib.sha256(t.encode('utf-8')).hexdigest()[:32]}"
+                for t in tags
+            ]
+            for rkey in redis_keys:
+                doc = self._shared_cache.get_json(rkey)
+                if isinstance(doc, dict) and doc.get("ts") is not None:
+                    try:
+                        latest = max(latest, float(doc["ts"]))
+                    except (TypeError, ValueError):
+                        pass
         return latest
+
+    @staticmethod
+    def _apply_isr_payload(record: Dict[str, Any], data: Any, cur_rendered: float, inval_at: float) -> float:
+        if not isinstance(data, dict):
+            return cur_rendered
+        try:
+            remote_ts = float(data.get('rendered_at', 0.0))
+        except (TypeError, ValueError):
+            return cur_rendered
+        if (
+            isinstance(data.get('html'), str)
+            and isinstance(data.get('etag'), str)
+            and remote_ts > cur_rendered
+            and remote_ts > inval_at
+        ):
+            record['html'] = data['html']
+            record['etag'] = data['etag']
+            record['rendered_at'] = remote_ts
+            return remote_ts
+        return cur_rendered
 
     def _read_shared_isr(self, path: str, record: Dict[str, Any]) -> None:
         import hashlib
@@ -922,42 +1153,47 @@ class App:
             record['etag'] = None
             record['rendered_at'] = 0.0
             cur_rendered = 0.0
-        cache_file = self._shared_cache_path('isr', f"{hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]}.json")
-        if not cache_file or not os.path.isfile(cache_file):
-            return
-        try:
-            with open(cache_file, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            disk_rendered_at = float(data.get('rendered_at', 0.0))
-            if (
-                isinstance(data.get('html'), str)
-                and isinstance(data.get('etag'), str)
-                and disk_rendered_at > cur_rendered
-                and disk_rendered_at > inval_at
-            ):
-                record['html'] = data['html']
-                record['etag'] = data['etag']
-                record['rendered_at'] = disk_rendered_at
-        except Exception:
-            pass
+        path_hash = hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]
+        if self._shared_cache is not None:
+            rdata = self._shared_cache.get_json(f"isr:page:{path_hash}")
+            cur_rendered = self._apply_isr_payload(record, rdata, cur_rendered, inval_at)
+        cache_file = self._shared_cache_path('isr', f"{path_hash}.json")
+        if cache_file and os.path.isfile(cache_file):
+            try:
+                with open(cache_file, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                self._apply_isr_payload(record, data, cur_rendered, inval_at)
+            except Exception:
+                pass
 
     def _write_shared_isr(self, path: str, record: Dict[str, Any]) -> None:
         import hashlib
-        cache_file = self._shared_cache_path('isr', f"{hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]}.json")
+        path_hash = hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]
+        doc = {
+            'html': record['html'],
+            'etag': record['etag'],
+            'rendered_at': record['rendered_at'],
+            'tags': list(record.get('tags') or ()),
+        }
+        if self._shared_cache is not None:
+            try:
+                ttl = max(60, int(record.get('revalidate') or 3600))
+            except (TypeError, ValueError):
+                ttl = 3600
+            self._shared_cache.set_json(f"isr:page:{path_hash}", doc, ttl=ttl)
+        cache_file = self._shared_cache_path('isr', f"{path_hash}.json")
         if not cache_file:
             return
         try:
-            payload = json.dumps({
-                'html': record['html'],
-                'etag': record['etag'],
-                'rendered_at': record['rendered_at'],
-                'tags': list(record.get('tags') or ()),
-            }).encode('utf-8')
-            self._write_cache_atomic(cache_file, payload)
+            self._write_cache_atomic(cache_file, json.dumps(doc).encode('utf-8'))
         except Exception:
             pass
 
     def _read_shared_image(self, disk_key: str) -> Optional[Tuple[bytes, str, str]]:
+        if self._shared_cache is not None:
+            rcached = self._shared_cache.get_image(disk_key)
+            if rcached is not None:
+                return rcached
         meta_file = self._shared_cache_path('images', f"{disk_key}.meta.json")
         bin_file = self._shared_cache_path('images', f"{disk_key}.bin")
         if not meta_file or not bin_file or not os.path.isfile(meta_file) or not os.path.isfile(bin_file):
@@ -974,6 +1210,8 @@ class App:
         return None
 
     def _write_shared_image(self, disk_key: str, payload: bytes, mime: str, etag: str) -> None:
+        if self._shared_cache is not None:
+            self._shared_cache.set_image(disk_key, payload, mime, etag)
         meta_file = self._shared_cache_path('images', f"{disk_key}.meta.json")
         bin_file = self._shared_cache_path('images', f"{disk_key}.bin")
         if not meta_file or not bin_file:
@@ -1969,6 +2207,189 @@ self.addEventListener('fetch', (event) => {
                 port=getattr(self.config, 'port', 8000),
             )
             return HTMLResponse(content=html_content)
+
+        def _safe_next_url(raw_next: Optional[str]) -> str:
+            if raw_next and isinstance(raw_next, str):
+                cleaned = raw_next.strip()
+                if cleaned.startswith('/') and not cleaned.startswith('//') and '\\' not in cleaned and '\r' not in cleaned and '\n' not in cleaned:
+                    return cleaned
+            return '/'
+
+        def _oauth_redirect_uri(request: Any, provider_name: str) -> str:
+            base = (getattr(self.config, 'base_url', None) or str(getattr(request, 'base_url', '') or 'http://localhost')).rstrip('/')
+            root = (getattr(self.config, 'root_path', '') or '').rstrip('/')
+            return f"{base}{root}{self.config.internal_prefix}/auth/oauth/{provider_name}/callback"
+
+        def _finish_external_auth(request: Any, jwt_token: str, next_url: str) -> RedirectResponse:
+            old = self._get_session(request)
+            if old.data.get('auth_token'):
+                self.auth.revoke_token(old.data.get('auth_token', ''))
+            self._session_manager.delete_session(old.session_id)
+            session = self._session_manager.create_session()
+            user = self.auth.verify_token(jwt_token)
+            session.data.update(auth_token=jwt_token, auth_user_id=user.id if user else None)
+            request._pdu_session = session
+            return RedirectResponse(
+                url=_safe_next_url(next_url),
+                status_code=302,
+                headers={'Set-Cookie': self._session_cookie(session), 'Cache-Control': 'no-store'},
+            )
+
+        @self._engine.get(f'{self.config.internal_prefix}/auth/oauth/{{provider_name}}')
+        def oauth_login_handler(request, provider_name: str):
+            request = request_context(request, self)
+            if self.auth is None or provider_name not in getattr(self.auth, 'oauth_providers', {}):
+                return PlainTextResponse('Unknown OAuth provider', status_code=404)
+            provider = self.auth.oauth_providers[provider_name]
+            state = secrets.token_urlsafe(24)
+            next_url = _safe_next_url(request.query_params.get('next'))
+            session = self._get_session(request)
+            session.data['_oauth_state'] = state
+            session.data['_oauth_provider'] = provider_name
+            session.data['_oauth_next'] = next_url
+            now = time.time()
+            if len(self._oauth_states) > 1000:
+                self._oauth_states = {k: v for k, v in self._oauth_states.items() if v[1] > now}
+            self._oauth_states[state] = (provider_name, now + 600.0, next_url)
+            auth_url = provider.build_authorize_url(state, _oauth_redirect_uri(request, provider_name))
+            return RedirectResponse(
+                url=auth_url,
+                status_code=302,
+                headers={'Set-Cookie': self._session_cookie(session), 'Cache-Control': 'no-store'},
+            )
+
+        @self._engine.get(f'{self.config.internal_prefix}/auth/oauth/{{provider_name}}/callback')
+        async def oauth_callback_handler(request, provider_name: str):
+            request = request_context(request, self)
+            if self.auth is None or provider_name not in getattr(self.auth, 'oauth_providers', {}):
+                return PlainTextResponse('Unknown OAuth provider', status_code=404)
+            code = str(request.query_params.get('code') or '')
+            state = str(request.query_params.get('state') or '')
+            if not code or not state:
+                return PlainTextResponse('Missing OAuth code or state', status_code=400)
+
+            session = self._get_session(request)
+            sess_state = session.data.pop('_oauth_state', None)
+            sess_prov = session.data.pop('_oauth_provider', provider_name)
+            sess_next = session.data.pop('_oauth_next', '/')
+            mem_entry = self._oauth_states.pop(state, None)
+            valid_sess = bool(sess_state and secrets.compare_digest(str(sess_state), state) and sess_prov == provider_name)
+            valid_mem = bool(mem_entry and mem_entry[0] == provider_name and mem_entry[1] >= time.time())
+            if not (valid_sess or valid_mem):
+                return PlainTextResponse('Invalid or expired OAuth state', status_code=400)
+
+            provider = self.auth.oauth_providers[provider_name]
+            profile = await provider.exchange_code(code, _oauth_redirect_uri(request, provider_name))
+            jwt_token = self.auth.authenticate_external(
+                provider_name,
+                str(profile.get('subject') or ''),
+                email=str(profile.get('email') or ''),
+                username=profile.get('username') or profile.get('name'),
+                metadata=profile,
+            )
+            next_target = (mem_entry[2] if mem_entry else sess_next) or '/'
+            return _finish_external_auth(request, jwt_token, next_target)
+
+        @self._engine.get(f'{self.config.internal_prefix}/auth/magic')
+        def magic_link_verify_handler(request):
+            request = request_context(request, self)
+            if self.auth is None:
+                return PlainTextResponse('Authentication not configured', status_code=404)
+            tok = str(request.query_params.get('token') or '')
+            jwt_token = self.auth.verify_magic_link_token(tok)
+            if not jwt_token:
+                return PlainTextResponse('Invalid or expired magic link', status_code=401)
+            next_url = str(request.query_params.get('next') or '/')
+            return _finish_external_auth(request, jwt_token, next_url)
+
+        def _is_inspector_enabled() -> bool:
+            return bool(getattr(self.config, 'debug', False) or getattr(self.config, 'reload', False))
+
+        def _inspector_payload() -> Dict[str, Any]:
+            pages = []
+            for p_path, p_route in self._page_router._routes.items():
+                pub, roles = self._page_security.get(p_path, (True, ()))
+                pages.append({
+                    'path': p_path,
+                    'title': getattr(p_route, 'title', None) or self.config.title,
+                    'public': bool(pub),
+                    'roles': list(roles or ()),
+                    'stream': bool(getattr(p_route, 'stream', False)),
+                    'cache_shell': bool(getattr(p_route, 'cache_shell', False)),
+                })
+            return {
+                'version': self.config.version,
+                'title': self.config.title,
+                'backend': getattr(self, 'backend', 'fastapi'),
+                'cache_backend': 'redis' if self._shared_cache is not None else 'disk/memory',
+                'pages': pages,
+                'static_pages': {
+                    p: {
+                        'revalidate': rec.get('revalidate'),
+                        'tags': list(rec.get('tags') or ()),
+                        'cached': bool(rec.get('html')),
+                    }
+                    for p, rec in self._static_pages.items()
+                },
+                'admin_models': [getattr(m, '__name__', str(m)) for m in self._admin_models],
+                'ai_streams': list(self._ai_streams.keys()),
+                'cron_jobs': self._cron_scheduler.status_list() if self._cron_scheduler else [],
+                'recent_requests': list(self._request_traces),
+            }
+
+        @self._engine.get(f'{self.config.internal_prefix}/inspector.json')
+        def inspector_json_handler(request):
+            if not _is_inspector_enabled():
+                return PlainTextResponse('Not Found', status_code=404)
+            return JSONResponse(_inspector_payload(), headers={'Cache-Control': 'no-store'})
+
+        @self._engine.get(f'{self.config.internal_prefix}/inspector')
+        def inspector_html_handler(request):
+            if not _is_inspector_enabled():
+                return PlainTextResponse('Not Found', status_code=404)
+            import html as _html
+            data = _inspector_payload()
+            page_rows = ''.join(
+                f"<tr><td class='py-1.5 px-3 font-mono text-xs'>{_html.escape(p['path'])}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{_html.escape(str(p['title']))}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{'public' if p['public'] else 'auth'}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{'stream' if p['stream'] else ('ppr' if p['cache_shell'] else 'ssr')}</td></tr>"
+                for p in data['pages']
+            ) or "<tr><td colspan='4' class='py-2 px-3 text-xs text-zinc-400'>No pages registered</td></tr>"
+            cron_rows = ''.join(
+                f"<tr><td class='py-1.5 px-3 font-mono text-xs'>{_html.escape(str(c['name']))}</td>"
+                f"<td class='py-1.5 px-3 font-mono text-xs'>{_html.escape(str(c['schedule']))}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{c['runs']} / err {c['errors']}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{c['last_duration_ms'] if c['last_duration_ms'] is not None else '-'} ms</td></tr>"
+                for c in data['cron_jobs']
+            ) or "<tr><td colspan='4' class='py-2 px-3 text-xs text-zinc-400'>No cron jobs registered</td></tr>"
+            trace_rows = ''.join(
+                f"<tr><td class='py-1.5 px-3 font-mono text-xs'>{_html.escape(str(t['path']))}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{t['status']}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{'htmx' if t['htmx'] else 'doc'}</td>"
+                f"<td class='py-1.5 px-3 text-xs'>{t['duration_ms']} ms</td></tr>"
+                for t in reversed(data['recent_requests'])
+            ) or "<tr><td colspan='4' class='py-2 px-3 text-xs text-zinc-400'>No recent requests</td></tr>"
+            body = (
+                f"<!DOCTYPE html><html><head><meta charset='utf-8'/>"
+                f"<title>PyDataUI Inspector - {_html.escape(data['title'])}</title>"
+                f"<link rel='stylesheet' href='{self.config.internal_prefix}/static/pydataui.css'/>"
+                f"</head><body class='bg-zinc-950 text-zinc-100 p-6 font-sans'>"
+                f"<div class='max-w-5xl mx-auto space-y-6'>"
+                f"<div class='flex items-center justify-between border-b border-zinc-800 pb-4'>"
+                f"<div><h1 class='text-2xl font-bold'>PyDataUI Live Inspector</h1>"
+                f"<p class='text-xs text-zinc-400'>v{_html.escape(str(data['version']))} &middot; cache: {_html.escape(data['cache_backend'])} &middot; "
+                f"admin models: {', '.join(_html.escape(m) for m in data['admin_models']) or 'none'} &middot; "
+                f"ai streams: {len(data['ai_streams'])}</p></div>"
+                f"<a href='{self.config.internal_prefix}/inspector.json' class='px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-xs font-mono'>JSON</a></div>"
+                f"<div class='grid grid-cols-1 md:grid-cols-2 gap-4'>"
+                f"<div class='rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden'><div class='px-4 py-2.5 border-b border-zinc-800 font-semibold text-sm'>Routes ({len(data['pages'])})</div><table class='w-full text-left'>{page_rows}</table></div>"
+                f"<div class='rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden'><div class='px-4 py-2.5 border-b border-zinc-800 font-semibold text-sm'>Cron Jobs ({len(data['cron_jobs'])})</div><table class='w-full text-left'>{cron_rows}</table></div>"
+                f"</div>"
+                f"<div class='rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden'><div class='px-4 py-2.5 border-b border-zinc-800 font-semibold text-sm'>Recent Requests ({len(data['recent_requests'])})</div><table class='w-full text-left'>{trace_rows}</table></div>"
+                f"</div></body></html>"
+            )
+            return HTMLResponse(content=body, status_code=200, headers={'Cache-Control': 'no-store'})
             
     def _build_stream_ssr_response(
         self,
@@ -2391,6 +2812,7 @@ self.addEventListener('fetch', (event) => {
 
         async def render_page_async(request, session, url_locale: Optional[str] = None):
             from .state import _current_locale, _request_cache, NotFoundSignal
+            t0_req = time.perf_counter()
             session.current_page = path
             scope = getattr(request, 'scope', None) or {}
             root_path = scope.get('root_path', '') or getattr(self.config, 'root_path', '') or ''
@@ -2457,6 +2879,7 @@ self.addEventListener('fetch', (event) => {
                 else:
                     content = self._build_default_error_html(path, e, is_htmx)
             finally:
+                self._record_request_trace('GET', path, is_htmx, render_failed, t0_req)
                 if token_stream is not None:
                     _active_stream_slots.reset(token_stream)
                 _current_session.reset(token_sess)
@@ -2473,6 +2896,7 @@ self.addEventListener('fetch', (event) => {
 
         def render_page(request, session, url_locale: Optional[str] = None):
             from .state import _current_locale, _request_cache, NotFoundSignal
+            t0_req = time.perf_counter()
             session.current_page = path
             scope = getattr(request, 'scope', None) or {}
             root_path = scope.get('root_path', '') or getattr(self.config, 'root_path', '') or ''
@@ -2537,6 +2961,7 @@ self.addEventListener('fetch', (event) => {
                 else:
                     content = self._build_default_error_html(path, e, is_htmx)
             finally:
+                self._record_request_trace('GET', path, is_htmx, render_failed, t0_req)
                 _current_session.reset(token_sess)
                 _current_snapshot.reset(token_snap)
                 _request_cache.reset(token_rc)
@@ -2861,7 +3286,7 @@ self.addEventListener('fetch', (event) => {
         from .storage import parse_storage_backend, create_auth_store, MemoryAuthStore
         from .auth.manager import _UsersDictProxy, _ApiKeysDictProxy, _UsersByUsernameProxy
         backend_type, target = parse_storage_backend(self.config.storage)
-        if backend_type in ("sqlite", "postgres") and hasattr(auth_manager, '_store') and isinstance(auth_manager._store, MemoryAuthStore):
+        if backend_type in ("sqlite", "postgres", "redis") and hasattr(auth_manager, '_store') and isinstance(auth_manager._store, MemoryAuthStore):
             persistent_auth = create_auth_store(self.config.storage)
             for u in auth_manager._store.get_all_users().values():
                 persistent_auth.save_user(u)

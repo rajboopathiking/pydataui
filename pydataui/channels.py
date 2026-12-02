@@ -26,6 +26,15 @@ class ChannelHub:
         self._subscribers: Dict[str, Set[Any]] = defaultdict(set)
         self._handlers: Dict[str, Callable] = {}
         self._message_handlers: Dict[str, Callable] = {}
+        self._redis_client: Any = None
+        self._redis_prefix: str = "pdu:ch"
+
+    def bind_redis(self, url_or_client: Any, *, prefix: str = "pdu:ch") -> Any:
+        """Attach a Redis client/URL for cross-pod WebSocket channel broadcast pub/sub."""
+        from .redis_backend import open_redis_client
+        self._redis_client = open_redis_client(url_or_client)
+        self._redis_prefix = prefix.rstrip(":")
+        return self._redis_client
 
     def register(self, channel_name: str, handler: Optional[Callable] = None) -> Callable:
         """
@@ -69,20 +78,24 @@ class ChannelHub:
     async def broadcast(self, channel_name: str, message: Any) -> int:
         """
         Broadcast a message to all active WebSocket clients subscribed to channel_name.
-        Automatically renders Component objects to HTML strings.
-        Returns the number of clients successfully reached.
+        Automatically renders Component objects to HTML strings and publishes to Redis if bound.
         """
-        subs = list(self._subscribers.get(channel_name, ()))
-        if not subs:
-            return 0
-
-        # Serialize component / dict / string
         if hasattr(message, "render"):
             text = message.render()
         elif isinstance(message, dict):
             text = json.dumps(message)
         else:
             text = str(message)
+
+        if self._redis_client is not None:
+            try:
+                self._redis_client.publish(f"{self._redis_prefix}:{channel_name}", text)
+            except Exception as exc:
+                logger.warning("Redis publish failed on channel %s: %s", channel_name, exc)
+
+        subs = list(self._subscribers.get(channel_name, ()))
+        if not subs:
+            return 0
 
         dead: List[Any] = []
         sent_count = 0

@@ -6278,6 +6278,108 @@ def route_middleware(matcher: Optional[Union[str, List[str], Tuple[str, ...]]] =
     return get_app().route_middleware(matcher=matcher)
 
 
+from .db import Model  # noqa: E402, F401
+from .ai import (  # noqa: E402, F401
+    StreamChat,
+    ai_token,
+    ai_tool_call,
+    ai_component,
+    ai_citation,
+)
+from .islands import IslandComponent, island  # noqa: E402, F401
+from .auth import OAuthProvider, GitHubOAuth, GoogleOAuth, OIDCProvider  # noqa: E402, F401
+
+
+def migrate(*models: Any) -> Dict[str, Any]:
+    """Run idempotent additive migrations for ``pdu.Model`` classes on the active app database."""
+    return get_app().migrate(*models)
+
+
+def admin(
+    *models: Any,
+    prefix: str = "/admin",
+    roles: Tuple[str, ...] = ("admin",),
+    title: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Mount auto-generated RBAC + CSRF-protected Admin CRUD routes on the active app."""
+    return get_app().admin(*models, prefix=prefix, roles=roles, title=title)
+
+
+def ai_stream(
+    path: str = "/_pdu/ai/chat",
+    *,
+    public: bool = True,
+    roles: Tuple[str, ...] = (),
+) -> Callable:
+    """Decorator registering an SSE streaming AI handler for ``StreamChat`` on the active app."""
+    return get_app().ai_stream(path=path, public=public, roles=roles)
+
+
+def stream_chat(
+    *,
+    endpoint: str = "/_pdu/ai/chat",
+    messages: Optional[List[Dict[str, str]]] = None,
+    title: str = "AI Assistant",
+    placeholder: str = "Ask the agent anything...",
+    suggestions: Optional[List[str]] = None,
+    height: str = "520px",
+    **kwargs: Any,
+) -> StreamChat:
+    """Mount an interactive SSE-streaming ``StreamChat`` UI component on the current page."""
+    return _add_component(
+        StreamChat(
+            endpoint=endpoint,
+            messages=messages,
+            title=title,
+            placeholder=placeholder,
+            suggestions=suggestions,
+            height=height,
+            **kwargs,
+        )
+    )
+
+
+def cron(
+    schedule: Union[int, float, str],
+    *,
+    name: Optional[str] = None,
+    run_on_startup: bool = False,
+) -> Callable:
+    """Decorator registering a periodic background cron task on the active app."""
+    return get_app().cron(schedule, name=name, run_on_startup=run_on_startup)
+
+
+def enable_oauth(
+    *providers: Any,
+    auth_manager: Optional[Any] = None,
+    allow_registration: bool = False,
+) -> Any:
+    """Enable auth and register OAuth2/OIDC providers (GitHub/Google/OIDC) on the active app."""
+    return get_app().enable_oauth(
+        *providers,
+        auth_manager=auth_manager,
+        allow_registration=allow_registration,
+    )
+
+
+def issue_magic_link(
+    identifier: str,
+    *,
+    base_url: Optional[str] = None,
+    email: str = "",
+    expires_minutes: int = 15,
+    roles: Optional[List[str]] = None,
+) -> str:
+    """Generate a single-use passwordless login URL (``/_pdu/auth/magic?token=...``)."""
+    return get_app().issue_magic_link(
+        identifier,
+        base_url=base_url,
+        email=email,
+        expires_minutes=expires_minutes,
+        roles=roles,
+    )
+
+
 def sitemap(func: Callable) -> Callable:
     """Decorator registering a dynamic ``/sitemap.xml`` URL provider."""
     return get_app().sitemap(func)

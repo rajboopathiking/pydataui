@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## [2.2.0] - 2026-12-02 - Next-Level Platform Release: ORM/Admin, OAuth2/Magic Links, AI SSE Streaming, Distributed Redis, Typed JS Islands & Cron/Inspector
+
+PyDataUI `2.2.0` elevates the pure-Python full-stack platform across all six enterprise & AI workflow pillars:
+
+- **1. Declarative Schema Models, Additive Migrations & Auto-Admin CRUD (`pydataui/db.py`, `pydataui db migrate`)**:
+  - Added `pdu.Model` (Pydantic-backed SQL schemas), `TableRepository`, idempotent `migrate_models()` (with automatic `ALTER TABLE ADD COLUMN`), and `app.admin(*models)` / `pdu.admin(*models)` mounting RBAC + CSRF-protected list/create/edit/delete HTML + CSV export routes under `/admin`.
+- **2. Zero-Config OAuth2 / OIDC Social Login + Passwordless Magic Links (`pydataui/auth/oauth.py`, `AuthManager`, `LoginPage`)**:
+  - Added `GitHubOAuth`, `GoogleOAuth`, `OIDCProvider`, and custom `OAuthProvider`, plus `app.enable_oauth(...)`, `/_pdu/auth/oauth/{provider}` & `/callback` with CSRF state & session rotation, single-use `issue_magic_link()` (`/ _pdu/auth/magic`), and automatic OAuth buttons on `LoginPage`.
+- **3. Streaming AI Tokens, Tool Calls, Citations & Live Interactive Widgets (`pydataui/ai.py`)**:
+  - Added `StreamChat` / `pdu.stream_chat()`, `@app.ai_stream()` / `@pdu.ai_stream()`, and structured event constructors (`ai_token`, `ai_tool_call`, `ai_component`, `ai_citation`) over SSE with live HTML widget hydration and `AbortController` stop support.
+- **4. Distributed Multi-Instance Redis Backend (`pydataui/redis_backend.py`)**:
+  - Added optional Redis adapters (`storage="redis://..."` / `cache_url="redis://..."`) with `RedisSessionStore` (`_version` CAS + TTL), `RedisAuthStore` (lockout TTL + `jti` revocation), `RedisSharedCache` (distributed ISR + tag invalidation + resized image cache), and `ChannelHub.bind_redis()` pub/sub.
+- **5. Typed `@pdu.island` JS/React Bridge & Vite Build Hook (`pydataui/islands.py`, `pdu-bridge.js`, `pydataui build`)**:
+  - Added `@pdu.island` / `IslandComponent` enforcing Pydantic prop validation before rendering `data-pdu-island` / `data-pdu-props`, automatic lazy ESM mounting on load and `htmx:afterSettle`, and automatic `npx vite build` bundling inside `pydataui build` when `islands/` + `package.json` exist.
+- **6. Built-In Async `@app.cron` Scheduler & Live Dev Inspector (`pydataui/cron.py`, `/_pdu/inspector`)**:
+  - Added `@app.cron` / `@pdu.cron` supporting intervals and 5-field cron expressions (`*/5 * * * *`, `@daily`), FastAPI startup/shutdown lifecycle integration, recent request trace ring buffer, and debug-gated `/_pdu/inspector` + `/_pdu/inspector.json` (`404` when `debug=False` and `reload=False`).
+
 ## [2.1.2] - 2026-12-02 - PyDataUI v2: Dynamic FS Routes, Nested Layouts, Error Boundaries, i18n, On-Demand ISR, Draft Mode, Static Export, PPR, Progressive Forms, OG Cards, Fonts & Optimistic UI
 
 PyDataUI `2.1.2` implements all remaining pure-Python Next.js App Router parity capabilities with zero Node.js required:

@@ -45,7 +45,26 @@ class LoginPage(Component):
         )
 
         from ..state import _current_root_path
+        from .manager import AuthManager
         prefix = _current_root_path.get().rstrip('/')
+        oauth_buttons_html = ""
+        auth_mgr = AuthManager.get_default()
+        if auth_mgr and getattr(auth_mgr, "oauth_providers", None):
+            btns = []
+            for prov_name, prov in auth_mgr.oauth_providers.items():
+                label = escape(str(getattr(prov, "label", prov_name.title())))
+                href = f"{prefix}/_pdu/auth/oauth/{escape(prov_name)}"
+                btns.append(
+                    f'<a href="{href}" hx-boost="false" class="w-full inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 transition-colors">'
+                    f'Continue with {label}</a>'
+                )
+            oauth_buttons_html = (
+                '<div class="relative my-5"><div class="absolute inset-0 flex items-center">'
+                '<span class="w-full border-t border-border"></span></div>'
+                '<div class="relative flex justify-center text-xs uppercase">'
+                '<span class="bg-card px-2 text-muted-foreground">Or continue with</span></div></div>'
+                f'<div class="space-y-2">{"".join(btns)}</div>'
+            )
         return f'''<div class="min-h-screen flex items-center justify-center bg-muted/40 p-4">
   <div class="w-full max-w-md rounded-xl border bg-card text-card-foreground shadow-lg p-8">
     <div class="flex flex-col items-center text-center mb-6">
@@ -72,6 +91,7 @@ class LoginPage(Component):
         Sign In
       </button>
     </form>
+    {oauth_buttons_html}
     <div class="mt-6 text-center text-xs text-muted-foreground">
       Powered by PyDataUI & pyrustapi
     </div>

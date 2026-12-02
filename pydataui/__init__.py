@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '2.1.2'
+__version__ = '2.2.0'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -364,6 +364,36 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'sitemap': ('.dx', 'sitemap'),
     'robots': ('.dx', 'robots'),
     'NotFoundSignal': ('.state', 'NotFoundSignal'),
+
+    # Next-Level Platform Features (v2.2.0)
+    'Model': ('.db', 'Model'),
+    'TableRepository': ('.db', 'TableRepository'),
+    'migrate_models': ('.db', 'migrate_models'),
+    'migrate': ('.dx', 'migrate'),
+    'admin': ('.dx', 'admin'),
+    'StreamChat': ('.ai', 'StreamChat'),
+    'stream_chat': ('.dx', 'stream_chat'),
+    'ai_stream': ('.dx', 'ai_stream'),
+    'ai_token': ('.ai', 'ai_token'),
+    'ai_tool_call': ('.ai', 'ai_tool_call'),
+    'ai_component': ('.ai', 'ai_component'),
+    'ai_citation': ('.ai', 'ai_citation'),
+    'OAuthProvider': ('.auth', 'OAuthProvider'),
+    'GitHubOAuth': ('.auth', 'GitHubOAuth'),
+    'GoogleOAuth': ('.auth', 'GoogleOAuth'),
+    'OIDCProvider': ('.auth', 'OIDCProvider'),
+    'enable_oauth': ('.dx', 'enable_oauth'),
+    'issue_magic_link': ('.dx', 'issue_magic_link'),
+    'IslandComponent': ('.islands', 'IslandComponent'),
+    'island': ('.islands', 'island'),
+    'build_islands': ('.islands', 'build_islands'),
+    'CronJob': ('.cron', 'CronJob'),
+    'CronScheduler': ('.cron', 'CronScheduler'),
+    'cron': ('.dx', 'cron'),
+    'RedisSessionStore': ('.redis_backend', 'RedisSessionStore'),
+    'RedisAuthStore': ('.redis_backend', 'RedisAuthStore'),
+    'RedisSharedCache': ('.redis_backend', 'RedisSharedCache'),
+
     'link': ('.dx', 'link'),
     'switch_page': ('.dx', 'switch_page'),
     'rerun': ('.dx', 'rerun'),
@@ -507,10 +537,17 @@ if TYPE_CHECKING:
         not_found, error_page, get_locale, t, og_image_url, font, get_form_errors,
         request_cache, abort_not_found, redirect, cookies, headers, pathname,
         route_middleware, sitemap, robots,
+        migrate, admin, ai_stream, stream_chat, cron, enable_oauth, issue_magic_link,
         wizard, model_viewer, client_toggle,
         set_page_config, theme_toggle, page, page_link, switch_page, rerun,
         form, form_submit_button, dialog, status, empty, cache_data, cache_resource, navigation,
         login, logout, is_authenticated, create_user, run, stop,
         get_app, get_fastapi, get_default_app
     )
+    from .db import Model, TableRepository, migrate_models
+    from .ai import StreamChat, ai_token, ai_tool_call, ai_component, ai_citation
+    from .auth import OAuthProvider, GitHubOAuth, GoogleOAuth, OIDCProvider
+    from .islands import IslandComponent, island, build_islands
+    from .cron import CronJob, CronScheduler
+    from .redis_backend import RedisSessionStore, RedisAuthStore, RedisSharedCache
     from . import html, templates, components

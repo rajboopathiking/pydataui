@@ -3,6 +3,7 @@ from .models import User, Role, APIKey
 from .decorators import require_auth, require_role, require_api_key, protect
 from .state import LoginState
 from .components import LoginPage, UserMenu, APIKeyManager, AuthGuard
+from .oauth import OAuthProvider, GitHubOAuth, GoogleOAuth, OIDCProvider
 
 __all__ = [
     "AuthManager",
@@ -19,4 +20,8 @@ __all__ = [
     "UserMenu",
     "APIKeyManager",
     "AuthGuard",
+    "OAuthProvider",
+    "GitHubOAuth",
+    "GoogleOAuth",
+    "OIDCProvider",
 ]

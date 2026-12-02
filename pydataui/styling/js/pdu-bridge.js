@@ -1242,11 +1242,64 @@
                 if (elt) rollbackOptimistic(elt);
             });
 
+            function mountPduIslands(root) {
+                var scope = (root && root.querySelectorAll) ? root : document;
+                var nodes = scope.querySelectorAll('[data-pdu-island]');
+                window.PyDataUIIslands = window.PyDataUIIslands || {};
+                for (var i = 0; i < nodes.length; i++) {
+                    (function (el) {
+                        var name = el.getAttribute('data-pdu-island') || '';
+                        var src = el.getAttribute('data-pdu-src') || '';
+                        var propsRaw = el.getAttribute('data-pdu-props') || '{}';
+                        var sig = name + '|' + src + '|' + propsRaw;
+                        if (el.__pduIslandSig === sig) return;
+                        if (typeof el.__pduUnmount === 'function') {
+                            try { el.__pduUnmount(); } catch (e) {}
+                            el.__pduUnmount = null;
+                        }
+                        el.__pduIslandSig = sig;
+                        var props = {};
+                        try { props = JSON.parse(propsRaw); } catch (e) { props = {}; }
+                        var mountFn = window.PyDataUIIslands[name];
+                        if (typeof mountFn === 'function') {
+                            try {
+                                var cleanup = mountFn(el, props);
+                                if (typeof cleanup === 'function') el.__pduUnmount = cleanup;
+                            } catch (err) {
+                                console.error('[PyDataUI Island]', name, err);
+                            }
+                            return;
+                        }
+                        if (src) {
+                            import(src).then(function (mod) {
+                                var fn = (mod && (mod.mount || mod.default || mod[name])) || window.PyDataUIIslands[name];
+                                if (typeof fn === 'function') {
+                                    var cleanup = fn(el, props);
+                                    if (typeof cleanup === 'function') el.__pduUnmount = cleanup;
+                                }
+                            }).catch(function (err) {
+                                console.error('[PyDataUI Island load failed]', name, src, err);
+                            });
+                        }
+                    })(nodes[i]);
+                }
+            }
+
+            window.PyDataUIIslands = window.PyDataUIIslands || {};
+            window.PyDataUI = window.PyDataUI || {};
+            window.PyDataUI.mountIslands = mountPduIslands;
+            window.PyDataUI.registerIsland = function (name, mountFn) {
+                window.PyDataUIIslands[name] = mountFn;
+                mountPduIslands(document);
+            };
+            mountPduIslands(document);
+
             document.body.addEventListener('htmx:afterSettle', function (evt) {
                 var elt = evt.detail && (evt.detail.elt || (evt.detail.requestConfig && evt.detail.requestConfig.elt));
                 if (elt && elt.getAttribute && elt.getAttribute('data-pdu-scroll') === 'top') {
                     window.scrollTo({ top: 0, behavior: 'auto' });
                 }
+                mountPduIslands((evt.detail && evt.detail.target) || document);
             });
 
             document.body.addEventListener('htmx:beforeSwap', function (evt) {

@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '2.1.2'
+    version: str = '2.2.0'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -36,7 +36,8 @@ class AppConfig:
     hx_boost: bool = True
     compiled_css_path: Optional[str] = None
     offline: bool = False
-    storage: Optional[str] = None  # None / 'memory' / 'sqlite' / 'sqlite:///path/to/storage.db' / 'signed'
+    storage: Optional[str] = None  # None / 'memory' / 'sqlite' / 'sqlite:///path/to/storage.db' / 'redis://...' / 'signed'
+    cache_url: Optional[str] = None  # optional Redis URL/client for distributed ISR, image cache, and channel pub/sub
     session_secret_file: Optional[str] = None  # shared signing secret path for storage='signed'
     session_cookie_max_bytes: int = 4000  # browser cookie size guard
     base_url: Optional[str] = None  # public URL for canonical/OG links behind proxies

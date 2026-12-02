@@ -116,3 +116,10 @@ def compile_tailwind_css(
     compiled = _pure_python_purge_css(tokens)
     out.write_text(compiled, encoding="utf-8")
     return out
+
+
+def build_islands(project_dir: str | Path = ".", *, npx_bin: Optional[str] = None) -> Optional[Path]:
+    """Build Vite/JS client islands when ``islands/`` and ``package.json`` exist."""
+    from ..islands import build_islands as _build_islands
+
+    return _build_islands(project_dir, npx_bin=npx_bin)

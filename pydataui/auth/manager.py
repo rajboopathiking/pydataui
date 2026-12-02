@@ -153,7 +153,8 @@ class AuthManager:
 
     def __init__(self, secret_key=None, token_expire_hours=24, store: Optional[Any] = None,
                  max_login_attempts: int = 5, lockout_duration_seconds: int = 900,
-                 attempt_window_seconds: int = 900, enable_throttling: bool = True):
+                 attempt_window_seconds: int = 900, enable_throttling: bool = True,
+                 oauth_providers: Optional[List[Any]] = None):
         secret_key = secret_key or os.environ.get('PYDATAUI_AUTH_SECRET') or secrets.token_hex(32)
         if not isinstance(secret_key, str) or len(secret_key.encode()) < 32:
             raise ValueError('Authentication secret must contain at least 32 bytes')
@@ -163,6 +164,10 @@ class AuthManager:
         self.lockout_duration_seconds = lockout_duration_seconds
         self.attempt_window_seconds = attempt_window_seconds
         self.enable_throttling = enable_throttling
+        self.oauth_providers: Dict[str, Any] = {}
+        for prov in (oauth_providers or ()):
+            if getattr(prov, 'name', None):
+                self.oauth_providers[str(prov.name).lower()] = prov
         from ..storage import BaseAuthStore, MemoryAuthStore
         self._store = store if store is not None else MemoryAuthStore()
         if isinstance(self._store, MemoryAuthStore):
@@ -176,6 +181,10 @@ class AuthManager:
         self._revoked_tokens = {}
         self._lock = threading.RLock()
         AuthManager._default_instance = self
+
+    def register_oauth_provider(self, provider: Any) -> None:
+        if getattr(provider, 'name', None):
+            self.oauth_providers[str(provider.name).lower()] = provider
 
     def _hash_password(self, password):
         if not isinstance(password, str) or not password or len(password) > 1024:
@@ -291,11 +300,129 @@ class AuthManager:
 
         user.last_login = utcnow().isoformat()
         self._store.save_user(user)
+        return self.issue_token_for_user(user)
+
+    def issue_token_for_user(self, user: User) -> str:
+        """Issue a signed JWT session token for an already-verified ``User``."""
         if jwt is None:
             raise RuntimeError("PyJWT or cryptography is not available on this system.")
-        return jwt.encode({'sub': user.id, 'jti': uuid.uuid4().hex,
-                           'exp': utcnow() + timedelta(hours=self.token_expire_hours)},
-                          self.secret_key, algorithm='HS256')
+        return jwt.encode(
+            {'sub': user.id, 'jti': uuid.uuid4().hex, 'exp': utcnow() + timedelta(hours=self.token_expire_hours)},
+            self.secret_key,
+            algorithm='HS256',
+        )
+
+    def authenticate_external(
+        self,
+        provider: str,
+        subject: str,
+        *,
+        email: str = '',
+        username: Optional[str] = None,
+        roles: Optional[List[str]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> Optional[str]:
+        """Look up or provision a user for OAuth2 / OIDC / Magic Link login and return a JWT."""
+        ext_key = f"{provider}:{subject}"
+        with self._lock:
+            matched: Optional[User] = None
+            all_users = self._store.get_all_users()
+            for u in all_users.values():
+                if (u.metadata or {}).get('oauth_key') == ext_key:
+                    matched = u
+                    break
+            if matched is None and email:
+                norm_email = email.lower().strip()
+                for u in all_users.values():
+                    if (u.email or '').lower().strip() == norm_email:
+                        matched = u
+                        break
+            if matched is None and username:
+                uid = self.users_by_username.get(username)
+                if uid:
+                    matched = self._store.get_user(uid)
+            if matched is None:
+                base_uname = (username or email.split('@')[0] or f"{provider}_{subject[:8]}").strip()[:64] or "user"
+                cand = base_uname
+                suffix = 1
+                while cand in self.users_by_username:
+                    cand = f"{base_uname}_{suffix}"
+                    suffix += 1
+                meta = dict(metadata or {})
+                meta['oauth_key'] = ext_key
+                matched = User(
+                    str(uuid.uuid4()),
+                    cand,
+                    email,
+                    self._hash_password(secrets.token_hex(32)),
+                    list(roles) if roles is not None else ['user'],
+                    True,
+                    utcnow().isoformat(),
+                    utcnow().isoformat(),
+                    meta,
+                )
+            else:
+                if not matched.is_active:
+                    return None
+                matched.last_login = utcnow().isoformat()
+                matched.metadata = {**(matched.metadata or {}), **(metadata or {}), 'oauth_key': ext_key}
+            self.save_user(matched)
+            return self.issue_token_for_user(matched)
+
+    def create_magic_link_token(
+        self,
+        identifier: str,
+        *,
+        email: str = '',
+        expires_minutes: int = 15,
+        roles: Optional[List[str]] = None,
+    ) -> str:
+        """Create a single-use signed magic-link JWT valid for ``expires_minutes`` minutes."""
+        if jwt is None:
+            raise RuntimeError("PyJWT or cryptography is not available on this system.")
+        exp = utcnow() + timedelta(minutes=max(1, int(expires_minutes)))
+        return jwt.encode(
+            {
+                'purpose': 'magic_link',
+                'ident': str(identifier).strip(),
+                'email': str(email or (identifier if '@' in str(identifier) else '')).strip(),
+                'roles': list(roles) if roles is not None else ['user'],
+                'jti': uuid.uuid4().hex,
+                'exp': exp,
+            },
+            self.secret_key,
+            algorithm='HS256',
+        )
+
+    def verify_magic_link_token(self, token: str) -> Optional[str]:
+        """Consume a single-use magic-link token and return a standard session JWT (or None)."""
+        if jwt is None or not token:
+            return None
+        try:
+            payload = jwt.decode(
+                token,
+                self.secret_key,
+                algorithms=['HS256'],
+                options={'require': ['purpose', 'ident', 'jti', 'exp']},
+            )
+        except (_JWTError, TypeError):
+            return None
+        if payload.get('purpose') != 'magic_link':
+            return None
+        jti = payload['jti']
+        with self._lock:
+            if self._store.is_token_revoked(jti):
+                return None
+            self._store.revoke_token(jti, float(payload['exp']))
+        ident = str(payload['ident'])
+        email = str(payload.get('email') or (ident if '@' in ident else ''))
+        return self.authenticate_external(
+            'magic_link',
+            ident.lower(),
+            email=email,
+            username=ident.split('@')[0] if '@' in ident else ident,
+            roles=payload.get('roles') or ['user'],
+        )
 
     def verify_token(self, token):
         if jwt is None:

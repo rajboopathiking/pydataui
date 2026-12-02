@@ -243,10 +243,17 @@ def build_app(args):
     if os.path.exists(css_src):
         shutil.copy(css_src, os.path.join(static_dest, "pydataui.css"))
     try:
-        from pydataui.cli.build import compile_tailwind_css
+        from pydataui.cli.build import build_islands, compile_tailwind_css
         compile_tailwind_css(file_path.parent, os.path.join(static_dest, "app.css"))
-    except Exception:
-        pass
+        islands_dir = build_islands(file_path.parent)
+        if islands_dir and islands_dir.is_dir():
+            islands_dest = os.path.join(static_dest, "islands")
+            if os.path.exists(islands_dest):
+                shutil.rmtree(islands_dest)
+            shutil.copytree(islands_dir, islands_dest)
+    except Exception as exc:
+        if "islands/" in str(exc):
+            print(f"Warning: {exc}")
         
     dockerfile_content = '''FROM python:3.11-slim
 WORKDIR /app
@@ -428,6 +435,12 @@ def main():
     parser_check = subparsers.add_parser("check", help="Validate app syntax and routes")
     parser_check.add_argument("file", nargs="?", default="app.py", help="App file to check")
 
+    # db
+    parser_db = subparsers.add_parser("db", help="Manage declarative pdu.Model database tables and migrations")
+    db_subs = parser_db.add_subparsers(dest="db_action", required=True)
+    db_mig = db_subs.add_parser("migrate", help="Create missing tables and apply additive column migrations")
+    db_mig.add_argument("file", nargs="?", default="app.py", help="App entrypoint file (default: app.py)")
+
     # generate key
     parser_gen = subparsers.add_parser("generate", help="Generate assets (e.g. API keys)")
     parser_gen_sub = parser_gen.add_subparsers(dest="gen_type", required=True)
@@ -471,6 +484,12 @@ def main():
         open_docs(args)
     elif args.command == "check":
         check_app(args)
+    elif args.command == "db":
+        if args.db_action == "migrate":
+            app = _load_app(args.file)
+            from pydataui.db import migrate_models
+            res = migrate_models(*getattr(app, "_admin_models", ()), db=app.db)
+            print(f"✅ Database migration complete: created={res['created']}, altered={res['altered']}")
     elif args.command == "generate":
         if args.gen_type == "key":
             generate_key(args)

@@ -1626,14 +1626,21 @@ def parse_storage_backend(storage_url: Optional[str]) -> Tuple[str, str]:
     - Signed cookie (stateless):
       - 'signed', 'cookie', 'signed-cookie'
       -> returns ('signed', '')
+    - Redis:
+      - 'redis://...' / 'rediss://...'
+      -> returns ('redis', url)
     """
     if not storage_url:
         return ("memory", "")
+    if not isinstance(storage_url, str) and hasattr(storage_url, "get") and hasattr(storage_url, "set"):
+        return ("redis", storage_url)
     url = str(storage_url).strip()
     if url in ("memory", ":memory:", ""):
         return ("memory", "")
     if url.lower() in ("signed", "cookie", "signed-cookie"):
         return ("signed", "")
+    if url.startswith(("redis://", "rediss://")):
+        return ("redis", url)
 
     # PostgreSQL detection
     for prefix in ("postgresql+psycopg://", "postgresql+psycopg2://", "postgresql://", "postgres://"):
@@ -1680,6 +1687,9 @@ def create_session_store(storage_url: Optional[str], **kwargs) -> BaseSessionSto
         return SQLiteSessionStore(target, **kwargs)
     elif backend == "signed":
         return SignedCookieSessionStore(**kwargs)
+    elif backend == "redis":
+        from .redis_backend import RedisSessionStore
+        return RedisSessionStore(target, **kwargs)
     else:
         return MemorySessionStore()
 
@@ -1691,5 +1701,8 @@ def create_auth_store(storage_url: Optional[str], **kwargs) -> BaseAuthStore:
         return PostgresAuthStore(target, **kwargs)
     elif backend == "sqlite":
         return SQLiteAuthStore(target, **kwargs)
+    elif backend == "redis":
+        from .redis_backend import RedisAuthStore
+        return RedisAuthStore(target, **kwargs)
     else:
         return MemoryAuthStore()

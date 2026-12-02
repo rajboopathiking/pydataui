@@ -39,7 +39,15 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 
 ---
 
-## 🆕 What's New in PyDataUI v2 (v2.1.2) — Full Next.js-Parity SSR, App Router Conventions & Multi-Worker Safety
+## 🆕 What's New in PyDataUI v2 (v2.2.0) — Full-Stack Models/Admin, OAuth2/Magic Links, AI Agent Streaming, Distributed Redis, Typed JS Islands & Cron/Inspector
+
+**v2.2.0 Platform Capabilities:**
+- **Declarative Schema Models, Migrations & Auto-Admin (`pdu.Model`, `app.admin()`, `pydataui db migrate`)**: Define Pydantic-backed SQL tables, run additive `ALTER TABLE` migrations automatically across SQLite/Postgres, and mount RBAC + CSRF-protected CRUD + CSV export admin portals in one line.
+- **Zero-Config OAuth2 / OIDC + Passwordless Magic Links**: `GitHubOAuth`, `GoogleOAuth`, `OIDCProvider`, single-use `issue_magic_link()`, session fixation rotation, and automatic social login buttons on `LoginPage`.
+- **AI Token, Tool-Call, Citation & Widget SSE Streaming (`StreamChat`, `@app.ai_stream`)**: Stream LLM tokens alongside live status badges, citations, interactive PyDataUI components, and `AbortController` cancel support.
+- **Distributed Redis Backend (`storage="redis://..."` / `cache_url="redis://..."`)**: Optional `RedisSessionStore` (`_version` CAS + TTL), `RedisAuthStore` (lockout + revocation), `RedisSharedCache` (ISR + resized image cache), and `ChannelHub.bind_redis()` cross-worker WebSocket pub/sub.
+- **Typed `@pdu.island` JS/React Bridge & Vite Hook**: Pydantic-validated `data-pdu-props`, automatic lazy ESM hydration on load + `htmx:afterSettle`, and automatic `npx vite build` bundling inside `pydataui build` when `islands/` + `package.json` exist.
+- **Built-In `@app.cron` Scheduler & Debug-Gated Live Inspector**: Cron expressions (`*/5 * * * *`, `@daily`) or numeric intervals synced with ASGI lifespan, plus `/_pdu/inspector` & `/_pdu/inspector.json` strictly gated to `debug=True` / `reload=True`.
 
 **v2.1.2 Next.js-Parity Additions (100% Pure Python, Zero Node.js):**
 - **File-System Dynamic Routes & Nested Layouts**: `pages/[slug].py`, `pages/[...path].py`, `pages/**/_layout.py` inheritance, automatic path-param type coercion, plus custom `@pdu.not_found` / `@pdu.error_page` (`404.py` / `error.py`) HTML boundaries.
@@ -1055,7 +1063,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.1.2 — Embedded Hybrid Client+Server on FastAPI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.2.0 — Embedded Hybrid Client+Server on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |

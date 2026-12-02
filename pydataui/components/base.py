@@ -116,7 +116,7 @@ class Component:
         
         # Data attributes, Alpine directives, and other props
         for key, value in self.props.items():
-            if key in ('bind', 'vals', 'hx_vals', 'hx-vals'):
+            if key in ('bind', 'vals', 'hx_vals', 'hx-vals', 'optimistic'):
                 continue
             resolved = self._resolve_value(value, state_snapshot)
             if resolved is None or resolved is False:
@@ -129,6 +129,11 @@ class Component:
             elif key not in EVENT_TRIGGERS:
                 html_key = key.replace('_', '-')
                 attrs[html_key] = '' if resolved is True else resolved
+
+        opt_val = self.props.get('optimistic')
+        if opt_val is not None:
+            opt_cfg = {'text': str(opt_val)} if isinstance(opt_val, str) else dict(opt_val)
+            attrs['data-pdu-optimistic'] = _json.dumps(opt_cfg, default=str)
         
         BOOLEAN_HTML_ATTRS = {
             'disabled', 'required', 'readonly', 'checked', 'selected',

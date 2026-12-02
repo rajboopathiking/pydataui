@@ -39,7 +39,13 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 
 ---
 
-## 🆕 What's New in PyDataUI v2 (v2.1.0) — Streaming SSR, Multi-Worker Parity & Seven Pillars
+## 🆕 What's New in PyDataUI v2 (v2.1.2) — Full Next.js-Parity SSR, App Router Conventions & Multi-Worker Safety
+
+**v2.1.2 Next.js-Parity Additions (100% Pure Python, Zero Node.js):**
+- **File-System Dynamic Routes & Nested Layouts**: `pages/[slug].py`, `pages/[...path].py`, `pages/**/_layout.py` inheritance, automatic path-param type coercion, plus custom `@pdu.not_found` / `@pdu.error_page` (`404.py` / `error.py`) HTML boundaries.
+- **i18n Routing & Translations**: `App(locales=['en', 'es'], translations=...)` generates `/{locale}/...` routes, negotiates `Accept-Language` / `?lang=` / cookies, sets `<html lang>`, and provides `pdu.get_locale()` + `pdu.t()`.
+- **On-Demand ISR, Draft Mode, Static Export & Public PPR**: `tags=` + `pdu.revalidate_tag()` / `pdu.revalidate_path()` across workers, signed `pdu-draft` preview cookies, `pydataui build --export` (`app.export_static()`), and `cache_shell=True` anonymous CDN-cacheable streaming shells.
+- **Dynamic Metadata, `/_pdu/og`, Fonts, View Transitions, Inline CSS & Optimistic UI**: Per-request `metadata=fn` + `/_pdu/og` (`pdu.og_image_url()`), self-hosted `pdu.font()`, `view_transitions=True` / `transition=True`, `inline_css=True`, progressive no-JS form PRG with Pydantic `schema=` validation, and `optimistic=` rollback hooks.
 
 **v2.1.0 Next.js-Parity Upgrades (100% Pure Python, Zero Node.js):**
 - **Single-Connection Streaming SSR (`stream=True`)**: Decorate `@pdu.page("/...", stream=True)` or `@app.page("/...", stream=True)` to flush the shell immediately over FastAPI `StreamingResponse` while `pdu.suspense()` boundaries resolve concurrently in the background and stream out-of-order inline `<template>` replacements on a single HTTP GET connection.
@@ -1049,7 +1055,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.1.0 — Embedded Hybrid Client+Server on FastAPI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.1.2 — Embedded Hybrid Client+Server on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |
@@ -1095,7 +1101,7 @@ See [docs/PYDATAUI_VS_REFLEX.md](docs/PYDATAUI_VS_REFLEX.md) for the full archit
 PyDataUI is powered directly by the **FastAPI and Starlette ASGI ecosystem**, delivering enterprise-grade asynchronous performance, high-throughput concurrency, and complete integration with existing Python services:
 
 1. **Native ASGI Engine (FastAPI Default)**: Runs on Starlette and FastAPI with Uvicorn worker clusters. Zero C or Rust compilation toolchains required.
-2. **Hybrid SSR + Client Islands (`v2.1.0`, Livewire/Hotwire-style)**: Pair `@pdu.page(..., stream=True)` streaming SSR + `@pdu.fragment` + `@app.api` endpoints with `client=True` Alpine widget islands, typed `pdu.client_ref()` expressions (`(S.day != "All")`), `pdu.client_dataset()` plus `dataset=` / `filters=` bindings on `pdu.metric()`, `pdu.dataframe()`, and `pdu.plotly_chart()`, `pdu.client_each()`, `pdu.outlet()` nested layouts, `pydataui build --css-only`, `App(cache_dir=...)` shared worker cache, and `offline=True`. No bundler or Node.js required.
+2. **Hybrid SSR + Client Islands (`v2.1.2`, Livewire/Hotwire-style)**: Pair `@pdu.page(..., stream=True)` streaming SSR + dynamic `pages/[slug].py` / `_layout.py` + `metadata=fn` + `@pdu.fragment` + `@app.api` endpoints with `client=True` Alpine islands, typed `pdu.client_ref()`, `pdu.client_dataset()`, `pdu.client_each()`, `pdu.outlet()` nested layouts, `optimistic=` UI, `pydataui build --export` / `--css-only`, `App(cache_dir=...)` shared worker cache + `revalidate_tag`, and `offline=True`. No bundler or Node.js required.
 3. **Automatic OpenAPI 3.1 & Swagger UI**: Every state action and API route is documented at `/docs` out of the box.
 4. **Bi-Directional WebSockets**: Built-in native WebSocket routing at `/_pdu/ws/{channel_name}` with full support for HTMX WebSocket extensions (`htmx-ws.js`).
 5. **Seamless Middleware Stack**: 100% compatible with Starlette CORS, GZip, Session, and security middlewares.

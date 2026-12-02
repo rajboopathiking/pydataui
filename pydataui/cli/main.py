@@ -411,11 +411,12 @@ def main():
     m_install.add_argument("--platform", choices=["android", "ios"], default="android", help="Target platform")
 
     # build
-    parser_build = subparsers.add_parser("build", help="Build static assets, compiled CSS, and Docker configuration")
+    parser_build = subparsers.add_parser("build", help="Build static assets, compiled CSS, static export, and Docker configuration")
     parser_build.add_argument("file", nargs="?", default="app.py", help="App entrypoint file (default: app.py)")
     parser_build.add_argument("--output", default="dist", help="Output directory (default: dist)")
     parser_build.add_argument("--css-only", action="store_true", help="Compile purged static/app.css without full Docker bundle")
     parser_build.add_argument("--css-out", default="static/app.css", help="Compiled CSS output path (default: static/app.css)")
+    parser_build.add_argument("--export", action="store_true", help="Export @static_page HTML routes, sitemap, robots.txt, and assets to --output")
 
     # version
     parser_version = subparsers.add_parser("version", help="Show PyDataUI version")
@@ -454,7 +455,11 @@ def main():
     elif args.command == "mobile":
         mobile_cmd(args)
     elif args.command == "build":
-        if getattr(args, "css_only", False):
+        if getattr(args, "export", False):
+            app = _load_app(args.file)
+            summary = app.export_static(output_dir=args.output)
+            print(f"✅ Exported {len(summary['pages'])} static page(s) to {summary['output_dir']}")
+        elif getattr(args, "css_only", False):
             from pydataui.cli.build import compile_tailwind_css
             out_css = compile_tailwind_css(Path(args.file).resolve().parent if Path(args.file).exists() else Path.cwd(), args.css_out)
             print(f"✅ Compiled production CSS: {out_css}")

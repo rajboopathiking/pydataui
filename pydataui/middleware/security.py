@@ -29,6 +29,15 @@ def validate_csrf(request, session, *, force=False):
     if not force and not has_credentials:
         return True
     supplied = headers.get('x-csrf-token', '')
+    if not supplied and callable(getattr(request, 'form', None)):
+        ctype = headers.get('content-type', '').lower()
+        if ctype.startswith('application/x-www-form-urlencoded') or ctype.startswith('multipart/form-data'):
+            try:
+                form_data = request.form()
+                if isinstance(form_data, dict):
+                    supplied = str(form_data.get('csrf_token', '') or '')
+            except Exception:
+                pass
     expected = session.data.get('csrf_token', '')
     return bool(supplied and expected and secrets.compare_digest(supplied, expected))
 

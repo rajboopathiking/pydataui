@@ -1181,6 +1181,74 @@
         });
 
         if (document.body) {
+            // 16. Declarative Optimistic UI (`optimistic="..."` / `data-pdu-optimistic`)
+            function applyOptimistic(elt) {
+                if (!elt || !elt.getAttribute) return;
+                var raw = elt.getAttribute('data-pdu-optimistic');
+                if (!raw) return;
+                try {
+                    var cfg = JSON.parse(raw);
+                    var targetEl = elt;
+                    if (cfg.target && cfg.target !== 'self') {
+                        targetEl = document.querySelector(cfg.target) || elt;
+                    }
+                    if (!targetEl) return;
+                    elt.__pduOptState = {
+                        el: targetEl,
+                        html: targetEl.innerHTML,
+                        cls: targetEl.className,
+                        disabled: targetEl.disabled
+                    };
+                    if (cfg.text !== undefined && cfg.text !== null) {
+                        targetEl.textContent = String(cfg.text);
+                    }
+                    if (cfg.add_class) {
+                        String(cfg.add_class).split(/\s+/).filter(Boolean).forEach(function (c) {
+                            targetEl.classList.add(c);
+                        });
+                    }
+                    if (cfg.remove_class) {
+                        String(cfg.remove_class).split(/\s+/).filter(Boolean).forEach(function (c) {
+                            targetEl.classList.remove(c);
+                        });
+                    }
+                    if (cfg.disable) {
+                        targetEl.disabled = true;
+                    }
+                } catch (e) {}
+            }
+
+            function rollbackOptimistic(elt) {
+                if (!elt || !elt.__pduOptState) return;
+                var st = elt.__pduOptState;
+                if (st.el) {
+                    st.el.innerHTML = st.html;
+                    st.el.className = st.cls;
+                    if (typeof st.disabled === 'boolean') st.el.disabled = st.disabled;
+                }
+                elt.__pduOptState = null;
+            }
+
+            document.body.addEventListener('htmx:beforeRequest', function (evt) {
+                var elt = evt.detail && (evt.detail.elt || (evt.detail.requestConfig && evt.detail.requestConfig.elt));
+                if (elt) applyOptimistic(elt);
+            });
+            document.body.addEventListener('htmx:responseError', function (evt) {
+                var elt = evt.detail && (evt.detail.elt || (evt.detail.requestConfig && evt.detail.requestConfig.elt));
+                if (elt) rollbackOptimistic(elt);
+            });
+            document.body.addEventListener('htmx:sendError', function (evt) {
+                var elt = evt.detail && (evt.detail.elt || (evt.detail.requestConfig && evt.detail.requestConfig.elt));
+                if (elt) rollbackOptimistic(elt);
+            });
+
+            document.body.addEventListener('htmx:afterSettle', function (evt) {
+                var elt = evt.detail && (evt.detail.elt || (evt.detail.requestConfig && evt.detail.requestConfig.elt));
+                if (elt && elt.getAttribute && elt.getAttribute('data-pdu-scroll') === 'top') {
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                }
+            });
+
             document.body.addEventListener('htmx:beforeSwap', function (evt) {
                 var elt = evt.detail && evt.detail.requestConfig && evt.detail.requestConfig.elt;
                 var selectAttr = elt && elt.getAttribute ? elt.getAttribute('hx-select') : null;

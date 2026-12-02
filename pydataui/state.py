@@ -2,7 +2,7 @@ import copy
 import contextvars
 import sys
 import types
-from typing import Any, Dict, Callable, Type, Optional
+from typing import Any, Dict, Callable, Type, Optional, List
 from .types import StateSnapshot
 
 _current_snapshot: contextvars.ContextVar[Optional[Dict[str, Dict[str, Any]]]] = contextvars.ContextVar(
@@ -17,6 +17,26 @@ _current_root_path: contextvars.ContextVar[str] = contextvars.ContextVar(
 _is_event_handling: contextvars.ContextVar[bool] = contextvars.ContextVar(
     'is_event_handling', default=False
 )
+_current_locale: contextvars.ContextVar[str] = contextvars.ContextVar(
+    'current_locale', default='en'
+)
+_current_draft_mode: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    'current_draft_mode', default=False
+)
+_current_form_errors: contextvars.ContextVar[Dict[str, Dict[str, str]]] = contextvars.ContextVar(
+    'current_form_errors', default={}
+)
+_request_cache: contextvars.ContextVar[Optional[Dict[Any, Any]]] = contextvars.ContextVar(
+    'request_cache', default=None
+)
+_priority_image_preloads: contextvars.ContextVar[Optional[List[Dict[str, Any]]]] = contextvars.ContextVar(
+    'priority_image_preloads', default=None
+)
+
+
+class NotFoundSignal(Exception):
+    """Signal raised by ``pdu.abort_not_found()`` to trigger the configured 404 boundary."""
+    pass
 
 class StateVarRef:
     """A reference to a state variable, used in components for reactive rendering.

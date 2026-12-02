@@ -38,6 +38,8 @@ class Image(Component):
         quality=80,
         sizes=None,
         srcset_widths=None,
+        placeholder=None,
+        blur_data_url=None,
         **props,
     ):
         super().__init__(**props)
@@ -48,9 +50,43 @@ class Image(Component):
         self.quality = max(10, min(95, int(quality)))
         self.sizes_attr = sizes
         self.srcset_widths = list(srcset_widths) if srcset_widths else None
+        self.placeholder = placeholder
+        self.blur_data_url = blur_data_url
+        if self.placeholder == "blur":
+            default_blur = (
+                "data:image/svg+xml;base64,"
+                "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjUiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjUiIGZpbGw9IiMxZTI5M2IiLz48L3N2Zz4="
+            )
+            bg_uri = self.blur_data_url or default_blur
+            existing_style = self.style if isinstance(self.style, str) else ""
+            blur_css = (
+                f"background-image: url('{bg_uri}'); background-size: cover; "
+                f"filter: blur(12px); transition: filter 250ms ease-out;"
+            )
+            self.style = f"{existing_style}; {blur_css}".strip("; ") if existing_style else blur_css
+            self.props.setdefault("onload", "this.style.filter='none';this.style.backgroundImage='none';")
         normalized_src = _normalize_media_src(src, "image/png")
         self._opt_local_src: Optional[str] = None
-        if self.optimize and isinstance(src, str) and normalized_src.startswith('/') and not normalized_src.startswith('//') and not normalized_src.lower().endswith('.svg'):
+        is_local_img = (
+            isinstance(src, str)
+            and normalized_src.startswith('/')
+            and not normalized_src.startswith('//')
+            and not normalized_src.lower().endswith('.svg')
+        )
+        is_allowed_remote = False
+        if self.optimize and not is_local_img and isinstance(src, str) and normalized_src.startswith(('https://', 'http://')):
+            try:
+                from fnmatch import fnmatch
+                from urllib.parse import urlsplit
+                from ..app import App
+                act_app = App.get_active_app()
+                patterns = getattr(getattr(act_app, 'config', None), 'image_remote_patterns', None) or ()
+                host = (urlsplit(normalized_src).hostname or '').lower()
+                if host and any(fnmatch(host, str(pat).lower()) for pat in patterns):
+                    is_allowed_remote = True
+            except Exception:
+                is_allowed_remote = False
+        if self.optimize and (is_local_img or is_allowed_remote):
             from urllib.parse import quote
             self._opt_local_src = normalized_src
             w_param = f"&w={int(width)}" if isinstance(width, int) and width > 0 else ""
@@ -109,6 +145,19 @@ class Image(Component):
                     for bw in widths
                 )
                 self.props.setdefault('sizes', self.sizes_attr or "(max-width: 768px) 100vw, 50vw")
+        if self.priority:
+            try:
+                from ..state import _priority_image_preloads
+                bucket = _priority_image_preloads.get()
+                src_val = self.props.get('src')
+                if bucket is not None and isinstance(src_val, str) and src_val and not src_val.startswith('data:'):
+                    bucket.append({
+                        'href': src_val,
+                        'srcset': self.props.get('srcset'),
+                        'sizes': self.props.get('sizes'),
+                    })
+            except Exception:
+                pass
         attrs = self._build_attrs(state_snapshot)
         img_html = f"<{self.tag} {attrs}/>"
         if self.caption:

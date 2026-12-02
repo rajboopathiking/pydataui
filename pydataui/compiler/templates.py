@@ -339,6 +339,10 @@ def get_base_html(
     plotly_url: Optional[str] = None,
     offline: bool = False,
     client_seed: Optional[Dict[str, Any]] = None,
+    inline_css_block: str = '',
+    font_head_html: str = '',
+    view_transitions: bool = False,
+    lang: str = 'en',
 ) -> str:
     """Generate the full HTML shell with HTMX, Alpine.js, Tailwind, and theme customization."""
     if bridge_url is None:
@@ -371,17 +375,11 @@ def get_base_html(
 
     theme_lower = theme.lower().strip()
     theme_class = 'dark' if theme_lower == 'dark' else ''
-    
-    # Auto system theme script if theme is 'auto' or 'system'
-    system_theme_script = ""
-    if theme_lower in ('auto', 'system'):
-        system_theme_script = """
-        <script>
-            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                document.documentElement.classList.add('dark');
-            }
-        </script>
-        """
+
+    # Synchronous <head> theme restoration prevents FOUC when theme_toggle() persists pdu-theme
+    is_auto_theme = 'true' if theme_lower in ('auto', 'system') else 'false'
+    default_dark = 'true' if theme_lower == 'dark' else 'false'
+    system_theme_script = f"""<script>(function(){{try{{var s=localStorage.getItem('pdu-theme');var dark=s==='dark'||(!s&&( {default_dark}||({is_auto_theme}&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)));var el=document.documentElement;if(s==='light'){{el.classList.remove('dark');el.setAttribute('data-theme','light');}}else if(dark){{el.classList.add('dark');el.setAttribute('data-theme','dark');}}}}catch(e){{}}}})();</script>"""
 
     # Tailwind configuration
     base_tw_config = {
@@ -554,9 +552,19 @@ def get_base_html(
         if include_alpine else ""
     )
     boost_attr = ' hx-boost="true"' if hx_boost else ''
+    vt_css = '@view-transition { navigation: auto; }' if view_transitions else ''
+    vt_script = (
+        '\n    <script>if (window.htmx && window.htmx.config) { window.htmx.config.globalViewTransitions = true; }</script>'
+        if view_transitions else ''
+    )
+    css_link_or_inline = (
+        f'<style data-pdu-critical="1">\n{inline_css_block}\n    </style>'
+        if inline_css_block else f'<link rel="stylesheet" href="{css_url}">'
+    )
+    safe_lang = ''.join(c for c in str(lang or 'en') if c.isalnum() or c in ('-', '_')) or 'en'
 
     return f'''<!DOCTYPE html>
-<html lang="en" class="{theme_class}">
+<html lang="{safe_lang}" class="{theme_class}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -565,10 +573,12 @@ def get_base_html(
     {pwa_meta_tags}
     {system_theme_script}
 {tailwind_tags}
+    {font_head_html}
     <style>
         {css_variables}
+        {vt_css}
         * {{ border-color: hsl(var(--border)); }}
-        body {{ background-color: hsl(var(--background)); color: hsl(var(--foreground)); font-family: Inter, ui-sans-serif, system-ui, sans-serif; }}
+        body {{ background-color: hsl(var(--background)); color: hsl(var(--foreground)); font-family: var(--pdu-font-sans, Inter, ui-sans-serif, system-ui, sans-serif); }}
         [x-cloak] {{ display: none !important; }}
         .htmx-indicator {{ opacity: 0; transition: opacity 200ms ease-in; }}
         .htmx-request .htmx-indicator {{ opacity: 1; }}
@@ -576,9 +586,9 @@ def get_base_html(
         {user_css_block}
     </style>
     <!-- HTMX -->
-    <script src="{htmx_url}"{htmx_err}></script>
+    <script src="{htmx_url}"{htmx_err}></script>{vt_script}
 {ws_script}{chartjs_script}{plotly_script}    <!-- PyDataUI CSS -->
-    <link rel="stylesheet" href="{css_url}">
+    {css_link_or_inline}
     {stylesheets_html}
     {extra_head_str}
 </head>

@@ -3027,32 +3027,84 @@ class _FormWrapper(Component):
     """
     def __init__(self, key: str, children: List[Component], clear_on_submit: bool = False, border: bool = True, class_name: str = "", persist_draft: bool = False):
         super().__init__()
+class _FormWrapper(Component):
+    """Batched form container supporting HTMX + progressive non-JS POST submission."""
+    def __init__(
+        self,
+        key: str,
+        children: List[Component],
+        clear_on_submit: bool = False,
+        border: bool = True,
+        class_name: str = "",
+        persist_draft: bool = False,
+        form_ctx: Optional["_FormContext"] = None,
+        redirect_to: Optional[str] = None,
+    ):
+        super().__init__()
         self.key = key
         self.children_list = children
         self.clear_on_submit = clear_on_submit
         self.border = border
         self.class_name = class_name
         self.persist_draft = persist_draft
+        self.form_ctx = form_ctx
+        self.redirect_to = redirect_to
 
     def render(self, state_snapshot=None) -> str:
         rendered_children = "".join(c.render(state_snapshot) for c in self.children_list)
         border_cls = "border border-border/80 rounded-2xl bg-card/60 p-6 space-y-4 shadow-sm" if self.border else "space-y-4"
         reset_attr = " hx-on::after-request='this.reset()'" if self.clear_on_submit else ""
         draft_attr = f" data-pdu-draft-scope='{escape_html(self.key)}'" if self.persist_draft else ""
+        action_id = getattr(self.form_ctx, "action_id", None) if self.form_ctx else None
+        action_attr = f" method='post' action='/_pdu/event/ActionState/{escape_html(action_id)}'" if action_id else " method='post'"
+        csrf_hidden = ""
+        try:
+            from .state import _current_session
+            from .middleware.security import csrf_token
+            sess = _current_session.get()
+            if sess is not None:
+                csrf_hidden = f"<input type='hidden' name='csrf_token' value='{escape_html(csrf_token(sess))}' />"
+        except Exception:
+            pass
+        redirect_hidden = (
+            f"<input type='hidden' name='_redirect_after' value='{escape_html(self.redirect_to)}' />"
+            if self.redirect_to else ""
+        )
+        errors_html = ""
+        errs = get_form_errors(self.key)
+        if errs:
+            err_items = "".join(
+                f"<li><strong>{escape_html(k)}:</strong> {escape_html(v)}</li>"
+                for k, v in errs.items()
+            )
+            errors_html = (
+                f"<div class='pdu-form-errors rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-300'>"
+                f"<ul class='list-disc pl-4 space-y-0.5'>{err_items}</ul></div>"
+            )
         return (
-            f"<form id='form_{escape_html(self.key)}' class='pdu-form {border_cls} {self.class_name}'{reset_attr}{draft_attr}>"
+            f"<form id='form_{escape_html(self.key)}'{action_attr} class='pdu-form {border_cls} {self.class_name}'{reset_attr}{draft_attr}>"
             f"<input type='hidden' name='_form_key' value='{escape_html(self.key)}' />"
+            f"{csrf_hidden}{redirect_hidden}{errors_html}"
             f"{rendered_children}"
             f"</form>"
         )
 
 
 class _FormContext:
-    def __init__(self, key: str, clear_on_submit: bool = False, border: bool = True, persist_draft: bool = False):
+    def __init__(
+        self,
+        key: str,
+        clear_on_submit: bool = False,
+        border: bool = True,
+        persist_draft: bool = False,
+        schema: Any = None,
+    ):
         self.key = key
         self.clear_on_submit = clear_on_submit
         self.border = border
         self.persist_draft = persist_draft
+        self.schema = schema
+        self.action_id: Optional[str] = None
         self.children: List[Component] = []
 
     def __enter__(self):
@@ -3088,24 +3140,28 @@ class _FormContext:
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
 
-def form(key: str, clear_on_submit: bool = False, border: bool = True, persist_draft: bool = False, **kwargs) -> _FormContext:
+def get_form_errors(form_key: str) -> Dict[str, str]:
+    """Return latest field-level Pydantic validation errors for a ``pdu.form(key=...)``."""
+    raw = session_state.get(f"_form_errors_{form_key}")
+    return dict(raw) if isinstance(raw, dict) else {}
+
+
+def form(
+    key: str,
+    clear_on_submit: bool = False,
+    border: bool = True,
+    persist_draft: bool = False,
+    schema: Any = None,
+    redirect_to: Optional[str] = None,
+    **kwargs,
+) -> _FormContext:
     """
     Context manager to create a batched form container (Streamlit `st.form` equivalent).
-    Widgets inside the form batch their inputs until `form_submit_button` is clicked.
-
-    Set ``persist_draft=True`` to save unsubmitted input values to ``sessionStorage``
-    and restore them after navigation, reloads, or accidental tab closes. Drafts are
-    cleared automatically once the form is submitted successfully.
-
-    Example::
-
-        with pdu.form("login_form", persist_draft=True):
-            pdu.text_input("Username", key="username")
-            pdu.text_input("Password", type="password", key="password")
-            pdu.form_submit_button("Sign In", on_click=handle_login)
+    Supports progressive non-JS HTML POST + 303 PRG redirects, ``persist_draft=True``,
+    and optional Pydantic ``schema=MyModel`` validation capturing per-field errors.
     """
-    ctx = _FormContext(key, clear_on_submit=clear_on_submit, border=border, persist_draft=persist_draft)
-    _add_component(_FormWrapper(key, ctx.children, clear_on_submit=clear_on_submit, border=border, persist_draft=persist_draft, **kwargs))
+    ctx = _FormContext(key, clear_on_submit=clear_on_submit, border=border, persist_draft=persist_draft, schema=schema)
+    _add_component(_FormWrapper(key, ctx.children, clear_on_submit=clear_on_submit, border=border, persist_draft=persist_draft, form_ctx=ctx, redirect_to=redirect_to, **kwargs))
     return ctx
 
 
@@ -3150,14 +3206,33 @@ def form_submit_button(
 ) -> FormSubmitButton:
     """
     Submit button for a `pdu.form()` container (Streamlit `st.form_submit_button` equivalent).
-    Supports both procedural condition checking (`if pdu.form_submit_button("Submit"): ...`)
-    and explicit event callbacks (`pdu.form_submit_button("Submit", on_click=my_func)`).
+    Supports both procedural condition checking (`if pdu.form_submit_button("Submit"): ...`),
+    explicit callbacks, and automatic Pydantic ``schema`` validation when set on ``pdu.form``.
     """
-    form_key = _active_form_stack[-1].key if _active_form_stack else "default"
+    active_form = _active_form_stack[-1] if _active_form_stack else None
+    form_key = active_form.key if active_form else "default"
+    form_schema = active_form.schema if active_form else None
     submit_flag_key = f"_form_{form_key}_submitted"
     was_submitted = session_state.pop(submit_flag_key, False)
 
     def _default_submit_handler(**kws):
+        if form_schema is not None and hasattr(form_schema, "model_validate"):
+            clean_payload = {k: v for k, v in kws.items() if not k.startswith("_") and k != "csrf_token"}
+            try:
+                form_schema.model_validate(clean_payload)
+                session_state.pop(f"_form_errors_{form_key}", None)
+            except Exception as exc:
+                err_map: Dict[str, str] = {}
+                if hasattr(exc, "errors"):
+                    for e in exc.errors():
+                        loc = ".".join(str(x) for x in (e.get("loc") or ("form",)))
+                        err_map[loc] = str(e.get("msg") or "Invalid value")
+                else:
+                    err_map["form"] = str(exc)
+                session_state[f"_form_errors_{form_key}"] = err_map
+                session_state[submit_flag_key] = False
+                return None
+
         session_state[submit_flag_key] = True
         if on_click:
             sig = inspect.signature(on_click)
@@ -3169,6 +3244,8 @@ def form_submit_button(
             return on_click(**call_k)
 
     action_id = register_callback(_default_submit_handler)
+    if active_form is not None and active_form.action_id is None:
+        active_form.action_id = action_id
     btn_comp = FormSubmitButton(label=label, action_id=action_id, was_submitted=was_submitted, type=type, **kwargs)
     _add_component(btn_comp)
     return btn_comp
@@ -4982,6 +5059,40 @@ def outlet(
     return _add_component(comp)
 
 
+def _current_request_path() -> str:
+    """Resolve the active URL path (without query string) for request-scoped link matching."""
+    try:
+        from .request import current_request
+        req = current_request()
+        if req is not None:
+            url_obj = getattr(req, "url", None)
+            raw_path = getattr(url_obj, "path", None) if url_obj is not None else getattr(req, "path", None)
+            if raw_path:
+                return str(raw_path).split("?", 1)[0] or "/"
+    except Exception:
+        pass
+    try:
+        from .state import _current_session
+        sess = _current_session.get()
+        if sess and getattr(sess, "current_page", None):
+            return str(sess.current_page)
+    except Exception:
+        pass
+    return ""
+
+
+def _is_link_active(target_page: str, current_path: str, exact: bool = True) -> bool:
+    if not current_path or not target_page:
+        return False
+    norm_t = target_page.split("?", 1)[0].rstrip("/") or "/"
+    norm_c = current_path.split("?", 1)[0].rstrip("/") or "/"
+    if norm_t == norm_c:
+        return True
+    if not exact and norm_t != "/" and norm_c.startswith(norm_t + "/"):
+        return True
+    return False
+
+
 def _build_nav_link_html(
     page: str,
     label: Optional[str],
@@ -4989,6 +5100,11 @@ def _build_nav_link_html(
     *,
     target_id: Optional[str],
     prefetch: bool,
+    transition: bool = False,
+    scroll: bool = True,
+    replace: bool = False,
+    active_class: str = "bg-primary/10 text-primary font-semibold",
+    exact: bool = True,
     class_name: str = "",
 ) -> str:
     """Build shared navigation anchor markup for ``page_link`` and ``outlet_link``."""
@@ -4997,17 +5113,34 @@ def _build_nav_link_html(
     htmx_attrs = ""
     if target_id:
         safe_target = escape_html(target_id)
+        swap_val = "outerHTML transition:true" if transition else "outerHTML"
+        history_attr = "hx-replace-url='true'" if replace else "hx-push-url='true'"
         htmx_attrs = (
             f" hx-get='{escape_html(page)}' hx-target='#{safe_target}' "
-            f"hx-select='#{safe_target}' hx-swap='outerHTML' hx-push-url='true'"
+            f"hx-select='#{safe_target}' hx-swap='{swap_val}' {history_attr}"
         )
     prefetch_attr = " data-pdu-prefetch='true'" if prefetch else " data-pdu-prefetch='false'"
+    scroll_attr = " data-pdu-scroll='top'" if scroll else ""
+    is_active = _is_link_active(page, _current_request_path(), exact=exact)
+    active_attr = " aria-current='page'" if is_active else ""
+    state_cls = active_class if (is_active and active_class) else "text-muted-foreground hover:text-foreground hover:bg-muted/50"
     extra_cls = f" {class_name}" if class_name else ""
     return (
-        f"<a href='{escape_html(page)}'{htmx_attrs}{prefetch_attr} "
-        f"class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors w-full{extra_cls}'>"
+        f"<a href='{escape_html(page)}'{htmx_attrs}{prefetch_attr}{scroll_attr}{active_attr} "
+        f"class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full {state_cls}{extra_cls}'>"
         f"{icon_html}<span>{escape_html(display_label)}</span></a>"
     )
+
+
+class _NavLinkComponent(Component):
+    """Lazily evaluates active link classes against the active request path at render time."""
+
+    def __init__(self, builder: Callable[[], str]):
+        super().__init__()
+        self._builder = builder
+
+    def render(self, state_snapshot: Optional[dict] = None) -> str:
+        return self._builder()
 
 
 def page_link(
@@ -5017,25 +5150,29 @@ def page_link(
     *,
     persist_layout: bool = True,
     prefetch: bool = True,
+    transition: bool = False,
+    scroll: bool = True,
+    replace: bool = False,
+    active_class: str = "bg-primary/10 text-primary font-semibold",
+    exact: bool = True,
     class_name: str = "",
     **kwargs,
 ) -> Component:
     """
     Render a styled navigation link to another page (Streamlit `st.page_link` equivalent).
-    Supports hover prefetching and persistent sidebar chrome (`#pdu-dx-main` swap).
-
-    Example::
-
-        with pdu.sidebar():
-            pdu.page_link("/", label="GPU Telemetry", icon="📊")
-            pdu.page_link("/chat", label="Operations Copilot", icon="💬")
+    Supports hover prefetching, scroll restoration, history replacement, active link styling, CSS view transitions, and persistent sidebar swaps.
     """
-    return _add_component(RawHtml(_build_nav_link_html(
+    return _add_component(_NavLinkComponent(lambda: _build_nav_link_html(
         page,
         label,
         icon,
         target_id="pdu-dx-main" if persist_layout else None,
         prefetch=prefetch,
+        transition=transition,
+        scroll=scroll,
+        replace=replace,
+        active_class=active_class,
+        exact=exact,
         class_name=class_name,
     )))
 
@@ -5047,6 +5184,11 @@ def outlet_link(
     *,
     outlet: str = "sub",
     prefetch: bool = True,
+    transition: bool = False,
+    scroll: bool = False,
+    replace: bool = False,
+    active_class: str = "bg-primary/10 text-primary font-semibold",
+    exact: bool = True,
     class_name: str = "",
     **kwargs,
 ) -> Component:
@@ -5055,12 +5197,17 @@ def outlet_link(
     Updates only ``#pdu-outlet-{outlet}`` + the browser URL without tearing down parent tabs/chrome.
     """
     target_id = f"pdu-outlet-{_sanitize_outlet_id(outlet)}"
-    return _add_component(RawHtml(_build_nav_link_html(
+    return _add_component(_NavLinkComponent(lambda: _build_nav_link_html(
         page,
         label,
         icon,
         target_id=target_id,
         prefetch=prefetch,
+        transition=transition,
+        scroll=scroll,
+        replace=replace,
+        active_class=active_class,
+        exact=exact,
         class_name=class_name,
     )))
 
@@ -5458,10 +5605,11 @@ class _NavigationMenu(Component):
         def _render_link(p_path: str) -> str:
             page_obj = app._page_router.get_page(p_path)
             display_label = (page_obj.title if page_obj and page_obj.title else None) or p_path.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"
-            active = (p_path == curr_path)
+            active = _is_link_active(p_path, curr_path, exact=True)
+            active_attr = " aria-current='page'" if active else ""
             active_cls = "bg-primary text-primary-foreground font-semibold shadow-sm" if active else "text-muted-foreground hover:text-foreground hover:bg-muted/50"
             return (
-                f"<a href='{escape_html(p_path)}' class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full {active_cls}'>"
+                f"<a href='{escape_html(p_path)}'{active_attr} class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full {active_cls}'>"
                 f"<span>{escape_html(display_label)}</span></a>"
             )
 
@@ -5472,7 +5620,10 @@ class _NavigationMenu(Component):
                 for p_path in dict.fromkeys(section_pages):
                     links_html.append(_render_link(p_path))
         else:
-            route_list = list(dict.fromkeys(self.pages if isinstance(self.pages, list) else [p.path for p in all_pages]))
+            route_list = list(dict.fromkeys(
+                self.pages if isinstance(self.pages, list)
+                else [p.path for p in all_pages if '{' not in p.path]
+            ))
             for p_path in route_list:
                 links_html.append(_render_link(p_path))
 
@@ -5829,27 +5980,17 @@ def require_role(*roles, redirect_to: str = "/login"):
 def static_page(path: str, title: Optional[str] = None, description: str = "",
                 og_image: Optional[str] = None, canonical: Optional[str] = None,
                 sitemap: bool = True, cache_max_age: Optional[int] = None,
-                revalidate: Union[bool, int, float] = False, **kwargs):
+                revalidate: Union[bool, int, float] = False,
+                tags: Optional[Union[str, List[str], Tuple[str, ...]]] = None,
+                static_params: Optional[Any] = None, **kwargs):
     """
-    Register a pre-rendered, cacheable HTML page with OpenGraph tags and sitemap entry.
-
-    The page is rendered once (lazily on first request), served with a strong ETag
-    and ``Cache-Control``, and included in ``/sitemap.xml``.
-
-    Example::
-
-        @pdu.static_page("/about", title="About | DataPilot",
-                         description="Our mission and team.",
-                         og_image="https://example.com/og.png")
-        def about():
-            pdu.title("About us")
-            pdu.markdown(open("about.md").read())
+    Register a pre-rendered, cacheable HTML page with OpenGraph tags, ISR tags, and sitemap entry.
     """
     app = get_app()
 
     def decorator(func: Callable):
         @functools.wraps(func)
-        def render_wrapper():
+        def render_wrapper(**call_kw):
             page_components: List[Component] = []
             page_sidebar: List[Component] = []
             page_container_stack: List[List[Component]] = []
@@ -5857,7 +5998,7 @@ def static_page(path: str, title: Optional[str] = None, description: str = "",
             token_stack = _active_container_stack.set(page_container_stack)
             try:
                 with _ContainerContext(page_components):
-                    res = func()
+                    res = func(**call_kw) if call_kw else func()
             finally:
                 _active_page_sidebar.reset(token_sb)
                 _active_container_stack.reset(token_stack)
@@ -5888,29 +6029,31 @@ def static_page(path: str, title: Optional[str] = None, description: str = "",
             sitemap=sitemap,
             cache_max_age=cache_max_age,
             revalidate=revalidate,
+            tags=tags,
+            static_params=static_params,
             **kwargs,
         )(render_wrapper)
 
     return decorator
 
 
-def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable] = None, *, public: bool = False, roles=(), stream: bool = False, **kwargs):
+def page(
+    path: str = "/",
+    title: Optional[str] = None,
+    layout: Optional[Any] = None,
+    *,
+    public: bool = False,
+    roles=(),
+    stream: bool = False,
+    metadata: Optional[Callable] = None,
+    cache_shell: Union[bool, int] = False,
+    locales: Optional[List[str]] = None,
+    **kwargs,
+):
     """
     Decorator to register a procedural or component page route on the default application.
-    Enables multi-page apps, login/signup flows, and role-based access control.
-
-    Example::
-
-        @pdu.page("/login", public=True)
-        def login():
-            pdu.title("Sign In")
-            pdu.text_input("Email", key="email")
-            pdu.button("Sign In", on_click=handle_login)
-
-        @pdu.page("/dashboard", roles=["admin"])
-        def dashboard():
-            pdu.title("Telemetry Dashboard")
-            pdu.metric("ARR", "$1.8M")
+    Supports dynamic segments (``/users/{id}``), ``stream=True``, ``metadata=fn``,
+    ``cache_shell=True``, ``layout=...``, and i18n ``locales=...``.
     """
     app = get_app()
     def decorator(func: Callable):
@@ -5945,8 +6088,204 @@ def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable
             )
 
         procedural_page_wrapper.__name__ = getattr(func, "__name__", "page_wrapper")
-        return app.page(path, title=title, layout=layout, public=public, roles=roles, stream=stream, **kwargs)(procedural_page_wrapper)
+        return app.page(
+            path,
+            title=title,
+            layout=layout,
+            public=public,
+            roles=roles,
+            stream=stream,
+            metadata=metadata,
+            cache_shell=cache_shell,
+            locales=locales,
+            **kwargs,
+        )(procedural_page_wrapper)
     return decorator
+
+
+def revalidate_path(path: str) -> bool:
+    """Purge cached static/ISR HTML for ``path`` across workers (Next.js ``revalidatePath``)."""
+    return get_app().revalidate_path(path)
+
+
+def revalidate_tag(tag: str) -> int:
+    """Invalidate all ``@pdu.static_page(..., tags=[...])`` entries matching ``tag``."""
+    return get_app().revalidate_tag(tag)
+
+
+def enable_draft_mode(redirect_to: str = "/") -> Response:
+    """Enable signed Draft / CMS Preview Mode cookie and redirect cleanly."""
+    headers = get_app().enable_draft_mode_headers()
+    return HTMLResponse("", status_code=200, headers={**headers, "HX-Redirect": redirect_to, "Location": redirect_to})
+
+
+def disable_draft_mode(redirect_to: str = "/") -> Response:
+    """Clear Draft / CMS Preview Mode cookie."""
+    headers = get_app().disable_draft_mode_headers()
+    return HTMLResponse("", status_code=200, headers={**headers, "HX-Redirect": redirect_to, "Location": redirect_to})
+
+
+def is_draft_mode() -> bool:
+    """Return True when the current request is rendering in Draft / Preview Mode."""
+    from .state import _current_draft_mode
+    return bool(_current_draft_mode.get())
+
+
+def not_found(func: Callable) -> Callable:
+    """Decorator registering a custom styled 404 Not Found boundary page."""
+    return get_app().not_found(func)
+
+
+def error_page(func: Callable) -> Callable:
+    """Decorator registering a custom styled 500 error boundary page."""
+    return get_app().error_page(func)
+
+
+def get_locale() -> str:
+    """Return the resolved i18n locale for the active request."""
+    from .state import _current_locale
+    return str(_current_locale.get() or getattr(get_app().config, "default_locale", "en") or "en")
+
+
+def t(
+    key: str,
+    *,
+    default: Optional[str] = None,
+    translations: Optional[Dict[str, Dict[str, str]]] = None,
+    **fmt: Any,
+) -> str:
+    """Translate ``key`` for the current request locale with optional formatting kwargs."""
+    loc = get_locale().lower()
+    app_trans = (translations if translations is not None else getattr(get_app().config, "translations", None)) or {}
+    loc_dict = app_trans.get(loc) or app_trans.get(loc.split("-")[0]) or {}
+    text = loc_dict.get(key)
+    if text is None:
+        default_loc = str(getattr(get_app().config, "default_locale", "en") or "en").lower()
+        text = (app_trans.get(default_loc) or {}).get(key)
+    resolved = str(text if text is not None else (default if default is not None else key))
+    if fmt:
+        try:
+            return resolved.format(**fmt)
+        except Exception:
+            return resolved
+    return resolved
+
+
+def og_image_url(title: str = "", subtitle: str = "", *, theme: str = "dark") -> str:
+    """Build a dynamic ``/_pdu/og`` OpenGraph preview image URL (with ``root_path`` support)."""
+    from urllib.parse import urlencode
+    from .state import _current_root_path
+    app = get_app()
+    prefix = (_current_root_path.get() or getattr(app.config, "root_path", "") or "").rstrip("/")
+    qs = urlencode({"title": title, "subtitle": subtitle, "theme": theme})
+    return f"{prefix}{app.config.internal_prefix}/og?{qs}"
+
+
+def font(
+    family: str,
+    *,
+    src: Optional[str] = None,
+    display: str = "swap",
+) -> Dict[str, Any]:
+    """Register a local self-hosted font (``next/font`` equivalent) on the active app."""
+    app = get_app()
+    spec = {"family": family, "src": src, "display": display}
+    if not getattr(app.config, "fonts", None):
+        app.config.fonts = []
+    if all(f.get("family") != family for f in app.config.fonts if isinstance(f, dict)):
+        app.config.fonts.append(spec)
+    return spec
+
+
+def request_cache(func: Callable) -> Callable:
+    """
+    Memoize a sync or async function for the duration of a single SSR request
+    (React ``cache()`` / Next.js request memoization equivalent).
+    Prevents duplicate DB/API calls across ``metadata=fn``, ``_layout.py``, and page handlers.
+    """
+    from .state import _request_cache
+
+    def _make_key(args: tuple, kwargs: dict):
+        try:
+            return (func, args, tuple(sorted(kwargs.items())))
+        except TypeError:
+            return (func, repr((args, kwargs)))
+
+    if inspect.iscoroutinefunction(func):
+        @functools.wraps(func)
+        async def async_wrapper(*args, **kwargs):
+            store = _request_cache.get()
+            if store is None:
+                return await func(*args, **kwargs)
+            key = _make_key(args, kwargs)
+            if key not in store:
+                store[key] = await func(*args, **kwargs)
+            return store[key]
+        return async_wrapper
+
+    @functools.wraps(func)
+    def sync_wrapper(*args, **kwargs):
+        store = _request_cache.get()
+        if store is None:
+            return func(*args, **kwargs)
+        key = _make_key(args, kwargs)
+        if key not in store:
+            store[key] = func(*args, **kwargs)
+        return store[key]
+    return sync_wrapper
+
+
+def abort_not_found() -> None:
+    """Abort the active page handler and render the 404 boundary (Next.js ``notFound()``)."""
+    from .state import NotFoundSignal
+    raise NotFoundSignal()
+
+
+def redirect(url: str, status_code: int = 307) -> Response:
+    """Return an HTTP redirect that works identically in SSR ``GET`` and HTMX partial requests."""
+    from .request import current_request
+    req = current_request()
+    headers_map = getattr(req, "headers", {}) or {}
+    is_htmx = str(headers_map.get("hx-request") or headers_map.get("HX-Request") or "").lower() == "true"
+    if is_htmx:
+        return HTMLResponse("", status_code=200, headers={"HX-Redirect": url, "Location": url})
+    return RedirectResponse(url, status_code=status_code)
+
+
+def cookies() -> Dict[str, str]:
+    """Return the active HTTP request cookies dictionary (Next.js ``cookies()`` equivalent)."""
+    from .request import current_request
+    req = current_request()
+    raw = getattr(req, "cookies", None)
+    return dict(raw) if raw else {}
+
+
+def headers() -> Dict[str, str]:
+    """Return lower-cased request headers for the active request (Next.js ``headers()`` equivalent)."""
+    from .request import current_request
+    req = current_request()
+    raw = getattr(req, "headers", None) or {}
+    return {str(k).lower(): str(v) for k, v in raw.items()}
+
+
+def pathname() -> str:
+    """Return the URL pathname of the active request (Next.js ``usePathname()`` equivalent)."""
+    return _current_request_path() or "/"
+
+
+def route_middleware(matcher: Optional[Union[str, List[str], Tuple[str, ...]]] = None) -> Callable:
+    """Register a Next.js-style route middleware with optional path glob matcher(s)."""
+    return get_app().route_middleware(matcher=matcher)
+
+
+def sitemap(func: Callable) -> Callable:
+    """Decorator registering a dynamic ``/sitemap.xml`` URL provider."""
+    return get_app().sitemap(func)
+
+
+def robots(func: Callable) -> Callable:
+    """Decorator registering a dynamic ``/robots.txt`` provider."""
+    return get_app().robots(func)
 
 
 def run(

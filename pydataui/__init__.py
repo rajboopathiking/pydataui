@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '2.1.0'
+__version__ = '2.1.2'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -342,6 +342,28 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'page_link': ('.dx', 'page_link'),
     'outlet': ('.dx', 'outlet'),
     'outlet_link': ('.dx', 'outlet_link'),
+    'revalidate_path': ('.dx', 'revalidate_path'),
+    'revalidate_tag': ('.dx', 'revalidate_tag'),
+    'enable_draft_mode': ('.dx', 'enable_draft_mode'),
+    'disable_draft_mode': ('.dx', 'disable_draft_mode'),
+    'is_draft_mode': ('.dx', 'is_draft_mode'),
+    'not_found': ('.dx', 'not_found'),
+    'error_page': ('.dx', 'error_page'),
+    'get_locale': ('.dx', 'get_locale'),
+    't': ('.dx', 't'),
+    'og_image_url': ('.dx', 'og_image_url'),
+    'font': ('.dx', 'font'),
+    'get_form_errors': ('.dx', 'get_form_errors'),
+    'request_cache': ('.dx', 'request_cache'),
+    'abort_not_found': ('.dx', 'abort_not_found'),
+    'redirect': ('.dx', 'redirect'),
+    'cookies': ('.dx', 'cookies'),
+    'headers': ('.dx', 'headers'),
+    'pathname': ('.dx', 'pathname'),
+    'route_middleware': ('.dx', 'route_middleware'),
+    'sitemap': ('.dx', 'sitemap'),
+    'robots': ('.dx', 'robots'),
+    'NotFoundSignal': ('.state', 'NotFoundSignal'),
     'link': ('.dx', 'link'),
     'switch_page': ('.dx', 'switch_page'),
     'rerun': ('.dx', 'rerun'),
@@ -481,6 +503,10 @@ if TYPE_CHECKING:
         divider, code_editor, success, info, warning, error, toast,
         spinner, loader, skeleton, progress, fragment, suspense, outlet, outlet_link,
         client_ref, ClientRef, client_state, client_dataset, client_each, repeater, infinite_scroll,
+        revalidate_path, revalidate_tag, enable_draft_mode, disable_draft_mode, is_draft_mode,
+        not_found, error_page, get_locale, t, og_image_url, font, get_form_errors,
+        request_cache, abort_not_found, redirect, cookies, headers, pathname,
+        route_middleware, sitemap, robots,
         wizard, model_viewer, client_toggle,
         set_page_config, theme_toggle, page, page_link, switch_page, rerun,
         form, form_submit_button, dialog, status, empty, cache_data, cache_resource, navigation,

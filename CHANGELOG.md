@@ -1,5 +1,45 @@
 # CHANGELOG
 
+## [2.1.2] - 2026-12-02 - PyDataUI v2: Dynamic FS Routes, Nested Layouts, Error Boundaries, i18n, On-Demand ISR, Draft Mode, Static Export, PPR, Progressive Forms, OG Cards, Fonts & Optimistic UI
+
+PyDataUI `2.1.2` implements all remaining pure-Python Next.js App Router parity capabilities with zero Node.js required:
+
+- **1. Dynamic File-System Segments & Path Param Coercion (`pages/[slug].py`, `pages/[...catchall].py`)**:
+  - Updated `pydataui/routing.py` (`fs_path_to_route`) and `App.discover_pages()` to walk nested subdirectories, support `[slug]` / `[...path]` / `(group)` segments, and automatically coerce and inject `request.path_params` into page handler kwargs.
+- **2. Directory `_layout.py` Inheritance & Chained Layouts**:
+  - Automatically chains ancestor `pages/**/_layout.py` wrappers and explicit `layout=` handlers around nested routes.
+- **3. Custom Styled `404` & `500` Boundaries (`@pdu.not_found`, `@pdu.error_page`, `not_found.py`, `error.py`)**:
+  - Renders full-shell HTML error boundaries for browser requests while keeping JSON 404/500 responses intact on `/api/` and `/_pdu/` routes.
+- **4. Built-in i18n Sub-Path Routing & Locale Negotiation**:
+  - Added `AppConfig.locales`, `default_locale`, `translations`, `pdu.get_locale()`, `pdu.t(...)`, dynamic `<html lang="...">`, `?lang=` / cookie / `Accept-Language` resolution, and automatic `/{locale}/...` routes.
+- **5. On-Demand ISR Invalidation (`pdu.revalidate_path`, `pdu.revalidate_tag`)**:
+  - Added `tags=` on `@static_page` plus atomic disk timestamp invalidation so multi-worker ISR caches purge immediately across workers.
+- **6. Signed Draft / CMS Preview Mode (`pdu.enable_draft_mode`, `pdu.disable_draft_mode`, `pdu.is_draft_mode`)**:
+  - Bypass cached ISR/static HTML cleanly with an HMAC-signed `pdu-draft` HttpOnly cookie.
+- **7. Static Site Export (`pydataui build --export`, `app.export_static()`)**:
+  - Exports `@static_page` HTML routes, `/sitemap.xml`, `/robots.txt`, compiled CSS, and bundled assets into standalone static files.
+- **8. CDN-Cacheable Public Shells / Partial Prerendering (`cache_shell=True` / seconds)**:
+  - Omits `Set-Cookie` and emits `Cache-Control: public, s-maxage=...` + `X-PyDataUI-PPR: shell` for anonymous public GETs while streaming dynamic slots via `pdu.suspense`.
+- **9. Progressive Non-JS Form POST + 303 PRG + Pydantic Validation (`schema=MyModel`, `pdu.get_form_errors`)**:
+  - Added hidden `csrf_token` + form CSRF validation in `middleware/security.py`, 303 Post/Redirect/Get for standard `<form method="POST">` submissions, and automatic field-level Pydantic `ValidationError` capture in `pdu.form()`.
+- **10. Dynamic Per-Page `metadata=fn` & `/_pdu/og` OpenGraph Card Endpoint**:
+  - Injects dynamic per-request SEO/OG `<meta>` tags on `@pdu.page(..., metadata=fn)` and serves 1200x630 PNG/SVG preview cards via `pdu.og_image_url(...)` / `/_pdu/og`.
+- **11. Self-Hosted Fonts (`pdu.font()`) + Native CSS View Transitions (`view_transitions=True`, `transition=True`)**:
+  - Emits `<link rel="preload" as="font">`, `@font-face`, `--pdu-font-sans`, `@view-transition { navigation: auto; }`, and HTMX view transitions (`outerHTML transition:true`).
+- **12. App-Root CSS Auto-Discovery & Critical CSS Inlining (`inline_css=True`)**:
+  - Resolves `static/app.css` relative to `PYDATAUI_APP_FILE` and `static_dir` as well as CWD, and optionally inlines critical CSS into `<style data-pdu-critical="1">`.
+- **13. Declarative Optimistic UI (`optimistic=...`)**:
+  - Components emit `data-pdu-optimistic` metadata handled by `pdu-bridge.js` on `htmx:beforeRequest` with automatic rollback on `htmx:responseError` / `htmx:sendError`.
+- **14. Route-Segment `loading.py`, `pdu.outlet()` Layout Injection, Per-Request Memoization & Navigation Polishes**:
+  - Added automatic `pages/**/loading.py` wrapping via streaming `pdu.suspense()`, plus clean procedural `_layout.py` child injection into `pdu.outlet(...)`.
+  - Added `@pdu.request_cache` (per-request sync/async deduplication), `pdu.abort_not_found()` (`NotFoundSignal` -> custom 404), and `pdu.redirect()` (307 / `HX-Redirect`).
+  - Added `static_params=` on `@app.static_page` / `@pdu.static_page` (for dynamic `/sitemap.xml` & `export_static()`), `placeholder="blur"` + `blur_data_url` on `Image`, `{param}` exclusion in auto-generated `navigation()` / `Sidebar.from_app()`, and `scroll=True` (`data-pdu-scroll="top"`) on `page_link` / `outlet_link`.
+- **15. Essential Production Parity (Routing, Middleware, SEO, LCP Media, Zero-FOUC & Server DX)**:
+  - Added optional catch-all `pages/**/[[...slug]].py` routes and directory-scoped `pages/**/error.py` boundaries that keep ancestor `_layout.py` shells mounted.
+  - Added `@app.route_middleware(matcher=...)` / `pages/middleware.py` with path glob matching & URL rewrites, plus configurable `AppConfig.security_headers`.
+  - Added `<Image priority=True>` automatic `<link rel="preload" as="image">` injection in `<head>`, SSRF-guarded `AppConfig.image_remote_patterns` for `/_pdu/image`, and zero-FOUC `<head>` restoration for `localStorage.getItem('pdu-theme')`.
+  - Added `@app.sitemap`, `@app.robots` / `AppConfig.robots`, `AppConfig.manifest` overrides, i18n `<link rel="alternate" hreflang="...">`, `page_link`/`outlet_link` `replace=True` & active `aria-current="page"`, `pdu.cookies()`/`pdu.headers()`/`pdu.pathname()`, and source-line code frames in `debug=True` error pages.
+
 ## [2.1.0] - 2026-12-01 - PyDataUI v2: Streaming SSR, Shared Multi-Worker Cache, Nested Outlets, ClientRef & Responsive Images
 
 PyDataUI v2 (`2.1.0`) closes the remaining solvable architectural gaps with modern full-stack SSR frameworks while keeping the runtime 100% pure Python (zero Node.js, zero npm, zero Rust build toolchain):

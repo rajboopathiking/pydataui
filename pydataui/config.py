@@ -1,13 +1,13 @@
 import os
 import secrets
-from typing import List, Optional, Any, Dict
+from typing import List, Optional, Any, Dict, Union
 
 class AppConfig:
     """Application configuration for PyDataUI."""
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '2.1.0'
+    version: str = '2.1.2'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -42,6 +42,16 @@ class AppConfig:
     base_url: Optional[str] = None  # public URL for canonical/OG links behind proxies
     static_cache_max_age: int = 3600  # default Cache-Control max-age for static pages
     cache_dir: Optional[str] = None  # shared disk cache across multi-worker processes (ISR + /_pdu/image)
+    locales: Optional[List[str]] = None  # supported i18n locale prefixes (e.g. ['en', 'es'])
+    default_locale: str = 'en'
+    translations: Optional[Dict[str, Dict[str, str]]] = None
+    fonts: Optional[List[Any]] = None
+    view_transitions: bool = False
+    inline_css: bool = False
+    image_remote_patterns: Optional[List[str]] = None
+    robots: Optional[Union[str, Dict[str, Any]]] = None
+    manifest: Optional[Dict[str, Any]] = None
+    security_headers: Union[bool, Dict[str, str]] = False
     root_path: str = ''
     backend: str = 'fastapi'
     pwa: bool = True

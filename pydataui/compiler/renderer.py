@@ -3,7 +3,8 @@ from ..config import AppConfig
 from ..types import StateSnapshot
 from .templates import get_base_html, get_fragment_html
 from ..components.base import Component
-from ..state import _current_snapshot, _current_session
+from ..state import _current_snapshot, _current_session, _priority_image_preloads
+from ..utils import escape_html
 
 class Renderer:
     """Renders component trees to HTML."""
@@ -13,10 +14,13 @@ class Renderer:
     def render_page(self, page_func: Callable, state_snapshot: StateSnapshot, title: Optional[str] = None, head_extra: str = "") -> str:
         """Render a full page: call page_func, get component tree, render to HTML, wrap in shell."""
         token = _current_snapshot.set(state_snapshot)
+        priority_imgs: list = []
+        tok_img = _priority_image_preloads.set(priority_imgs)
         try:
             component = page_func()
             content = component.render(state_snapshot) if isinstance(component, Component) else str(component)
         finally:
+            _priority_image_preloads.reset(tok_img)
             _current_snapshot.reset(token)
         prefix = getattr(self.config, 'root_path', '') or ''
         from ..state import _current_root_path
@@ -76,27 +80,96 @@ class Renderer:
         sw_url = f'{prefix}{self.config.internal_prefix}/sw.js' if pwa else None
         health_url = f'{prefix}{self.config.internal_prefix}/health'
         import os
+        from pathlib import Path
         is_reload = bool(getattr(self.config, 'reload', False) or os.environ.get("PYDATAUI_RELOAD") == "1")
         stylesheets = list(getattr(self.config, 'stylesheets', None) or [])
         compiled_path = getattr(self.config, 'compiled_css_path', None)
-        if not compiled_path and not getattr(self.config, 'debug', False) and os.path.isfile('static/app.css'):
-            compiled_path = 'static/app.css'
+        app_file_env = os.environ.get("PYDATAUI_APP_FILE", "")
+        candidate_css = ["static/app.css"]
+        if app_file_env:
+            candidate_css.append(os.path.join(os.path.dirname(app_file_env), "static", "app.css"))
+        if getattr(self.config, "static_dir", None):
+            candidate_css.append(os.path.join(str(self.config.static_dir), "app.css"))
+        if not compiled_path and not getattr(self.config, 'debug', False):
+            for cand in candidate_css:
+                if cand and os.path.isfile(cand):
+                    compiled_path = cand
+                    break
         use_tailwind_cdn = not offline
+        inline_css_block = ''
         if compiled_path and os.path.isfile(compiled_path):
             use_tailwind_cdn = False
-            compiled_url = f"{prefix}/{compiled_path.lstrip('/')}"
-            if compiled_url not in stylesheets:
-                stylesheets.append(compiled_url)
+            if getattr(self.config, 'inline_css', False):
+                try:
+                    inline_css_block = Path(compiled_path).read_text(encoding='utf-8', errors='ignore')
+                except OSError:
+                    inline_css_block = ''
+            else:
+                rel_name = os.path.basename(compiled_path)
+                compiled_url = f"{prefix}/static/{rel_name}" if not compiled_path.startswith('static/') else f"{prefix}/{compiled_path.lstrip('/')}"
+                if compiled_url not in stylesheets:
+                    stylesheets.append(compiled_url)
+        elif getattr(self.config, 'inline_css', False):
+            pkg_css = Path(__file__).resolve().parent.parent / "styling" / "css" / "pydataui.css"
+            if pkg_css.is_file():
+                try:
+                    inline_css_block = pkg_css.read_text(encoding='utf-8', errors='ignore')
+                except OSError:
+                    pass
+
+        font_head_parts = []
+        fonts_cfg = list(getattr(self.config, 'fonts', None) or ())
+        if fonts_cfg:
+            families = []
+            font_css_rules = []
+            for fspec in fonts_cfg:
+                if isinstance(fspec, dict):
+                    fam = str(fspec.get('family') or '').strip()
+                    if not fam:
+                        continue
+                    families.append(f"'{fam}'" if ' ' in fam else fam)
+                    src_url = fspec.get('src')
+                    display = fspec.get('display', 'swap')
+                    if src_url:
+                        prefixed_src = f"{prefix}{src_url}" if str(src_url).startswith('/') and prefix else str(src_url)
+                        font_head_parts.append(f'<link rel="preload" href="{prefixed_src}" as="font" crossorigin>')
+                        font_css_rules.append(
+                            f"@font-face {{ font-family: '{fam}'; src: url('{prefixed_src}'); font-display: {display}; }}"
+                        )
+            if families:
+                font_css_rules.append(f":root {{ --pdu-font-sans: {', '.join(families)}, ui-sans-serif, system-ui, sans-serif; }}")
+            if font_css_rules:
+                font_head_parts.append(f"<style>{' '.join(font_css_rules)}</style>")
+        font_head_html = '\n    '.join(font_head_parts)
+
+        from ..state import _current_locale
+        active_lang = _current_locale.get() or getattr(self.config, 'default_locale', 'en') or 'en'
         from ..middleware.security import csrf_token
         session = _current_session.get()
+        preload_tags = []
+        seen_preloads = set()
+        for img_info in priority_imgs[:4]:
+            href = img_info.get('href')
+            if not href or href in seen_preloads:
+                continue
+            seen_preloads.add(href)
+            ss_attr = f' imagesrcset="{escape_html(img_info["srcset"])}"' if img_info.get('srcset') else ''
+            sz_attr = f' imagesizes="{escape_html(img_info["sizes"])}"' if img_info.get('sizes') else ''
+            preload_tags.append(f'<link rel="preload" as="image" href="{escape_html(href)}"{ss_attr}{sz_attr} fetchpriority="high" />')
         extra_head = getattr(self.config, 'head', '') or ''
+        all_head_parts = [extra_head] if extra_head else []
+        if preload_tags:
+            all_head_parts.extend(preload_tags)
         if head_extra:
-            if isinstance(extra_head, list):
-                extra_head = list(extra_head) + [head_extra]
-            elif extra_head:
-                extra_head = [extra_head, head_extra]
-            else:
-                extra_head = head_extra
+            all_head_parts.append(head_extra)
+        if isinstance(extra_head, list):
+            extra_head = list(extra_head) + preload_tags + ([head_extra] if head_extra else [])
+        elif len(all_head_parts) == 1:
+            extra_head = all_head_parts[0]
+        elif all_head_parts:
+            extra_head = '\n'.join(str(p) for p in all_head_parts)
+        else:
+            extra_head = ''
         return get_base_html(
             csrf_token=csrf_token(session) if session else "",
             title=title or self.config.title,
@@ -126,6 +199,10 @@ class Renderer:
             pwa_sw_url=sw_url,
             live_reload=is_reload,
             health_url=health_url,
+            inline_css_block=inline_css_block,
+            font_head_html=font_head_html,
+            view_transitions=bool(getattr(self.config, 'view_transitions', False)),
+            lang=active_lang,
         )
         
     def render_fragment(self, page_func: Callable, state_snapshot: StateSnapshot) -> str:

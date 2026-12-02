@@ -971,7 +971,7 @@ def _sidebar_from_app(app: Any, active_path: str = "/", brand: Optional[Dict[str
     if discovered:
         for p in discovered:
             p_path = p.get('path')
-            if not p_path or p_path in seen_paths:
+            if not p_path or '{' in p_path or p_path in seen_paths:
                 continue
             seen_paths.add(p_path)
             items.append(
@@ -984,7 +984,7 @@ def _sidebar_from_app(app: Any, active_path: str = "/", brand: Optional[Dict[str
             )
     elif hasattr(app, '_page_router') and hasattr(app._page_router, '_routes'):
         for path, route in app._page_router._routes.items():
-            if path in seen_paths:
+            if '{' in path or path in seen_paths:
                 continue
             seen_paths.add(path)
             label = route.title or path.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"

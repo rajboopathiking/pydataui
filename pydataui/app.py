@@ -20,7 +20,7 @@ from .responses import JSONResponse, HTMLResponse, Response, RedirectResponse, P
 
 from .request import request_context
 from .config import AppConfig
-from .routing import PageRouter
+from .routing import PageRouter, fs_path_to_route, fs_path_to_routes
 from .compiler.renderer import Renderer
 from .session import SessionManager, Session
 from .api import APIGenerator
@@ -145,11 +145,29 @@ class App:
         self._custom_api_routes = []
         self._static_pages: Dict[str, Dict[str, Any]] = {}
         self._static_routes_registered: set = set()
+        self._static_tag_invalidations: Dict[str, float] = {}
+        self._not_found_handler: Optional[Callable] = None
+        self._error_page_handler: Optional[Callable] = None
+        self._dir_layouts: Dict[str, Callable] = {}
+        self._dir_loading: Dict[str, Callable] = {}
+        self._dir_errors: Dict[str, Callable] = {}
+        self._route_middlewares: List[Tuple[List[str], Callable]] = []
+        self._http_middleware_installed: bool = False
+        self._sitemap_providers: List[Callable] = []
+        self._robots_provider: Optional[Callable] = None
+        self._registered_fastapi_error_handlers: bool = False
         self._image_cache: Dict[Tuple[str, Optional[int], int], Tuple[bytes, str, str]] = {}
         self._setup_internal_routes()
+        if getattr(self.config, 'security_headers', False):
+            self._ensure_http_middleware_installed()
         static_mounts = dict(self.config.static_dirs or {})
-        if os.path.isfile("static/app.css") and "/static" not in static_mounts:
-            static_mounts["/static"] = "static"
+        app_file_env = os.environ.get("PYDATAUI_APP_FILE", "")
+        app_static = os.path.join(os.path.dirname(app_file_env), "static") if app_file_env else ""
+        if "/static" not in static_mounts:
+            if os.path.isfile("static/app.css"):
+                static_mounts["/static"] = "static"
+            elif app_static and os.path.isfile(os.path.join(app_static, "app.css")):
+                static_mounts["/static"] = app_static
         for url_path, dir_path in static_mounts.items():
             self.mount_static(url_path=url_path, directory=dir_path)
         self._register_api_endpoints()
@@ -194,6 +212,103 @@ class App:
         if hasattr(self._engine, "add_middleware"):
             self._engine.add_middleware(middleware_class, **options)
 
+    @staticmethod
+    def _match_route_pattern(path: str, patterns: List[str]) -> bool:
+        from fnmatch import fnmatch
+        import re as _re
+        clean_path = path.split("?", 1)[0] or "/"
+        for raw_pat in patterns:
+            pat = str(raw_pat or "*").strip()
+            if pat in ("*", "/*", "/**", "/:path*"):
+                return True
+            norm_pat = _re.sub(r"/:[A-Za-z0-9_]+\*", "/*", pat)
+            if norm_pat.endswith("/**"):
+                prefix = norm_pat[:-3].rstrip("/") or "/"
+                if clean_path == prefix or clean_path.startswith(prefix.rstrip("/") + "/"):
+                    return True
+            if norm_pat.endswith("/*"):
+                prefix = norm_pat[:-2].rstrip("/")
+                if prefix and (clean_path == prefix or clean_path.startswith(prefix + "/")):
+                    return True
+            if fnmatch(clean_path, norm_pat):
+                return True
+        return False
+
+    def _apply_security_headers(self, response: Any) -> Any:
+        cfg = getattr(self.config, "security_headers", False)
+        if not cfg or not hasattr(response, "headers"):
+            return response
+        defaults = {
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "strict-origin-when-cross-origin",
+            "X-Frame-Options": "SAMEORIGIN",
+        }
+        headers_to_set = dict(defaults)
+        if isinstance(cfg, dict):
+            headers_to_set.update({str(k): str(v) for k, v in cfg.items()})
+        for hk, hv in headers_to_set.items():
+            if hk not in response.headers:
+                response.headers[hk] = hv
+        return response
+
+    def _ensure_http_middleware_installed(self) -> None:
+        if self._http_middleware_installed or not hasattr(self.fastapi, "middleware"):
+            return
+        self._http_middleware_installed = True
+
+        @self.fastapi.middleware("http")
+        async def _pdu_route_middleware_dispatch(request, call_next):
+            path = str(getattr(getattr(request, "url", None), "path", None) or (getattr(request, "scope", {}) or {}).get("path", "/"))
+            matched = [fn for matchers, fn in self._route_middlewares if self._match_route_pattern(path, matchers)]
+
+            async def _dispatch(idx: int, req):
+                if idx >= len(matched):
+                    return await call_next(req)
+                mw_fn = matched[idx]
+                async def _next(next_req=None):
+                    return await _dispatch(idx + 1, next_req if next_req is not None else req)
+                sig = inspect.signature(mw_fn)
+                if len(sig.parameters) >= 2:
+                    res = mw_fn(req, _next)
+                else:
+                    res = mw_fn(req)
+                res = await res if inspect.isawaitable(res) else res
+                if res is not None:
+                    return res
+                return await _next(req)
+
+            if matched:
+                with self._request_context(request_context(request, self)):
+                    response = await _dispatch(0, request)
+            else:
+                response = await call_next(request)
+            return self._apply_security_headers(response)
+
+    def route_middleware(self, matcher: Optional[Union[str, List[str], Tuple[str, ...]]] = None) -> Callable:
+        """Register route middleware with optional URL glob matchers (Next.js ``middleware.ts`` equivalent)."""
+        if matcher is None:
+            matchers = ["/*"]
+        elif isinstance(matcher, str):
+            matchers = [matcher]
+        else:
+            matchers = [str(m) for m in matcher]
+
+        def decorator(func: Callable) -> Callable:
+            self._route_middlewares.append((matchers, func))
+            self._ensure_http_middleware_installed()
+            return func
+        return decorator
+
+    def sitemap(self, func: Callable) -> Callable:
+        """Decorator registering a dynamic ``/sitemap.xml`` URL provider."""
+        self._sitemap_providers.append(func)
+        return func
+
+    def robots(self, func: Callable) -> Callable:
+        """Decorator registering a dynamic ``/robots.txt`` provider."""
+        self._robots_provider = func
+        return func
+
     def include_router(self, router: Any, **options: Any) -> None:
         """Mount a FastAPI APIRouter directly onto the application."""
         if hasattr(self._engine, "include_router"):
@@ -236,12 +351,103 @@ class App:
             route_name = name or f"static_{clean_url.strip('/').replace('/', '_') or 'root'}"
             self.fastapi.mount(clean_url, StaticFiles(directory=directory, html=html, check_dir=False), name=route_name)
 
+    def not_found(self, func: Callable) -> Callable:
+        """Register a custom HTML 404 Not Found page handler (Next.js ``not-found`` equivalent)."""
+        self._not_found_handler = func
+        self._ensure_error_handlers()
+        return func
+
+    def error_page(self, func: Callable) -> Callable:
+        """Register a custom HTML 500 / route error boundary handler (Next.js ``error`` equivalent)."""
+        self._error_page_handler = func
+        self._ensure_error_handlers()
+        return func
+
+    def _ensure_error_handlers(self) -> None:
+        if self._registered_fastapi_error_handlers:
+            return
+        fastapi_app = getattr(self, "fastapi", None)
+        if fastapi_app is None or not hasattr(fastapi_app, "add_exception_handler"):
+            return
+        self._registered_fastapi_error_handlers = True
+
+        async def _handle_404(request, exc):
+            path = str(getattr(getattr(request, "url", None), "path", "/") or "/")
+            accept = str((getattr(request, "headers", {}) or {}).get("accept", "")).lower()
+            if (
+                path.startswith(self.config.api_prefix)
+                or path.startswith(self.config.internal_prefix)
+                or ("application/json" in accept and "text/html" not in accept)
+            ):
+                return JSONResponse({"detail": getattr(exc, "detail", "Not Found")}, status_code=404)
+            handler = self._not_found_handler
+            if handler is None:
+                return JSONResponse({"detail": "Not Found"}, status_code=404)
+            req = request_context(request, self)
+            session = self._get_session(req)
+            html_out = await self._render_custom_boundary(handler, req, session, exc=exc, default_title="404 - Not Found")
+            return HTMLResponse(html_out, status_code=404, headers={"Cache-Control": "no-store"})
+
+        async def _handle_500(request, exc):
+            path = str(getattr(getattr(request, "url", None), "path", "/") or "/")
+            accept = str((getattr(request, "headers", {}) or {}).get("accept", "")).lower()
+            if (
+                path.startswith(self.config.api_prefix)
+                or path.startswith(self.config.internal_prefix)
+                or ("application/json" in accept and "text/html" not in accept)
+            ):
+                return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
+            handler = self._error_page_handler
+            if handler is None:
+                return PlainTextResponse("Internal Server Error", status_code=500)
+            req = request_context(request, self)
+            session = self._get_session(req)
+            html_out = await self._render_custom_boundary(handler, req, session, exc=exc, default_title="500 - Server Error")
+            return HTMLResponse(html_out, status_code=500, headers={"Cache-Control": "no-store"})
+
+        fastapi_app.add_exception_handler(404, _handle_404)
+        fastapi_app.add_exception_handler(500, _handle_500)
+
+    async def _render_custom_boundary(
+        self,
+        handler: Callable,
+        request: Any,
+        session: Session,
+        *,
+        exc: Any = None,
+        default_title: str = "Error",
+    ) -> str:
+        from .dx import _ContainerContext, _ProceduralPageLayout, _page_config, _resolve_theme_css, _sidebar_components
+        snapshot = self._build_state_snapshot(session)
+        page_components: List[Component] = []
+        tok_sess = _current_session.set(session)
+        tok_snap = _current_snapshot.set(snapshot)
+        try:
+            with _ContainerContext(page_components):
+                res = await self._invoke_callable(handler, request, extra={"error": exc, "exc": exc})
+            if res is None and page_components:
+                res = _ProceduralPageLayout(
+                    sidebar_components=_sidebar_components,
+                    main_components=page_components,
+                    is_wide=(_page_config.get("layout") == "wide"),
+                    theme_css=_resolve_theme_css(_page_config.get("theme", "zinc")),
+                )
+            elif not isinstance(res, Component):
+                res = Component(str(res)) if res is not None else Component("")
+            is_htmx = self._is_partial_htmx_request(request)
+            if is_htmx:
+                return self._renderer.render_fragment(lambda: res, snapshot)
+            return self._renderer.render_page(lambda: res, snapshot, title=default_title)
+        finally:
+            _current_snapshot.reset(tok_snap)
+            _current_session.reset(tok_sess)
+
     def discover_pages(self, pages_dir: str = "pages", base_path: str = "") -> List[Dict[str, Any]]:
         """Auto-discover and register pages from a directory (e.g. 'pages/').
 
-        Supports numbered filenames (e.g. '01_dashboard.py', '02_analytics.py'),
-        module metadata (TITLE, ICON, ROLES, PUBLIC, LAYOUT), and automatic
-        route registration.
+        Supports numbered filenames (e.g. '01_dashboard.py'), Next.js-style
+        ``[slug].py`` / ``[...catchall].py`` dynamic routes, nested ``_layout.py``
+        inheritance, and ``not_found.py`` / ``error.py`` boundary handlers.
         """
         import importlib.util
         import re
@@ -263,7 +469,25 @@ class App:
                 return []
             dir_path = found
 
-        py_files = sorted([f for f in dir_path.glob("*.py") if not f.name.startswith(("_", "."))])
+        def _should_skip(rel_parts: Tuple[str, ...]) -> bool:
+            for idx, part in enumerate(rel_parts):
+                if part == "__pycache__" or part.startswith("."):
+                    return True
+                is_last = (idx == len(rel_parts) - 1)
+                if part.startswith("_") and not (is_last and part == "_layout.py"):
+                    return True
+            return False
+
+        all_py = sorted(
+            [p for p in dir_path.rglob("*.py") if not _should_skip(p.relative_to(dir_path).parts)],
+            key=lambda p: (
+                len(p.relative_to(dir_path).parts),
+                0 if p.name == "_layout.py" else (
+                    1 if p.name in ("loading.py", "error.py", "500.py", "not_found.py", "not-found.py", "404.py", "middleware.py") else 2
+                ),
+                str(p),
+            ),
+        )
         discovered_by_path: Dict[str, Dict[str, Any]] = {}
         already_registered_files = set()
         for r in self._page_router._routes.values():
@@ -275,33 +499,27 @@ class App:
             except Exception:
                 pass
 
-        for p in py_files:
+        for p in all_py:
+            rel = p.relative_to(dir_path)
+            rel_parts = rel.parts
+            stem = p.stem
             p_real = os.path.realpath(str(p))
-            if p_real in already_registered_files:
+
+            # Handle special files: _layout.py, loading.py, middleware.py, not_found.py / 404.py, error.py / 500.py
+            is_special_layout = (p.name == "_layout.py")
+            is_special_loading = (p.name == "loading.py")
+            is_middleware_file = (p.name == "middleware.py" and rel.parent.as_posix() == ".")
+            is_not_found = (p.name in ("not_found.py", "not-found.py", "404.py"))
+            is_error_file = (p.name in ("error.py", "500.py"))
+
+            if not (is_special_layout or is_special_loading or is_middleware_file or is_not_found or is_error_file) and p_real in already_registered_files:
                 continue
 
-            stem = p.stem
-            match = re.match(r"^(\d+)[_-]?(.*)$", stem)
-            if match:
-                order = int(match.group(1))
-                raw_slug = match.group(2)
-            else:
-                order = 999
-                raw_slug = stem
-
-            if raw_slug.lower() in ('home', 'index', 'main') and not base_path:
-                path = "/"
-            else:
-                slug = raw_slug.replace('_', '-').lower()
-                path = f"{base_path}/{slug}".replace('//', '/')
-
-            default_title = raw_slug.replace('_', ' ').replace('-', ' ').title()
-
-            before_routes = dict(self._page_router._routes)
-            mod_name = f"_pdu_page_{p.stem}_{id(self)}"
+            mod_name = f"_pdu_page_{'_'.join(rel.with_suffix('').parts)}_{id(self)}"
             spec = importlib.util.spec_from_file_location(mod_name, str(p))
             if spec is None or spec.loader is None:
                 continue
+            before_routes = dict(self._page_router._routes)
             mod = importlib.util.module_from_spec(spec)
             try:
                 spec.loader.exec_module(mod)
@@ -311,6 +529,71 @@ class App:
                 continue
             already_registered_files.add(p_real)
 
+            if is_special_layout:
+                lfn = next((getattr(mod, c) for c in ("layout", "render", "view") if hasattr(mod, c) and callable(getattr(mod, c))), None)
+                if lfn is not None:
+                    self._dir_layouts[rel.parent.as_posix()] = lfn
+                continue
+
+            if is_special_loading:
+                load_fn = next((getattr(mod, c) for c in ("loading", "render", "view") if hasattr(mod, c) and callable(getattr(mod, c))), None)
+                if load_fn is not None:
+                    self._dir_loading[rel.parent.as_posix()] = load_fn
+                continue
+
+            if is_middleware_file:
+                mw_fn = next((getattr(mod, c) for c in ("middleware", "proxy") if hasattr(mod, c) and callable(getattr(mod, c))), None)
+                if mw_fn is not None and not any(fn is mw_fn for _, fn in self._route_middlewares):
+                    mw_matcher = getattr(mod, "MATCHER", getattr(mod, "matcher", None))
+                    self.route_middleware(matcher=mw_matcher)(mw_fn)
+                continue
+
+            if is_not_found:
+                nfn = next((getattr(mod, c) for c in ("not_found", "page", "render", "view") if hasattr(mod, c) and callable(getattr(mod, c))), None)
+                if nfn is not None:
+                    self.not_found(nfn)
+                continue
+
+            if is_error_file:
+                efn = next((getattr(mod, c) for c in ("error_page", "error", "page", "render", "view") if hasattr(mod, c) and callable(getattr(mod, c))), None)
+                if efn is not None:
+                    self._dir_errors[rel.parent.as_posix()] = efn
+                    if rel.parent.as_posix() == ".":
+                        self.error_page(efn)
+                continue
+
+            route_urls, order, opt_param = fs_path_to_routes(rel_parts)
+            rel_path = route_urls[-1]
+            resolved_urls = [
+                (f"{base_path.rstrip('/')}{ru}".replace("//", "/") if base_path else ru)
+                for ru in route_urls
+            ]
+            path = resolved_urls[0]
+            raw_slug = stem
+            m_num = re.match(r"^(\d+)[_-]?(.*)$", raw_slug)
+            if m_num:
+                raw_slug = m_num.group(2)
+            default_title = raw_slug.replace('_', ' ').replace('-', ' ').strip('[]').title()
+
+            # Build ancestor directory layout chain (outermost -> innermost) and nearest loading.py / error.py
+            dir_chain: List[Callable] = []
+            nearest_loading: Optional[Callable] = None
+            nearest_error: Optional[Callable] = None
+            cur_parent = rel.parent
+            ancestors = []
+            while True:
+                ancestors.append(cur_parent.as_posix())
+                if cur_parent.as_posix() == ".":
+                    break
+                cur_parent = cur_parent.parent
+            for anc in reversed(ancestors):
+                if anc in self._dir_layouts:
+                    dir_chain.append(self._dir_layouts[anc])
+                if anc in self._dir_loading:
+                    nearest_loading = self._dir_loading[anc]
+                if anc in self._dir_errors:
+                    nearest_error = self._dir_errors[anc]
+
             added_paths = [
                 k for k, r in self._page_router._routes.items()
                 if r is not before_routes.get(k)
@@ -318,6 +601,11 @@ class App:
             if added_paths:
                 first_path = added_paths[0]
                 route_obj = self._page_router.get_page(first_path)
+                if route_obj is not None:
+                    if dir_chain and route_obj.layout is None:
+                        route_obj.layout = list(dir_chain)
+                    if nearest_error is not None and route_obj.error_handler is None:
+                        route_obj.error_handler = nearest_error
                 discovered_by_path[first_path] = {
                     'path': first_path,
                     'title': getattr(route_obj, 'title', None) or getattr(mod, 'TITLE', getattr(mod, 'title', default_title)),
@@ -350,9 +638,43 @@ class App:
             icon = getattr(mod, 'ICON', getattr(mod, 'icon', 'file-text'))
             public = getattr(mod, 'PUBLIC', getattr(mod, 'public', False))
             roles = getattr(mod, 'ROLES', getattr(mod, 'roles', ()))
-            layout = getattr(mod, 'LAYOUT', getattr(mod, 'layout', None))
+            explicit_layout = getattr(mod, 'LAYOUT', getattr(mod, 'layout', None))
+            combined_layout: Any = explicit_layout
+            if dir_chain:
+                combined_layout = dir_chain + ([explicit_layout] if explicit_layout else [])
 
-            self.page(path, title=title, layout=layout, public=public, roles=roles)(handler)
+            reg_handler = handler
+            want_stream_page = bool(nearest_loading is not None)
+            if nearest_loading is not None:
+                from functools import wraps
+                def _make_loading_wrapper(target_fn: Callable, fb_fn: Callable) -> Callable:
+                    @wraps(target_fn)
+                    def _wrapped(**kws):
+                        from .dx import suspense, _ContainerContext
+                        from .components.layout import Box
+                        fb_items: List[Component] = []
+                        with _ContainerContext(fb_items):
+                            fb_res = fb_fn()
+                        if fb_res is None:
+                            fb_comp = fb_items[0] if len(fb_items) == 1 else Box(*fb_items)
+                        else:
+                            fb_comp = fb_res if isinstance(fb_res, Component) else Component(str(fb_res))
+                        return suspense(lambda: target_fn(**kws), fallback=fb_comp)
+                    return _wrapped
+                reg_handler = _make_loading_wrapper(handler, nearest_loading)
+
+            for idx_u, reg_url in enumerate(resolved_urls):
+                base_opt_param = opt_param if (opt_param and idx_u == 0) else None
+                self.page(
+                    reg_url,
+                    title=title,
+                    layout=combined_layout,
+                    public=public,
+                    roles=roles,
+                    stream=want_stream_page,
+                    error_handler=nearest_error,
+                    optional_catchall_param=base_opt_param,
+                )(reg_handler)
             discovered_by_path[path] = {
                 'path': path,
                 'title': title,
@@ -368,11 +690,36 @@ class App:
         return discovered
 
 
-    def page(self, path: str, title: Optional[str] = None, layout: Optional[Callable] = None, *, public: bool = False, roles=(), stream: bool = False):
+    def page(
+        self,
+        path: str,
+        title: Optional[str] = None,
+        layout: Optional[Any] = None,
+        *,
+        public: bool = False,
+        roles=(),
+        stream: bool = False,
+        metadata: Optional[Callable] = None,
+        cache_shell: Union[bool, int] = False,
+        locales: Optional[List[str]] = None,
+        error_handler: Optional[Callable] = None,
+        optional_catchall_param: Optional[str] = None,
+    ):
         """Decorator to register a page route."""
         def decorator(func: Callable):
             self._page_security[path] = (public or path == "/login", tuple(roles))
-            self._page_router.add_page(path, func, title=title, layout=layout, stream=stream)
+            self._page_router.add_page(
+                path,
+                func,
+                title=title,
+                layout=layout,
+                stream=stream,
+                metadata=metadata,
+                cache_shell=cache_shell,
+                locales=locales,
+                error_handler=error_handler,
+                optional_catchall_param=optional_catchall_param,
+            )
             self._register_page_route(path)
             return func
         return decorator
@@ -380,13 +727,19 @@ class App:
     def static_page(self, path: str, title: Optional[str] = None, description: str = "",
                     og_image: Optional[str] = None, canonical: Optional[str] = None,
                     sitemap: bool = True, cache_max_age: Optional[int] = None,
-                    revalidate: Union[bool, int, float] = False, **kwargs) -> Callable:
-        """Register a pre-rendered, cacheable HTML page with OpenGraph tags and ISR support.
+                    revalidate: Union[bool, int, float] = False,
+                    tags: Optional[Union[str, List[str], Tuple[str, ...]]] = None,
+                    static_params: Optional[Any] = None, **kwargs) -> Callable:
+        """Register a pre-rendered, cacheable HTML page with OpenGraph tags, ISR tags, and Draft Mode support.
 
         ``revalidate=True`` re-renders on every request while honoring ``ETag`` /
         ``If-None-Match``. Passing a positive number (e.g. ``revalidate=60``) enables
         time-based Incremental Static Regeneration (ISR) with ``stale-while-revalidate``.
+        Pass ``tags=[...]`` to invalidate pages programmatically via ``revalidate_tag(...)``.
+        Pass ``static_params=[{"slug": ...}]`` (or a callable) to enumerate dynamic routes for
+        ``/sitemap.xml`` and ``export_static()`` (Next.js ``generateStaticParams`` equivalent).
         """
+        norm_tags = [tags] if isinstance(tags, str) else list(tags or ())
         def decorator(func: Callable):
             self._static_pages[path] = {
                 'handler': func,
@@ -397,6 +750,9 @@ class App:
                 'sitemap': sitemap,
                 'cache_max_age': cache_max_age,
                 'revalidate': revalidate,
+                'tags': [str(t) for t in norm_tags],
+                'static_params': static_params,
+                'variants': {},
                 'registered_at': time.time(),
                 'rendered_at': 0.0,
                 'html': None,
@@ -464,8 +820,108 @@ class App:
             return None
         return os.path.join(cache_dir, namespace, filename)
 
+    def _draft_token(self) -> str:
+        import hmac
+        import hashlib
+        sec = str(getattr(self.config, 'session_secret', '') or '').encode('utf-8')
+        return hmac.new(sec, b'pdu-draft-mode-v1', hashlib.sha256).hexdigest()
+
+    def enable_draft_mode_headers(self) -> Dict[str, str]:
+        """Return ``Set-Cookie`` header enabling signed Draft / CMS Preview Mode."""
+        return {'Set-Cookie': f'pdu-draft={self._draft_token()}; Path=/; HttpOnly; SameSite=Lax'}
+
+    def disable_draft_mode_headers(self) -> Dict[str, str]:
+        """Return ``Set-Cookie`` header disabling Draft / CMS Preview Mode."""
+        return {'Set-Cookie': 'pdu-draft=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'}
+
+    def _is_draft_request(self, request: Any) -> bool:
+        from .state import _current_draft_mode
+        if _current_draft_mode.get():
+            return True
+        cookies = getattr(request, 'cookies', None) or {}
+        tok = cookies.get('pdu-draft', '')
+        if not tok:
+            raw_cookie = str((getattr(request, 'headers', {}) or {}).get('cookie') or '')
+            for part in raw_cookie.split(';'):
+                part = part.strip()
+                if part.startswith('pdu-draft='):
+                    tok = part.split('=', 1)[1].strip()
+                    break
+        return bool(tok and secrets.compare_digest(str(tok), self._draft_token()))
+
+    def revalidate_path(self, path: str) -> bool:
+        """Purge cached static/ISR HTML for ``path`` across in-memory and shared disk caches."""
+        import hashlib
+        clean = '/' + path.lstrip('/') if path != '/' else '/'
+        now = time.time()
+        record = self._static_pages.get(clean)
+        found = record is not None
+        if record is not None:
+            record['html'] = None
+            record['etag'] = None
+            record['rendered_at'] = 0.0
+        path_hash = hashlib.sha256(clean.encode('utf-8')).hexdigest()[:32]
+        self._static_tag_invalidations[f'__path__:{clean}'] = now
+        cache_file = self._shared_cache_path('isr', f"{path_hash}.json")
+        if cache_file and os.path.isfile(cache_file):
+            try:
+                os.remove(cache_file)
+                found = True
+            except Exception:
+                pass
+        stamp_file = self._shared_cache_path('isr', f"path_{path_hash}.txt")
+        if stamp_file:
+            self._write_cache_atomic(stamp_file, str(now).encode('utf-8'))
+        return found
+
+    def revalidate_tag(self, tag: str) -> int:
+        """Invalidate all ``@static_page(..., tags=[...])`` entries matching ``tag`` across workers."""
+        import hashlib
+        now = time.time()
+        tag_str = str(tag)
+        self._static_tag_invalidations[tag_str] = now
+        tag_hash = hashlib.sha256(tag_str.encode('utf-8')).hexdigest()[:32]
+        stamp_file = self._shared_cache_path('isr', f"tag_{tag_hash}.txt")
+        if stamp_file:
+            self._write_cache_atomic(stamp_file, str(now).encode('utf-8'))
+        cleared = 0
+        for p, rec in self._static_pages.items():
+            if tag_str in (rec.get('tags') or ()):
+                self.revalidate_path(p)
+                cleared += 1
+        return cleared
+
+    def _latest_invalidation_time(self, path: str, tags: List[str]) -> float:
+        import hashlib
+        latest = float(self._static_tag_invalidations.get(f'__path__:{path}', 0.0))
+        for t in tags:
+            latest = max(latest, float(self._static_tag_invalidations.get(t, 0.0)))
+        cache_dir = self._resolve_cache_dir()
+        if cache_dir:
+            path_hash = hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]
+            files = [self._shared_cache_path('isr', f"path_{path_hash}.txt")] + [
+                self._shared_cache_path('isr', f"tag_{hashlib.sha256(t.encode('utf-8')).hexdigest()[:32]}.txt")
+                for t in tags
+            ]
+            for fpath in files:
+                if fpath and os.path.isfile(fpath):
+                    try:
+                        with open(fpath, 'r', encoding='utf-8') as f:
+                            latest = max(latest, float(f.read().strip() or '0'))
+                    except Exception:
+                        pass
+        return latest
+
     def _read_shared_isr(self, path: str, record: Dict[str, Any]) -> None:
         import hashlib
+        tags = list(record.get('tags') or ())
+        inval_at = self._latest_invalidation_time(path, tags)
+        cur_rendered = float(record.get('rendered_at', 0.0))
+        if cur_rendered > 0.0 and inval_at >= cur_rendered:
+            record['html'] = None
+            record['etag'] = None
+            record['rendered_at'] = 0.0
+            cur_rendered = 0.0
         cache_file = self._shared_cache_path('isr', f"{hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]}.json")
         if not cache_file or not os.path.isfile(cache_file):
             return
@@ -473,7 +929,12 @@ class App:
             with open(cache_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             disk_rendered_at = float(data.get('rendered_at', 0.0))
-            if isinstance(data.get('html'), str) and isinstance(data.get('etag'), str) and disk_rendered_at > float(record.get('rendered_at', 0.0)):
+            if (
+                isinstance(data.get('html'), str)
+                and isinstance(data.get('etag'), str)
+                and disk_rendered_at > cur_rendered
+                and disk_rendered_at > inval_at
+            ):
                 record['html'] = data['html']
                 record['etag'] = data['etag']
                 record['rendered_at'] = disk_rendered_at
@@ -490,6 +951,7 @@ class App:
                 'html': record['html'],
                 'etag': record['etag'],
                 'rendered_at': record['rendered_at'],
+                'tags': list(record.get('tags') or ()),
             }).encode('utf-8')
             self._write_cache_atomic(cache_file, payload)
         except Exception:
@@ -525,35 +987,42 @@ class App:
     def _serve_static_page(self, request: Any, path: str) -> Any:
         import hashlib
         import html as html_module
-        record = self._static_pages.get(path)
-        if record is None:
+        from .state import _current_draft_mode
+        base_record = self._static_pages.get(path)
+        if base_record is None:
             return PlainTextResponse('Page not found', status_code=404)
-        revalidate_cfg = record.get('revalidate', False)
+        actual_path = str(getattr(getattr(request, 'url', None), 'path', path) or path) if '{' in path else path
+        if '{' in path:
+            variants = base_record.setdefault('variants', {})
+            record = variants.setdefault(actual_path, {
+                'html': None, 'etag': None, 'rendered_at': 0.0,
+                'tags': base_record.get('tags', []),
+            })
+        else:
+            record = base_record
+        is_draft = self._is_draft_request(request)
+        revalidate_cfg = base_record.get('revalidate', False)
         is_isr_ttl = (
             not isinstance(revalidate_cfg, bool)
             and isinstance(revalidate_cfg, (int, float))
             and float(revalidate_cfg) > 0
         )
         always_revalidate = revalidate_cfg is True
-        if not always_revalidate and (record.get('html') is None or is_isr_ttl):
-            self._read_shared_isr(path, record)
+        if not is_draft and not always_revalidate:
+            self._read_shared_isr(actual_path, record)
         isr_expired = is_isr_ttl and ((time.time() - float(record.get('rendered_at', 0.0))) >= float(revalidate_cfg))
-        if record.get('html') is None or always_revalidate or isr_expired:
+        if is_draft or record.get('html') is None or always_revalidate or isr_expired:
             with self._request_context(request):
-                component = record['handler']()
-                if inspect.isawaitable(component):
-                    import asyncio
-                    try:
-                        loop = asyncio.get_event_loop()
-                        component = (asyncio.run_coroutine_threadsafe(component, loop).result()
-                                     if loop.is_running() else loop.run_until_complete(component))
-                    except RuntimeError:
-                        component = asyncio.run(component)
+                tok_draft = _current_draft_mode.set(is_draft)
+                try:
+                    component = self._invoke_callable_sync(base_record['handler'], request)
+                finally:
+                    _current_draft_mode.reset(tok_draft)
 
-                page_title = record.get('title') or self.config.title
-                canonical = self._absolute_url(request, record.get('canonical') or path)
-                og_image = self._absolute_url(request, record.get('og_image'))
-                description = record.get('description') or self.config.description or ''
+                page_title = base_record.get('title') or self.config.title
+                canonical = self._absolute_url(request, base_record.get('canonical') or actual_path)
+                og_image = self._absolute_url(request, base_record.get('og_image'))
+                description = base_record.get('description') or self.config.description or ''
                 tags = []
                 if description:
                     tags.append(f'<meta name="description" content="{html_module.escape(description, quote=True)}" />')
@@ -572,6 +1041,8 @@ class App:
                     title=page_title,
                     head_extra='\n'.join(tags),
                 )
+            if is_draft:
+                return HTMLResponse(rendered, headers={'Cache-Control': 'no-store', 'X-PyDataUI-Draft': '1'})
             record['html'] = rendered
             record['rendered_at'] = time.time()
             # Component ids are regenerated per render; normalize them so ETags stay
@@ -580,10 +1051,10 @@ class App:
             etag_basis = _re.sub(r'(id="|#)pdu-[A-Za-z0-9_-]+', r'\1pdu-id', rendered)
             record['etag'] = hashlib.sha256(etag_basis.encode('utf-8')).hexdigest()[:32]
             if not always_revalidate:
-                self._write_shared_isr(path, record)
+                self._write_shared_isr(actual_path, record)
 
         etag = record['etag']
-        max_age = record.get('cache_max_age')
+        max_age = base_record.get('cache_max_age')
         if max_age is None:
             max_age = int(revalidate_cfg) if is_isr_ttl else getattr(self.config, 'static_cache_max_age', 3600)
         max_age = int(max_age)
@@ -602,47 +1073,99 @@ class App:
             return Response(status_code=304, headers=headers)
         return HTMLResponse(record['html'], headers=headers)
 
+    @staticmethod
+    def _is_safe_remote_image(src: str, patterns: Any) -> bool:
+        """Validate ``src`` against configured ``image_remote_patterns`` and block private/loopback IPs (SSRF guard)."""
+        import ipaddress
+        import socket
+        from fnmatch import fnmatch
+        from urllib.parse import urlsplit
+        if not patterns:
+            return False
+        try:
+            parsed = urlsplit(src)
+        except Exception:
+            return False
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        host = parsed.hostname.lower()
+        if not any(fnmatch(host, str(pat).lower()) for pat in patterns):
+            return False
+        if parsed.port not in (None, 80, 443):
+            return False
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+        except OSError:
+            return False
+        if not infos:
+            return False
+        for info in infos:
+            ip_str = info[4][0].split("%", 1)[0]
+            try:
+                ip_obj = ipaddress.ip_address(ip_str)
+            except ValueError:
+                return False
+            if (ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local
+                    or ip_obj.is_multicast or ip_obj.is_reserved or ip_obj.is_unspecified):
+                return False
+        return True
+
     def _serve_optimized_image(self, request: Any, src: str, w: Optional[int] = None, q: int = 80) -> Any:
-        """Resize & convert allowed static images to cached WebP (next/image equivalent)."""
+        """Resize & convert allowed static or allowlisted remote images to cached WebP (next/image equivalent)."""
         import hashlib
         import io
-        if not src or not src.startswith('/') or src.startswith('//') or '..' in src.split('/'):
+        from urllib.parse import urlsplit
+        if not src:
             return PlainTextResponse("Invalid image source", status_code=400)
 
-        def _safe_file(root_dir: str, rel_path: str) -> Optional[str]:
-            if not root_dir or not os.path.isdir(root_dir):
-                return None
-            root_real = os.path.realpath(root_dir)
-            cand_real = os.path.realpath(os.path.join(root_real, rel_path.lstrip('/')))
-            if cand_real != root_real and not cand_real.startswith(root_real + os.sep):
-                return None
-            return cand_real if os.path.isfile(cand_real) else None
+        is_remote = src.startswith(("http://", "https://"))
+        if is_remote:
+            if not self._is_safe_remote_image(src, getattr(self.config, 'image_remote_patterns', None)):
+                return PlainTextResponse("Invalid image source", status_code=400)
+        elif not src.startswith('/') or src.startswith('//') or '..' in src.split('/'):
+            return PlainTextResponse("Invalid image source", status_code=400)
 
-        target_file: Optional[str] = None
-        for url_prefix, dir_path in (self.config.static_dirs or {}).items():
-            clean_prefix = '/' + url_prefix.strip('/')
-            if src.startswith(clean_prefix + '/'):
-                target_file = _safe_file(dir_path, src[len(clean_prefix) + 1:])
-                if target_file:
-                    break
-        if target_file is None and self.config.static_dir:
-            internal_static = f"{self.config.internal_prefix}/static/"
-            rel = src[len(internal_static):] if src.startswith(internal_static) else src.lstrip('/')
-            target_file = _safe_file(self.config.static_dir, rel)
-        if target_file is None and os.path.isdir('static'):
-            rel = src[len('/static/'):] if src.startswith('/static/') else src.lstrip('/')
-            target_file = _safe_file('static', rel)
-        if target_file is None:
-            return PlainTextResponse("Image not found", status_code=404)
-
-        try:
-            mtime_ns = os.stat(target_file).st_mtime_ns
-        except OSError:
-            mtime_ns = 0
         clamped_w = max(16, min(4096, int(w))) if w is not None else None
         clamped_q = max(10, min(95, int(q)))
-        cache_key = (target_file, clamped_w, clamped_q, mtime_ns)
-        disk_key = hashlib.sha256(f"{target_file}|{clamped_w}|{clamped_q}|{mtime_ns}".encode('utf-8')).hexdigest()[:32]
+        target_file: Optional[str] = None
+        mtime_ns = 0
+        if is_remote:
+            cache_id = src
+            ext = os.path.splitext(urlsplit(src).path)[1].lower()
+        else:
+            def _safe_file(root_dir: str, rel_path: str) -> Optional[str]:
+                if not root_dir or not os.path.isdir(root_dir):
+                    return None
+                root_real = os.path.realpath(root_dir)
+                cand_real = os.path.realpath(os.path.join(root_real, rel_path.lstrip('/')))
+                if cand_real != root_real and not cand_real.startswith(root_real + os.sep):
+                    return None
+                return cand_real if os.path.isfile(cand_real) else None
+
+            for url_prefix, dir_path in (self.config.static_dirs or {}).items():
+                clean_prefix = '/' + url_prefix.strip('/')
+                if src.startswith(clean_prefix + '/'):
+                    target_file = _safe_file(dir_path, src[len(clean_prefix) + 1:])
+                    if target_file:
+                        break
+            if target_file is None and self.config.static_dir:
+                internal_static = f"{self.config.internal_prefix}/static/"
+                rel = src[len(internal_static):] if src.startswith(internal_static) else src.lstrip('/')
+                target_file = _safe_file(self.config.static_dir, rel)
+            if target_file is None and os.path.isdir('static'):
+                rel = src[len('/static/'):] if src.startswith('/static/') else src.lstrip('/')
+                target_file = _safe_file('static', rel)
+            if target_file is None:
+                return PlainTextResponse("Image not found", status_code=404)
+            try:
+                mtime_ns = os.stat(target_file).st_mtime_ns
+            except OSError:
+                mtime_ns = 0
+            cache_id = target_file
+            ext = os.path.splitext(target_file)[1].lower()
+
+        cache_key = (cache_id, clamped_w, clamped_q, mtime_ns)
+        disk_key = hashlib.sha256(f"{cache_id}|{clamped_w}|{clamped_q}|{mtime_ns}".encode('utf-8')).hexdigest()[:32]
         cached = self._image_cache.get(cache_key)
         if cached is None:
             cached = self._read_shared_image(disk_key)
@@ -653,19 +1176,31 @@ class App:
         if cached is not None:
             payload, mime, etag = cached
         else:
-            ext = os.path.splitext(target_file)[1].lower()
             raw_mime_map = {
                 '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
                 '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
             }
-            if ext == '.svg':
+            if is_remote:
+                import urllib.request
+                req_obj = urllib.request.Request(src, headers={'User-Agent': 'PyDataUI-ImageOptimizer/2.1'})
+                try:
+                    with urllib.request.urlopen(req_obj, timeout=8) as resp_obj:
+                        raw_bytes = resp_obj.read(10 * 1024 * 1024 + 1)
+                except Exception:
+                    return PlainTextResponse("Remote image fetch failed", status_code=502)
+                if len(raw_bytes) > 10 * 1024 * 1024:
+                    return PlainTextResponse("Remote image too large", status_code=413)
+            else:
                 with open(target_file, 'rb') as f:
-                    payload = f.read()
+                    raw_bytes = f.read()
+
+            if ext == '.svg':
+                payload = raw_bytes
                 mime = 'image/svg+xml'
             else:
                 try:
                     from PIL import Image as PILImage
-                    with PILImage.open(target_file) as im:
+                    with PILImage.open(io.BytesIO(raw_bytes)) as im:
                         if clamped_w and im.width > clamped_w:
                             new_h = max(1, int(im.height * (clamped_w / float(im.width))))
                             im = im.resize((clamped_w, new_h), PILImage.Resampling.LANCZOS)
@@ -676,8 +1211,7 @@ class App:
                         payload = buf.getvalue()
                         mime = 'image/webp'
                 except Exception:
-                    with open(target_file, 'rb') as f:
-                        payload = f.read()
+                    payload = raw_bytes
                     mime = raw_mime_map.get(ext, 'application/octet-stream')
             etag = hashlib.sha256(payload).hexdigest()[:24]
             if len(self._image_cache) >= 64:
@@ -691,20 +1225,71 @@ class App:
             return Response(status_code=304, headers=headers)
         return Response(content=payload, status_code=200, media_type=mime, headers=headers)
 
+    def _expand_static_paths(self) -> List[Tuple[str, Dict[str, Any]]]:
+        """Resolve concrete URL paths for all ``@static_page`` entries (including ``static_params``)."""
+        expanded: List[Tuple[str, Dict[str, Any]]] = []
+        for path, record in self._static_pages.items():
+            if '{' not in path:
+                expanded.append((path, record))
+                continue
+            sp = record.get('static_params')
+            if callable(sp):
+                try:
+                    sp = sp()
+                except Exception:
+                    sp = []
+            for p_dict in (sp or ()):
+                if isinstance(p_dict, dict):
+                    try:
+                        expanded.append((path.format(**p_dict), record))
+                    except Exception:
+                        pass
+        return expanded
+
     def _serve_sitemap(self, request: Any) -> Any:
+        import html as _html_mod
         from urllib.parse import quote
         safe_chars = ":/?#[]@!$&'()*+,;=%"
         urls = []
-        for path, record in self._static_pages.items():
+        seen_locs = set()
+
+        def _append_url(path_or_url: str, lastmod: Any = None, changefreq: Any = None, priority: Any = None):
+            loc = self._absolute_url(request, path_or_url) or path_or_url
+            if loc in seen_locs:
+                return
+            seen_locs.add(loc)
+            extra_xml = []
+            if lastmod is not None:
+                lm = (time.strftime("%Y-%m-%d", time.gmtime(float(lastmod)))
+                      if isinstance(lastmod, (int, float)) else str(lastmod))
+                extra_xml.append(f'<lastmod>{_html_mod.escape(lm)}</lastmod>')
+            if changefreq:
+                extra_xml.append(f'<changefreq>{_html_mod.escape(str(changefreq))}</changefreq>')
+            if priority is not None:
+                extra_xml.append(f'<priority>{_html_mod.escape(str(priority))}</priority>')
+            urls.append(f'<url><loc>{_html_mod.escape(quote(loc, safe=safe_chars))}</loc>{"".join(extra_xml)}</url>')
+
+        for path, record in self._expand_static_paths():
             if not record.get('sitemap'):
                 continue
-            loc = self._absolute_url(request, path) or path
-            lastmod = record.get('registered_at')
-            lastmod_tag = (
-                f'<lastmod>{time.strftime("%Y-%m-%d", time.gmtime(float(lastmod)))}</lastmod>'
-                if lastmod else ''
-            )
-            urls.append(f'<url><loc>{quote(loc, safe=safe_chars)}</loc>{lastmod_tag}</url>')
+            _append_url(path, lastmod=record.get('registered_at'))
+
+        for provider in getattr(self, '_sitemap_providers', ()):
+            try:
+                provided = self._invoke_callable_sync(provider, request)
+            except Exception:
+                provided = ()
+            for entry in (provided or ()):
+                if isinstance(entry, str):
+                    _append_url(entry)
+                elif isinstance(entry, dict) and (entry.get('url') or entry.get('loc')):
+                    _append_url(
+                        str(entry.get('url') or entry.get('loc')),
+                        lastmod=entry.get('lastmod'),
+                        changefreq=entry.get('changefreq'),
+                        priority=entry.get('priority'),
+                    )
+
         body = ('<?xml version="1.0" encoding="UTF-8"?>'
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                 + ''.join(urls) + '</urlset>')
@@ -713,9 +1298,124 @@ class App:
 
     def _serve_robots(self, request: Any) -> Any:
         sitemap_url = self._absolute_url(request, '/sitemap.xml') or '/sitemap.xml'
-        body = f'User-agent: *\nAllow: /\nSitemap: {sitemap_url}\n'
+        spec = None
+        if self._robots_provider is not None:
+            try:
+                spec = self._invoke_callable_sync(self._robots_provider, request)
+            except Exception:
+                spec = None
+        if spec is None:
+            spec = getattr(self.config, 'robots', None)
+        if isinstance(spec, str):
+            body = spec if spec.endswith('\n') else spec + '\n'
+        elif isinstance(spec, dict):
+            lines = [f"User-agent: {spec.get('user_agent', '*')}"]
+            for p in (spec.get('allow') or ()):
+                lines.append(f"Allow: {p}")
+            for p in (spec.get('disallow') or ()):
+                lines.append(f"Disallow: {p}")
+            sm = spec.get('sitemap', sitemap_url)
+            if sm:
+                lines.append(f"Sitemap: {self._absolute_url(request, str(sm)) or sm}")
+            body = '\n'.join(lines) + '\n'
+        else:
+            body = f'User-agent: *\nAllow: /\nSitemap: {sitemap_url}\n'
         return Response(content=body, media_type='text/plain',
                         headers={'Cache-Control': 'public, max-age=3600'})
+
+    def _serve_og_image(self, request: Any, title: str = "", subtitle: str = "", theme: str = "dark") -> Any:
+        """Render a dynamic 1200x630 OpenGraph preview card (PNG via Pillow or crisp SVG fallback)."""
+        import html as html_module
+        card_title = (title or self.config.title or "PyDataUI").strip()[:90]
+        card_sub = (subtitle or self.config.description or "Built with PyDataUI").strip()[:140]
+        is_light = str(theme).lower().strip() == "light"
+        bg = (248, 250, 252) if is_light else (12, 12, 18)
+        fg = (15, 23, 42) if is_light else (248, 250, 252)
+        accent = (79, 70, 229) if is_light else (129, 140, 248)
+        sub_fg = (71, 85, 105) if is_light else (148, 163, 184)
+        try:
+            import io
+            from PIL import Image as PILImage, ImageDraw, ImageFont
+            img = PILImage.new("RGB", (1200, 630), bg)
+            draw = ImageDraw.Draw(img)
+            draw.rectangle([(0, 0), (1200, 12)], fill=accent)
+            draw.rectangle([(64, 64), (1136, 566)], outline=accent, width=3)
+            font_lg = ImageFont.load_default(size=46) if "size" in inspect.signature(ImageFont.load_default).parameters else ImageFont.load_default()
+            font_sm = ImageFont.load_default(size=24) if "size" in inspect.signature(ImageFont.load_default).parameters else ImageFont.load_default()
+            draw.text((110, 210), card_title, fill=fg, font=font_lg)
+            draw.text((110, 300), card_sub, fill=sub_fg, font=font_sm)
+            draw.text((110, 490), "pydataui", fill=accent, font=font_sm)
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            return Response(content=buf.getvalue(), status_code=200, media_type="image/png",
+                            headers={"Cache-Control": "public, max-age=86400"})
+        except Exception:
+            bg_hex = "#f8fafc" if is_light else "#09090b"
+            fg_hex = "#0f172a" if is_light else "#f8fafc"
+            sub_hex = "#475569" if is_light else "#94a3b8"
+            svg = (
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">'
+                f'<rect width="1200" height="630" fill="{bg_hex}"/>'
+                f'<rect x="0" y="0" width="1200" height="10" fill="#6366f1"/>'
+                f'<text x="96" y="270" fill="{fg_hex}" font-family="system-ui,sans-serif" font-size="52" font-weight="800">{html_module.escape(card_title)}</text>'
+                f'<text x="96" y="340" fill="{sub_hex}" font-family="system-ui,sans-serif" font-size="26">{html_module.escape(card_sub)}</text>'
+                f'<text x="96" y="530" fill="#818cf8" font-family="system-ui,sans-serif" font-size="22" font-weight="700">PyDataUI</text>'
+                f'</svg>'
+            )
+            return Response(content=svg, status_code=200, media_type="image/svg+xml",
+                            headers={"Cache-Control": "public, max-age=86400"})
+
+    def export_static(self, output_dir: str = "dist", *, extra_paths: Optional[List[str]] = None) -> Dict[str, Any]:
+        """Export ``@static_page`` routes, sitemap, robots.txt, and static assets into static HTML."""
+        import shutil
+        from pathlib import Path
+        from fastapi.testclient import TestClient
+
+        out = Path(output_dir).resolve()
+        out.mkdir(parents=True, exist_ok=True)
+        client = TestClient(self.fastapi)
+        exported_pages: List[str] = []
+
+        target_paths = [p for p, _ in self._expand_static_paths()]
+        for ep in (extra_paths or ()):
+            if ep not in target_paths:
+                target_paths.append(ep)
+        for p in target_paths:
+            resp = client.get(p)
+            if resp.status_code != 200:
+                continue
+            rel = p.strip("/")
+            dest = (out / "index.html") if not rel else (out / rel / "index.html")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(resp.text, encoding="utf-8")
+            exported_pages.append(p)
+
+        for special in ("/sitemap.xml", "/robots.txt"):
+            r = client.get(special)
+            if r.status_code == 200:
+                (out / special.lstrip("/")).write_bytes(r.content)
+
+        # Export bundled runtime static assets & compiled CSS cleanly
+        pkg_static = Path(__file__).resolve().parent / "styling"
+        asset_out = out / self.config.internal_prefix.lstrip("/") / "static"
+        asset_out.mkdir(parents=True, exist_ok=True)
+        asset_pairs = [
+            (pkg_static / "css" / "pydataui.css", asset_out / "pydataui.css"),
+            (pkg_static / "js" / "htmx.min.js", asset_out / "htmx.min.js"),
+            (pkg_static / "js" / "pdu-bridge.js", asset_out / "js" / "pdu-bridge.js"),
+            (pkg_static / "js" / "alpine.min.js", asset_out / "js" / "alpine.min.js"),
+            (pkg_static / "js" / "chart.umd.min.js", asset_out / "js" / "chart.umd.min.js"),
+            (pkg_static / "js" / "htmx-ws.js", asset_out / "js" / "htmx-ws.js"),
+        ]
+        copied_assets = 0
+        for src_p, dst_p in asset_pairs:
+            if src_p.is_file():
+                dst_p.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_p, dst_p)
+                copied_assets += 1
+        if os.path.isdir("static"):
+            shutil.copytree("static", out / "static", dirs_exist_ok=True)
+        return {"output_dir": str(out), "pages": exported_pages, "assets_copied": copied_assets}
 
     def channel(self, channel_name: str) -> Callable:
         """Register a WebSocket streaming generator or handler on this application."""
@@ -1171,6 +1871,10 @@ class App:
         def image_optimizer_handler(request, src: str = "", w: Optional[int] = None, q: int = 80):
             return self._serve_optimized_image(request, src=src, w=w, q=q)
 
+        @self._engine.get(f'{self.config.internal_prefix}/og')
+        def og_image_handler(request, title: str = "", subtitle: str = "", theme: str = "dark"):
+            return self._serve_og_image(request, title=title, subtitle=subtitle, theme=theme)
+
         @self._engine.get(f'{self.config.internal_prefix}/health')
         def internal_health(request):
             return {
@@ -1208,6 +1912,9 @@ class App:
                     }
                 ]
             }
+            custom_manifest = getattr(self.config, 'manifest', None)
+            if isinstance(custom_manifest, dict):
+                manifest_data.update(custom_manifest)
             return Response(
                 content=json.dumps(manifest_data),
                 media_type="application/manifest+json",
@@ -1310,11 +2017,347 @@ self.addEventListener('fetch', (event) => {
                 yield tail_shell.encode('utf-8')
 
         headers = {
-            'Set-Cookie': self._session_cookie(session),
             'Cache-Control': 'no-store',
             'X-Accel-Buffering': 'no',
         }
+        ppr_ttl = getattr(self, '_pending_ppr_ttl', None)
+        if ppr_ttl:
+            headers['Cache-Control'] = f'public, s-maxage={ppr_ttl}, stale-while-revalidate={ppr_ttl * 2}'
+            headers['X-PyDataUI-PPR'] = 'shell'
+        else:
+            headers['Set-Cookie'] = self._session_cookie(session)
         return StreamingResponse(_stream_body(), status_code=200, media_type='text/html; charset=utf-8', headers=headers)
+
+    def _resolve_request_locale(self, request: Any, url_locale: Optional[str] = None) -> str:
+        default_loc = str(getattr(self.config, 'default_locale', 'en') or 'en')
+        if url_locale:
+            return str(url_locale)
+        try:
+            qp = getattr(request, 'query_params', None) or {}
+            q_lang = qp.get('lang')
+            if q_lang:
+                return str(q_lang)
+        except Exception:
+            pass
+        supported = [str(x).lower() for x in (getattr(self.config, 'locales', None) or ())]
+        cookies = getattr(request, 'cookies', None) or {}
+        c_lang = cookies.get('pdu_locale')
+        if c_lang and (not supported or str(c_lang).lower() in supported):
+            return str(c_lang)
+        headers_req = getattr(request, 'headers', {}) or {}
+        accept_lang = str(headers_req.get('accept-language') or headers_req.get('Accept-Language') or '')
+        if accept_lang and supported:
+            for item in accept_lang.split(','):
+                tag = item.split(';', 1)[0].strip().lower()
+                if tag in supported:
+                    return tag
+                base_tag = tag.split('-', 1)[0]
+                if base_tag in supported:
+                    return base_tag
+        return default_loc
+
+    @staticmethod
+    def _coerce_param(val: Any, annotation: Any) -> Any:
+        if not isinstance(val, str):
+            return val
+        if annotation is int or annotation == 'int':
+            try:
+                return int(val)
+            except ValueError:
+                return val
+        if annotation is float or annotation == 'float':
+            try:
+                return float(val)
+            except ValueError:
+                return val
+        if annotation is bool or annotation == 'bool':
+            return val.lower() in ('1', 'true', 'yes', 'on')
+        return val
+
+    @classmethod
+    def _prepare_call_kwargs(cls, fn: Callable, request: Any, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        sig = inspect.signature(fn)
+        path_params = dict(getattr(request, 'path_params', None) or {})
+        extra_dict = dict(extra or {})
+        call_kwargs: Dict[str, Any] = {}
+        has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+        for name, param in sig.parameters.items():
+            if name in ('self', 'cls') or param.kind == inspect.Parameter.VAR_KEYWORD:
+                continue
+            if name == 'request':
+                call_kwargs['request'] = request
+            elif name in extra_dict:
+                call_kwargs[name] = extra_dict[name]
+            elif name in path_params:
+                call_kwargs[name] = cls._coerce_param(path_params[name], param.annotation)
+        if has_var_kw:
+            for k, v in path_params.items():
+                if k not in call_kwargs:
+                    call_kwargs[k] = v
+            for k, v in extra_dict.items():
+                if k not in call_kwargs:
+                    call_kwargs[k] = v
+        return call_kwargs
+
+    async def _invoke_callable(self, fn: Callable, request: Any, extra: Optional[Dict[str, Any]] = None) -> Any:
+        res = fn(**self._prepare_call_kwargs(fn, request, extra=extra))
+        return await res if inspect.isawaitable(res) else res
+
+    def _invoke_callable_sync(self, fn: Callable, request: Any, extra: Optional[Dict[str, Any]] = None) -> Any:
+        res = fn(**self._prepare_call_kwargs(fn, request, extra=extra))
+        if inspect.isawaitable(res):
+            import asyncio
+            try:
+                loop = asyncio.get_event_loop()
+                return (asyncio.run_coroutine_threadsafe(res, loop).result()
+                        if loop.is_running() else loop.run_until_complete(res))
+            except RuntimeError:
+                return asyncio.run(res)
+        return res
+
+    @staticmethod
+    def _inject_outlet_child(root_comp: Any, child: Any) -> bool:
+        """If ``root_comp`` contains a ``pdu.outlet`` container, place ``child`` inside it."""
+        if root_comp is None or not isinstance(child, Component):
+            return False
+        queue = [root_comp]
+        visited = set()
+        while queue:
+            node = queue.pop(0)
+            if id(node) in visited:
+                continue
+            visited.add(id(node))
+            if str(getattr(node, 'dom_id', '')).startswith('pdu-outlet-') and hasattr(node, 'children_list'):
+                node.children_list = [child]
+                return True
+            for attr_name in ('children_list', 'children'):
+                sub = getattr(node, attr_name, None)
+                if isinstance(sub, list):
+                    for item in sub:
+                        if isinstance(item, Component):
+                            queue.append(item)
+        return False
+
+    async def _apply_layout_async(self, component: Any, layout_spec: Any, request: Any) -> Any:
+        if not layout_spec or isinstance(component, (Response, HTMLResponse, PlainTextResponse, RedirectResponse, JSONResponse, StreamingResponse)):
+            return component
+        chain = list(layout_spec) if isinstance(layout_spec, (list, tuple)) else [layout_spec]
+        cur = component
+        from .dx import _ContainerContext
+        from .components.layout import Box
+        for layout_fn in reversed(chain):
+            if not callable(layout_fn):
+                continue
+            items: List[Component] = []
+            with _ContainerContext(items):
+                wrapped = await self._invoke_callable(layout_fn, request, extra={'children': cur})
+            if wrapped is not None:
+                self._inject_outlet_child(wrapped, cur)
+                cur = wrapped
+            elif items:
+                layout_box = Box(*items)
+                if not self._inject_outlet_child(layout_box, cur):
+                    cur = Box(*items, cur) if isinstance(cur, Component) else layout_box
+                else:
+                    cur = layout_box
+        return cur
+
+    def _apply_layout_sync(self, component: Any, layout_spec: Any, request: Any) -> Any:
+        if not layout_spec or isinstance(component, (Response, HTMLResponse, PlainTextResponse, RedirectResponse, JSONResponse, StreamingResponse)):
+            return component
+        chain = list(layout_spec) if isinstance(layout_spec, (list, tuple)) else [layout_spec]
+        cur = component
+        from .dx import _ContainerContext
+        from .components.layout import Box
+        for layout_fn in reversed(chain):
+            if not callable(layout_fn):
+                continue
+            items: List[Component] = []
+            with _ContainerContext(items):
+                wrapped = self._invoke_callable_sync(layout_fn, request, extra={'children': cur})
+            if wrapped is not None:
+                self._inject_outlet_child(wrapped, cur)
+                cur = wrapped
+            elif items:
+                layout_box = Box(*items)
+                if not self._inject_outlet_child(layout_box, cur):
+                    cur = Box(*items, cur) if isinstance(cur, Component) else layout_box
+                else:
+                    cur = layout_box
+        return cur
+
+    def _format_metadata_head(self, meta_val: Any, request: Any, default_title: str) -> Tuple[str, str]:
+        import html as html_module
+        if not isinstance(meta_val, dict):
+            return default_title, ""
+        title = str(meta_val.get('title') or default_title)
+        tags: List[str] = []
+        desc = meta_val.get('description')
+        if desc:
+            tags.append(f'<meta name="description" content="{html_module.escape(str(desc), quote=True)}" />')
+            tags.append(f'<meta property="og:description" content="{html_module.escape(str(desc), quote=True)}" />')
+        tags.append(f'<meta property="og:title" content="{html_module.escape(title, quote=True)}" />')
+        og_img = self._absolute_url(request, meta_val.get('og_image')) if meta_val.get('og_image') else None
+        if og_img:
+            tags.append(f'<meta property="og:image" content="{html_module.escape(str(og_img), quote=True)}" />')
+            tags.append('<meta name="twitter:card" content="summary_large_image" />')
+        canon = self._absolute_url(request, meta_val.get('canonical')) if meta_val.get('canonical') else None
+        if canon:
+            tags.append(f'<meta property="og:url" content="{html_module.escape(str(canon), quote=True)}" />')
+            tags.append(f'<link rel="canonical" href="{html_module.escape(str(canon), quote=True)}" />')
+        if meta_val.get('head_extra'):
+            tags.append(str(meta_val['head_extra']))
+        return title, '\n'.join(tags)
+
+    def _build_hreflang_head(self, request: Any, base_path: str, page_locales: Any, active_url_locale: Optional[str] = None) -> str:
+        """Emit SEO ``<link rel="alternate" hreflang="...">`` tags when multiple i18n locales are configured."""
+        import html as html_module
+        locs = [str(l).strip().strip('/') for l in (page_locales or ()) if str(l).strip()]
+        if len(locs) <= 1:
+            return ""
+        req_path = str(getattr(getattr(request, 'url', None), 'path', '') or base_path)
+        if active_url_locale and req_path.startswith(f"/{active_url_locale}/"):
+            req_path = req_path[len(active_url_locale) + 1:]
+        elif active_url_locale and req_path == f"/{active_url_locale}":
+            req_path = "/"
+        clean_base = req_path if req_path.startswith('/') else '/' + req_path
+        if '{' in clean_base:
+            clean_base = base_path if base_path.startswith('/') else '/' + base_path
+        default_loc = str(getattr(self.config, 'default_locale', locs[0]) or locs[0]).strip().strip('/')
+        links = []
+        for loc in dict.fromkeys(locs):
+            loc_path = f"/{loc}" if clean_base == "/" else f"/{loc}{clean_base}"
+            href = self._absolute_url(request, loc_path) or loc_path
+            links.append(f'<link rel="alternate" hreflang="{html_module.escape(loc, quote=True)}" href="{html_module.escape(href, quote=True)}" />')
+        xdef_path = clean_base if default_loc not in locs else (f"/{default_loc}" if clean_base == "/" else f"/{default_loc}{clean_base}")
+        xdef_href = self._absolute_url(request, xdef_path) or xdef_path
+        links.append(f'<link rel="alternate" hreflang="x-default" href="{html_module.escape(xdef_href, quote=True)}" />')
+        return '\n'.join(links)
+
+    @staticmethod
+    def _finalize_boundary_component(res: Any, captured_items: List[Component]) -> Any:
+        from .components.layout import Box
+        if res is not None:
+            return res if isinstance(res, Component) else Component(str(res))
+        if captured_items:
+            return captured_items[0] if len(captured_items) == 1 else Box(*captured_items)
+        return Component("")
+
+    def _build_default_error_html(self, path: str, exc: Exception, is_htmx: bool) -> str:
+        import html
+        import linecache
+        import traceback
+        tb_str = traceback.format_exc() if self.config.debug else ''
+        code_frame_html = ''
+        if self.config.debug:
+            try:
+                tb_exc = traceback.TracebackException.from_exception(exc)
+                frames = list(tb_exc.stack)
+                target_frame = None
+                for fr in reversed(frames):
+                    if fr.filename and 'site-packages' not in fr.filename:
+                        target_frame = fr
+                        break
+                if target_frame is None and frames:
+                    target_frame = frames[-1]
+                if target_frame and target_frame.lineno:
+                    ln = int(target_frame.lineno)
+                    start_ln = max(1, ln - 3)
+                    lines = linecache.getlines(target_frame.filename)
+                    if lines:
+                        snippet_rows = []
+                        for cur_ln in range(start_ln, min(len(lines), ln + 3) + 1):
+                            raw_code = lines[cur_ln - 1].rstrip('\r\n')
+                            hl = ' bg-red-200/80 font-bold text-red-950' if cur_ln == ln else ''
+                            marker = '&gt;' if cur_ln == ln else ' '
+                            snippet_rows.append(
+                                f'<div class="px-2 py-0.5{hl}">{marker} {cur_ln:4d} | {html.escape(raw_code)}</div>'
+                            )
+                        code_frame_html = (
+                            f'<div class="pdu-dev-error-frame mt-3 rounded border border-red-200 bg-white/80 overflow-x-auto font-mono text-xs">'
+                            f'<div class="px-3 py-1.5 bg-red-100/80 text-red-800 border-b border-red-200 font-semibold">'
+                            f'{html.escape(target_frame.filename)}:{ln} in {html.escape(target_frame.name)}()</div>'
+                            f'{"".join(snippet_rows)}</div>'
+                        )
+            except Exception:
+                code_frame_html = ''
+        error_body = (
+            f'<div class="pdu-error-boundary p-6 bg-red-50 border border-red-200 rounded-lg text-red-900 m-8 shadow-md max-w-4xl mx-auto font-sans">'
+            f'<h2 class="font-bold text-xl text-red-700 flex items-center gap-2">⚠️ PyDataUI Application Error</h2>'
+            f'<p class="mt-2 text-sm text-red-600 font-medium">An error occurred while rendering <code>{html.escape(path)}</code>:</p>'
+            f'<div class="mt-2 font-bold text-red-800 text-sm bg-red-100 p-2 rounded">{html.escape(type(exc).__name__ if self.config.debug else "Error")}: {html.escape(str(exc) if self.config.debug else "An internal error occurred")}</div>'
+            f'{code_frame_html}'
+            f'<pre class="mt-3 p-4 bg-red-100/60 rounded text-xs overflow-auto font-mono text-red-900 max-h-96">{html.escape(tb_str)}</pre>'
+            f'<button class="mt-4 px-4 py-2 bg-red-600 text-white rounded text-sm font-medium hover:bg-red-700 transition" onclick="window.location.reload()">Reload Page</button>'
+            f'</div>'
+        )
+        if is_htmx:
+            return error_body
+        prefix = getattr(self.config, 'root_path', '') or ''
+        if _current_root_path.get():
+            prefix = _current_root_path.get()
+        prefix = prefix.rstrip('/')
+        from .compiler.templates import get_base_html
+        return get_base_html(
+            title="Error - " + self.config.title,
+            content=error_body,
+            css_url=f'{prefix}{self.config.internal_prefix}/static/pydataui.css',
+            htmx_url=f'{prefix}{self.config.internal_prefix}/static/htmx.min.js',
+            bridge_url=f'{prefix}{self.config.internal_prefix}/static/js/pdu-bridge.js',
+            theme=getattr(self.config, 'theme', 'light'),
+            palette=getattr(self.config, 'palette', 'zinc'),
+        )
+
+    def _finalize_page_response(
+        self,
+        content: str,
+        request: Any,
+        session: Session,
+        target_page: Any,
+        public: bool,
+        is_htmx: bool,
+        render_failed: bool,
+        *,
+        want_stream: bool = False,
+        stream_slots: Optional[List[Tuple[str, Callable]]] = None,
+        snapshot: Optional[Dict[str, Any]] = None,
+        root_path: str = '',
+        eval_stream_fn: Optional[Callable] = None,
+    ) -> Any:
+        cookies = getattr(request, 'cookies', None) or {}
+        has_sess_cookie = bool(cookies.get('pdu-session'))
+        if not has_sess_cookie:
+            raw_c = str((getattr(request, 'headers', {}) or {}).get('cookie') or '')
+            has_sess_cookie = 'pdu-session=' in raw_c
+        cache_shell = getattr(target_page, 'cache_shell', False)
+        is_anon_ppr = bool(
+            cache_shell
+            and (public or getattr(self._page_router.get_page(target_page.path), 'cache_shell', False))
+            and not is_htmx
+            and not render_failed
+            and not self._is_draft_request(request)
+            and not has_sess_cookie
+        )
+        ppr_ttl = (60 if isinstance(cache_shell, bool) else max(1, int(cache_shell))) if is_anon_ppr else None
+        if want_stream and stream_slots and not render_failed and eval_stream_fn is not None:
+            self._pending_ppr_ttl = ppr_ttl
+            try:
+                return self._build_stream_ssr_response(
+                    content, stream_slots, session, snapshot or {}, root_path, eval_stream_fn
+                )
+            finally:
+                self._pending_ppr_ttl = None
+        if is_anon_ppr and ppr_ttl:
+            return HTMLResponse(
+                content=content,
+                status_code=200,
+                headers={
+                    'Cache-Control': f'public, s-maxage={ppr_ttl}, stale-while-revalidate={ppr_ttl * 2}',
+                    'X-PyDataUI-PPR': 'shell',
+                },
+            )
+        resp_headers = {"Set-Cookie": self._session_cookie(session), "Cache-Control": "no-store"}
+        return HTMLResponse(content=content, status_code=500 if render_failed else 200, headers=resp_headers)
 
     @staticmethod
     def _is_partial_htmx_request(request: Any) -> bool:
@@ -1325,78 +2368,64 @@ self.addEventListener('fetch', (event) => {
         return hx_req and not hx_boosted
 
     def _register_page_route(self, path: str):
-        """Register (or replace) a page route on the ASGI engine without duplicating FastAPI entries."""
+        """Register (or replace) a page route (plus optional i18n locale prefixes) without duplicating FastAPI entries."""
         page = self._page_router.get_page(path)
         public, roles = self._page_security[path]
+        page_locales = getattr(page, 'locales', None) or getattr(self.config, 'locales', None) or ()
+        variants: List[Tuple[str, Optional[str]]] = [(path, None)]
+        for loc in page_locales:
+            clean_loc = str(loc).strip().strip('/')
+            if not clean_loc:
+                continue
+            loc_path = f"/{clean_loc}" if path == "/" else f"/{clean_loc}{path}"
+            if all(v[0] != loc_path for v in variants):
+                variants.append((loc_path, clean_loc))
+
         router_routes = getattr(getattr(self.fastapi, 'router', None), 'routes', None)
+        variant_paths = {vp for vp, _ in variants}
         if isinstance(router_routes, list):
             router_routes[:] = [
                 r for r in router_routes
-                if not (getattr(r, 'path', None) == path and 'GET' in (getattr(r, 'methods', None) or ()))
+                if not (getattr(r, 'path', None) in variant_paths and 'GET' in (getattr(r, 'methods', None) or ()))
             ]
-        
-        if inspect.iscoroutinefunction(page.handler) or getattr(page, 'stream', False):
-            @self._engine.get(path)
-            async def page_handler(request):
-                import asyncio
-                request = request_context(request, self)
-                def authorize():
-                    session = self._get_session(request)
-                    with session.lock:
-                        return self._guard_request(request, session, roles=roles, public=public)
-                denied = await asyncio.to_thread(authorize)
-                session = self._get_session(request)
-                if denied is not None:
-                    headers_req = getattr(request, 'headers', {}) or {}
-                    accept = headers_req.get('accept') or headers_req.get('Accept') or headers_req.get('sec-fetch-dest') or ''
-                    if (getattr(denied, 'status_code', None) == 401
-                            and ('text/html' in str(accept).lower() or accept == 'document')
-                            and self._page_router.get_page('/login')
-                            and path != '/login'):
-                        return self._login_redirect(request, session, path)
-                    return denied
-                with self._request_context(request):
-                    return await render_page_async(request, session)
-        else:
-            @self._engine.get(path)
-            def page_handler(request):
-                request = request_context(request, self)
-                session = self._get_session(request)
-                with session.lock:
-                    denied = self._guard_request(request, session, roles=roles, public=public)
-                    if denied is not None:
-                        headers_req = getattr(request, 'headers', {}) or {}
-                        accept = headers_req.get('accept') or headers_req.get('Accept') or headers_req.get('sec-fetch-dest') or ''
-                        if (getattr(denied, 'status_code', None) == 401
-                                and ('text/html' in str(accept).lower() or accept == 'document')
-                                and self._page_router.get_page('/login')
-                                and path != '/login'):
-                            return self._login_redirect(request, session, path)
-                        return denied
-                    with self._request_context(request):
-                        return render_page(request, session)
 
-        async def render_page_async(request, session):
+        async def render_page_async(request, session, url_locale: Optional[str] = None):
+            from .state import _current_locale, _request_cache, NotFoundSignal
             session.current_page = path
-            
             scope = getattr(request, 'scope', None) or {}
             root_path = scope.get('root_path', '') or getattr(self.config, 'root_path', '') or ''
+            locale = self._resolve_request_locale(request, url_locale=url_locale)
             token_root = _current_root_path.set(root_path)
+            token_loc = _current_locale.set(locale)
+            token_rc = _request_cache.set({})
             snapshot = self._build_state_snapshot(session)
             token_sess = _current_session.set(session)
             token_snap = _current_snapshot.set(snapshot)
             is_htmx = self._is_partial_htmx_request(request)
-            import html
             render_failed = False
             target_page = self._page_router.get_page(path) or page
             from .dx import _active_stream_slots, _eval_suspense_slot_async
             stream_slots: List[Tuple[str, Callable]] = []
             want_stream = bool(getattr(target_page, 'stream', False) and not is_htmx)
             token_stream = _active_stream_slots.set(stream_slots) if want_stream else None
+            opt_extra = {target_page.optional_catchall_param: ""} if getattr(target_page, 'optional_catchall_param', None) else None
             try:
-                res = (target_page.handler(request=request) if 'request' in inspect.signature(target_page.handler).parameters
-                       else target_page.handler())
-                component = await res if inspect.isawaitable(res) else res
+                try:
+                    component = await self._invoke_callable(target_page.handler, request, extra=opt_extra)
+                except NotFoundSignal:
+                    raise
+                except Exception as page_exc:
+                    seg_err_fn = getattr(target_page, 'error_handler', None)
+                    if seg_err_fn is None:
+                        raise
+                    render_failed = True
+                    from .dx import _ContainerContext
+                    err_items: List[Component] = []
+                    with _ContainerContext(err_items):
+                        err_res = await self._invoke_callable(seg_err_fn, request, extra={"error": page_exc, "exc": page_exc})
+                    component = self._finalize_boundary_component(err_res, err_items)
+                if getattr(target_page, 'layout', None) is not None:
+                    component = await self._apply_layout_async(component, target_page.layout, request)
                 if isinstance(component, (Response, HTMLResponse, PlainTextResponse,
                                           RedirectResponse, JSONResponse, StreamingResponse)):
                     return component
@@ -1404,86 +2433,77 @@ self.addEventListener('fetch', (event) => {
                 if is_htmx:
                     content = self._renderer.render_fragment(render_handler, snapshot)
                 else:
-                    title = target_page.title or self.config.title
-                    content = self._renderer.render_page(render_handler, snapshot, title=title)
+                    base_title = target_page.title or self.config.title
+                    head_extra = ''
+                    if callable(getattr(target_page, 'metadata', None)):
+                        meta_res = await self._invoke_callable(target_page.metadata, request, extra=opt_extra)
+                        base_title, head_extra = self._format_metadata_head(meta_res, request, base_title)
+                    hreflang_head = self._build_hreflang_head(request, path, page_locales, active_url_locale=url_locale)
+                    if hreflang_head:
+                        head_extra = f"{head_extra}\n{hreflang_head}".strip()
+                    content = self._renderer.render_page(render_handler, snapshot, title=base_title, head_extra=head_extra)
+            except NotFoundSignal:
+                if self._not_found_handler is not None:
+                    nf_html = await self._render_custom_boundary(self._not_found_handler, request, session, default_title="404 - Not Found")
+                    return HTMLResponse(nf_html, status_code=404, headers={"Cache-Control": "no-store"})
+                return PlainTextResponse("Not Found", status_code=404)
             except Exception as e:
                 render_failed = True
                 import traceback
                 print(f"\n[PyDataUI Render Error] In page handler for '{path}': {e}")
                 traceback.print_exc()
-                tb_str = traceback.format_exc() if self.config.debug else ''
-                error_body = (
-                    f'<div class="pdu-error-boundary p-6 bg-red-50 border border-red-200 rounded-lg text-red-900 m-8 shadow-md max-w-4xl mx-auto font-sans">'
-                    f'<h2 class="font-bold text-xl text-red-700 flex items-center gap-2">⚠️ PyDataUI Application Error</h2>'
-                    f'<p class="mt-2 text-sm text-red-600 font-medium">An error occurred while rendering <code>{html.escape(path)}</code>:</p>'
-                    f'<div class="mt-2 font-bold text-red-800 text-sm bg-red-100 p-2 rounded">{html.escape(type(e).__name__ if self.config.debug else "Error")}: {html.escape(str(e) if self.config.debug else "An internal error occurred")}</div>'
-                    f'<pre class="mt-3 p-4 bg-red-100/60 rounded text-xs overflow-auto font-mono text-red-900 max-h-96">{html.escape(tb_str)}</pre>'
-                    f'<button class="mt-4 px-4 py-2 bg-red-600 text-white rounded text-sm font-medium hover:bg-red-700 transition" onclick="window.location.reload()">Reload Page</button>'
-                    f'</div>'
-                )
-                if is_htmx:
-                    content = error_body
+                if self._error_page_handler is not None:
+                    content = await self._render_custom_boundary(self._error_page_handler, request, session, exc=e, default_title="Error - " + self.config.title)
                 else:
-                    prefix = getattr(self.config, 'root_path', '') or ''
-                    if _current_root_path.get():
-                        prefix = _current_root_path.get()
-                    prefix = prefix.rstrip('/')
-                    css_url = f'{prefix}{self.config.internal_prefix}/static/pydataui.css'
-                    htmx_url = f'{prefix}{self.config.internal_prefix}/static/htmx.min.js'
-                    bridge_url = f'{prefix}{self.config.internal_prefix}/static/js/pdu-bridge.js'
-                    from .compiler.templates import get_base_html
-                    content = get_base_html(
-                        title="Error - " + self.config.title,
-                        content=error_body,
-                        css_url=css_url,
-                        htmx_url=htmx_url,
-                        bridge_url=bridge_url,
-                        theme=getattr(self.config, 'theme', 'light'),
-                        palette=getattr(self.config, 'palette', 'zinc')
-                    )
+                    content = self._build_default_error_html(path, e, is_htmx)
             finally:
                 if token_stream is not None:
                     _active_stream_slots.reset(token_stream)
                 _current_session.reset(token_sess)
                 _current_snapshot.reset(token_snap)
+                _request_cache.reset(token_rc)
+                _current_locale.reset(token_loc)
                 _current_root_path.reset(token_root)
 
-            if want_stream and stream_slots and not render_failed:
-                return self._build_stream_ssr_response(
-                    content, stream_slots, session, snapshot, root_path, _eval_suspense_slot_async
-                )
-            resp_headers = {"Set-Cookie": self._session_cookie(session), "Cache-Control": "no-store"}
-            return HTMLResponse(content=content, status_code=500 if render_failed else 200, headers=resp_headers)
+            return self._finalize_page_response(
+                content, request, session, target_page, public, is_htmx, render_failed,
+                want_stream=want_stream, stream_slots=stream_slots, snapshot=snapshot,
+                root_path=root_path, eval_stream_fn=_eval_suspense_slot_async,
+            )
 
-        def render_page(request, session):
+        def render_page(request, session, url_locale: Optional[str] = None):
+            from .state import _current_locale, _request_cache, NotFoundSignal
             session.current_page = path
-            
             scope = getattr(request, 'scope', None) or {}
             root_path = scope.get('root_path', '') or getattr(self.config, 'root_path', '') or ''
+            locale = self._resolve_request_locale(request, url_locale=url_locale)
             token_root = _current_root_path.set(root_path)
+            token_loc = _current_locale.set(locale)
+            token_rc = _request_cache.set({})
             snapshot = self._build_state_snapshot(session)
             token_sess = _current_session.set(session)
             token_snap = _current_snapshot.set(snapshot)
             is_htmx = self._is_partial_htmx_request(request)
-            import html
             render_failed = False
             target_page = self._page_router.get_page(path) or page
+            opt_extra = {target_page.optional_catchall_param: ""} if getattr(target_page, 'optional_catchall_param', None) else None
             try:
-                res = (target_page.handler(request=request) if 'request' in inspect.signature(target_page.handler).parameters
-                       else target_page.handler())
-                if inspect.isawaitable(res):
-                    import asyncio
-                    try:
-                        loop = asyncio.get_event_loop()
-                        if loop.is_running():
-                            fut = asyncio.run_coroutine_threadsafe(res, loop)
-                            component = fut.result()
-                        else:
-                            component = loop.run_until_complete(res)
-                    except RuntimeError:
-                        component = asyncio.run(res)
-                else:
-                    component = res
+                try:
+                    component = self._invoke_callable_sync(target_page.handler, request, extra=opt_extra)
+                except NotFoundSignal:
+                    raise
+                except Exception as page_exc:
+                    seg_err_fn = getattr(target_page, 'error_handler', None)
+                    if seg_err_fn is None:
+                        raise
+                    render_failed = True
+                    from .dx import _ContainerContext
+                    err_items_s: List[Component] = []
+                    with _ContainerContext(err_items_s):
+                        err_res_s = self._invoke_callable_sync(seg_err_fn, request, extra={"error": page_exc, "exc": page_exc})
+                    component = self._finalize_boundary_component(err_res_s, err_items_s)
+                if getattr(target_page, 'layout', None) is not None:
+                    component = self._apply_layout_sync(component, target_page.layout, request)
                 if isinstance(component, (Response, HTMLResponse, PlainTextResponse,
                                           RedirectResponse, JSONResponse, StreamingResponse)):
                     return component
@@ -1491,50 +2511,95 @@ self.addEventListener('fetch', (event) => {
                 if is_htmx:
                     content = self._renderer.render_fragment(render_handler, snapshot)
                 else:
-                    title = target_page.title or self.config.title
-                    content = self._renderer.render_page(render_handler, snapshot, title=title)
+                    base_title = target_page.title or self.config.title
+                    head_extra = ''
+                    if callable(getattr(target_page, 'metadata', None)):
+                        meta_res = self._invoke_callable_sync(target_page.metadata, request, extra=opt_extra)
+                        base_title, head_extra = self._format_metadata_head(meta_res, request, base_title)
+                    hreflang_head = self._build_hreflang_head(request, path, page_locales, active_url_locale=url_locale)
+                    if hreflang_head:
+                        head_extra = f"{head_extra}\n{hreflang_head}".strip()
+                    content = self._renderer.render_page(render_handler, snapshot, title=base_title, head_extra=head_extra)
+            except NotFoundSignal:
+                if self._not_found_handler is not None:
+                    import asyncio
+                    nf_html = asyncio.run(self._render_custom_boundary(self._not_found_handler, request, session, default_title="404 - Not Found"))
+                    return HTMLResponse(nf_html, status_code=404, headers={"Cache-Control": "no-store"})
+                return PlainTextResponse("Not Found", status_code=404)
             except Exception as e:
                 render_failed = True
                 import traceback
                 print(f"\n[PyDataUI Render Error] In page handler for '{path}': {e}")
                 traceback.print_exc()
-                tb_str = traceback.format_exc() if self.config.debug else ''
-                error_body = (
-                    f'<div class="pdu-error-boundary p-6 bg-red-50 border border-red-200 rounded-lg text-red-900 m-8 shadow-md max-w-4xl mx-auto font-sans">'
-                    f'<h2 class="font-bold text-xl text-red-700 flex items-center gap-2">⚠️ PyDataUI Application Error</h2>'
-                    f'<p class="mt-2 text-sm text-red-600 font-medium">An error occurred while rendering <code>{html.escape(path)}</code>:</p>'
-                    f'<div class="mt-2 font-bold text-red-800 text-sm bg-red-100 p-2 rounded">{html.escape(type(e).__name__ if self.config.debug else "Error")}: {html.escape(str(e) if self.config.debug else "An internal error occurred")}</div>'
-                    f'<pre class="mt-3 p-4 bg-red-100/60 rounded text-xs overflow-auto font-mono text-red-900 max-h-96">{html.escape(tb_str)}</pre>'
-                    f'<button class="mt-4 px-4 py-2 bg-red-600 text-white rounded text-sm font-medium hover:bg-red-700 transition" onclick="window.location.reload()">Reload Page</button>'
-                    f'</div>'
-                )
-                if is_htmx:
-                    content = error_body
+                if self._error_page_handler is not None:
+                    import asyncio
+                    content = asyncio.run(self._render_custom_boundary(self._error_page_handler, request, session, exc=e, default_title="Error - " + self.config.title))
                 else:
-                    prefix = getattr(self.config, 'root_path', '') or ''
-                    if _current_root_path.get():
-                        prefix = _current_root_path.get()
-                    prefix = prefix.rstrip('/')
-                    css_url = f'{prefix}{self.config.internal_prefix}/static/pydataui.css'
-                    htmx_url = f'{prefix}{self.config.internal_prefix}/static/htmx.min.js'
-                    bridge_url = f'{prefix}{self.config.internal_prefix}/static/js/pdu-bridge.js'
-                    from .compiler.templates import get_base_html
-                    content = get_base_html(
-                        title="Error - " + self.config.title,
-                        content=error_body,
-                        css_url=css_url,
-                        htmx_url=htmx_url,
-                        bridge_url=bridge_url,
-                        theme=getattr(self.config, 'theme', 'light'),
-                        palette=getattr(self.config, 'palette', 'zinc')
-                    )
+                    content = self._build_default_error_html(path, e, is_htmx)
             finally:
                 _current_session.reset(token_sess)
                 _current_snapshot.reset(token_snap)
+                _request_cache.reset(token_rc)
+                _current_locale.reset(token_loc)
                 _current_root_path.reset(token_root)
-                
-            resp_headers = {"Set-Cookie": self._session_cookie(session), "Cache-Control": "no-store"}
-            return HTMLResponse(content=content, status_code=500 if render_failed else 200, headers=resp_headers)
+
+            return self._finalize_page_response(
+                content, request, session, target_page, public, is_htmx, render_failed
+            )
+
+        use_async = (
+            inspect.iscoroutinefunction(page.handler)
+            or getattr(page, 'stream', False)
+            or self._error_page_handler is not None
+            or getattr(page, 'error_handler', None) is not None
+            or callable(getattr(page, 'metadata', None))
+            or bool(getattr(page, 'layout', None))
+        )
+        for reg_path, url_loc in variants:
+            if use_async:
+                def _bind_async(rp=reg_path, uloc=url_loc):
+                    @self._engine.get(rp)
+                    async def page_handler(request):
+                        import asyncio
+                        request = request_context(request, self)
+                        def authorize():
+                            session = self._get_session(request)
+                            with session.lock:
+                                return self._guard_request(request, session, roles=roles, public=public)
+                        denied = await asyncio.to_thread(authorize)
+                        session = self._get_session(request)
+                        if denied is not None:
+                            headers_req = getattr(request, 'headers', {}) or {}
+                            accept = headers_req.get('accept') or headers_req.get('Accept') or headers_req.get('sec-fetch-dest') or ''
+                            if (getattr(denied, 'status_code', None) == 401
+                                    and ('text/html' in str(accept).lower() or accept == 'document')
+                                    and self._page_router.get_page('/login')
+                                    and rp != '/login'):
+                                return self._login_redirect(request, session, rp)
+                            return denied
+                        with self._request_context(request):
+                            return await render_page_async(request, session, url_locale=uloc)
+                _bind_async()
+            else:
+                def _bind_sync(rp=reg_path, uloc=url_loc):
+                    @self._engine.get(rp)
+                    def page_handler(request):
+                        request = request_context(request, self)
+                        session = self._get_session(request)
+                        with session.lock:
+                            denied = self._guard_request(request, session, roles=roles, public=public)
+                            if denied is not None:
+                                headers_req = getattr(request, 'headers', {}) or {}
+                                accept = headers_req.get('accept') or headers_req.get('Accept') or headers_req.get('sec-fetch-dest') or ''
+                                if (getattr(denied, 'status_code', None) == 401
+                                        and ('text/html' in str(accept).lower() or accept == 'document')
+                                        and self._page_router.get_page('/login')
+                                        and rp != '/login'):
+                                    return self._login_redirect(request, session, rp)
+                                return denied
+                            with self._request_context(request):
+                                return render_page(request, session, url_locale=uloc)
+                _bind_sync()
             
     def _handle_event(self, request: Any, state_name: str, method_name: str) -> Any:
         request = request_context(request, self)
@@ -1772,6 +2837,12 @@ self.addEventListener('fetch', (event) => {
                 dirty = state_instance.get_dirty_fields()
                 if dirty:
                     resp_headers["X-PDU-Dirty"] = ",".join(sorted(dirty))
+            # Progressive Post/Redirect/Get for standard non-JS <form method="POST"> submissions
+            hx_req = str((headers_req.get('hx-request') or headers_req.get('HX-Request') or '')).lower() == 'true'
+            accept_hdr = str(headers_req.get('accept') or headers_req.get('Accept') or '').lower()
+            if not hx_req and 'text/html' in accept_hdr:
+                prg_target = str(kwargs.get('_redirect_after') or page_path or '/')
+                return RedirectResponse(prg_target, status_code=303, headers={'Set-Cookie': self._session_cookie(session)})
             return HTMLResponse(content=content, status_code=200, headers=resp_headers)
         finally:
             _is_event_handling.reset(token_evt)

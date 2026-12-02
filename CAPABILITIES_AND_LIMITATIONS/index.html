@@ -1,0 +1,2740 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A Full-Stack Python Framework for Data and AI Applications with a Compiled Rust HTTP Core">
+      
+      
+        <meta name="author" content="PyDataUI Team">
+      
+      
+        <link rel="canonical" href="https://rajboopathiking.github.io/pydataui/CAPABILITIES_AND_LIMITATIONS/">
+      
+      
+        <link rel="prev" href="../MOBILE_OPTIMIZATION_AND_ARCHITECTURE/">
+      
+      
+        <link rel="next" href="../V2_SEVEN_PILLARS_AND_HARDENING/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Capabilities, Tradeoffs & Architectural Limits - PyDataUI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#pydataui-capabilities-tradeoffs-architectural-limits-v222" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="PyDataUI" class="md-header__button md-logo" aria-label="PyDataUI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            PyDataUI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Capabilities, Tradeoffs & Architectural Limits
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rajboopathiking/pydataui" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajboopathiking/pydataui
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Main Track (Streamlit DX on FastAPI)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../PYDATAUI_VS_REFLEX/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Declarative Scale (Reflex Track)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../COMPONENTS_REFERENCE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Components & Theming
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../AUTHENTICATION/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Security & Auth
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/BUILDING_AI_AGENT_CHAT/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../PYTHON_DX_AND_MODERN_UI_GUIDE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Secondary & Optional Surfaces
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Production & Deployment
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../API_REFERENCE/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference & Community
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="PyDataUI" class="md-nav__button md-logo" aria-label="PyDataUI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    PyDataUI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rajboopathiking/pydataui" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajboopathiking/pydataui
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Main Track (Streamlit DX on FastAPI)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Main Track (Streamlit DX on FastAPI)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10-Second Quickstart & Cheat Sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_INTEGRATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI + PyDataUI Complete Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CLIENT_SIDE_AND_SSR_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client-Side Reactivity & SSR Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../STREAMLIT_TO_PYDATAUI_COOKBOOK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streamlit to PyDataUI Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PYDATAUI_VS_REACT_AND_STREAMLIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI vs. Streamlit & React
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../QUICKREF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Declarative Scale (Reflex Track)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Declarative Scale (Reflex Track)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PYDATAUI_VS_REFLEX/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI vs. Reflex Deep Dive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MODULAR_ARCHITECTURE_AND_ORGANIZATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clean Modular Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture & Request Lifecycle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WEB_TO_PYDATAUI_COMPARISON/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web Dev to PyDataUI (Components & State)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_INTEGRATION_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI + PyDataUI Complete Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_AND_INTERNAL_TOOLING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FastAPI & REST Integration (Track 2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FASTAPI_MOUNTING_AND_CONFLICTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mounting & Engine Routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components & Theming
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Components & Theming
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMPONENTS_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Encyclopedia
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COMMUNITY_COMPONENTS_AND_JSX_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Community Components & JSX Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DATA_COMPONENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Science & ML Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CUSTOMIZATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UI Customization & 20 Themes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CSS_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CSS & Design Tokens Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DATA_TEMPLATES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Team Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TEMPLATE_GALLERY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Template Gallery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Auth
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security & Auth
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../AUTHENTICATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication, RBAC & API Keys
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/ENTERPRISE_RBAC_AND_AUTH/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise RBAC Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/BUILDING_AI_AGENT_CHAT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building an AI Agent Copilot
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/BUILDING_ANALYTICS_DASHBOARD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Performance Analytics Dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../COOKBOOK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secondary & Optional Surfaces
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Secondary & Optional Surfaces
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PYTHON_DX_AND_MODERN_UI_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminal UI (Headless TUI & SSH Dashboards)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MOBILE_AND_DESKTOP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mobile & Desktop Apps (Tauri & Capacitor)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../NATIVE_OFFLINE_AND_STANDALONE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Standalone Native Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MOBILE_OPTIMIZATION_AND_ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mobile Performance & PWA Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production & Deployment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Production & Deployment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capabilities, Tradeoffs & Architectural Limits
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capabilities, Tradeoffs & Architectural Limits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-what-is-implemented-ready-v220-v222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#six-platform-pillars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Six Platform Pillars
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dx-concurrency-hardening-v222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DX &amp; Concurrency Hardening (v2.2.2)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-what-is-not-built-in-partial-whats-not" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. What Is Not Built-In / Partial ("What's Not")
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-what-is-architecturally-not-possible-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. What Is Architecturally Not Possible At All
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-verification-scope-test-details-v222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verification Scope &amp; Test Details (v2.2.2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../V2_SEVEN_PILLARS_AND_HARDENING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI v2: Seven Pillars & Hardening
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production Deployment (Docker, Nginx, Tunnels)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION_READINESS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production Readiness & Security Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION_READINESS_AND_DX_AUDIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production DX Audit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BENCHMARKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Benchmarks (Rust HTTP Core)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TROUBLESHOOTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference & Community
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference & Community
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../API_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core API & Methods Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DOCS_DEVELOPER_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BLOG_POST_LAUNCH/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PyDataUI Launch Announcement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BLOG_POST_NEXTJS_VS_PYDATAUI/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Next.js vs PyDataUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MIGRATION_0_3_0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration Guide (v0.3.0)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../MIGRATION_0_2_1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration Guide (v0.2.1)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CONTRIBUTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CODE_OF_CONDUCT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code of Conduct
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LINKEDIN_POST/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Social & Press Kit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-what-is-implemented-ready-v220-v222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#six-platform-pillars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Six Platform Pillars
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dx-concurrency-hardening-v222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DX &amp; Concurrency Hardening (v2.2.2)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-what-is-not-built-in-partial-whats-not" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. What Is Not Built-In / Partial ("What's Not")
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-what-is-architecturally-not-possible-at-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. What Is Architecturally Not Possible At All
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-verification-scope-test-details-v222" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Verification Scope &amp; Test Details (v2.2.2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="pydataui-capabilities-tradeoffs-architectural-limits-v222">PyDataUI Capabilities, Tradeoffs &amp; Architectural Limits (v2.2.2)</h1>
+<p>This engineering reference documents <strong>three things candidly</strong>:
+1. What PyDataUI <strong>implements and verifies</strong> today (including all v2.2.0–v2.2.2 platform and DX capabilities),
+2. What is <strong>partial, conditional, or requires configuration/tradeoffs</strong> ("what's not" out-of-the-box), and
+3. What is <strong>architecturally not possible at all</strong> under an HTTP + CPython HTML-over-the-wire runtime — along with concrete solutions for each case.</p>
+<hr />
+<h2 id="1-what-is-implemented-ready-v220-v222">1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)</h2>
+<h3 id="six-platform-pillars">Six Platform Pillars</h3>
+<ol>
+<li><strong>Declarative Schema Models, Additive Migrations &amp; Auto-Admin (<code>pydataui/db.py</code>, <code>pydataui db migrate</code>)</strong></li>
+<li><code>pdu.Model</code> (Pydantic V2 models mapped to SQLite / PostgreSQL via <code>Database</code>)</li>
+<li><code>TableRepository</code> CRUD + CSV export + <code>migrate_models()</code> (automatic table creation &amp; <code>ALTER TABLE ADD COLUMN</code> with schema default decoding for older rows)</li>
+<li><code>app.admin(*models)</code> / <code>pdu.admin(*models)</code> mounting RBAC (<code>roles=("admin",)</code>) + CSRF-protected list/create/edit/delete HTML + CSV routes under <code>/admin</code></li>
+<li><strong>Zero-Config OAuth2 / OIDC Social Login + Passwordless Magic Links (<code>pydataui/auth/oauth.py</code>)</strong></li>
+<li><code>GitHubOAuth</code>, <code>GoogleOAuth</code>, <code>OIDCProvider</code> (<code>issuer=</code> or explicit URLs), and <code>OAuthProvider</code></li>
+<li><code>app.enable_oauth(...)</code> + <code>LoginPage</code> automatic OAuth buttons + <code>/_pdu/auth/oauth/{provider}</code> + <code>/callback</code> with CSRF <code>state</code> validation and session rotation</li>
+<li>Single-use <code>app.issue_magic_link(...)</code> (<code>/_pdu/auth/magic?token=...</code>) backed by signed JWT + <code>jti</code> revocation</li>
+<li><strong>AI Token, Tool-Call, Citation &amp; Interactive Component SSE Streaming (<code>pydataui/ai.py</code>)</strong></li>
+<li><code>@app.ai_stream()</code> / <code>@pdu.ai_stream()</code>, <code>StreamChat</code> / <code>pdu.stream_chat()</code>, and typed stream events <code>ai_token</code>, <code>ai_tool_call</code>, <code>ai_component</code>, <code>ai_citation</code> over SSE with RBAC/CSRF protection, live component rendering, and <code>AbortController</code> cancellation</li>
+<li><strong>Optional Distributed Redis Backend (<code>pydataui/redis_backend.py</code>)</strong></li>
+<li><code>RedisSessionStore</code> (<code>_version</code> CAS optimistic locking + TTL), <code>RedisAuthStore</code> (lockout TTL + <code>jti</code> revocation), <code>RedisSharedCache</code> (distributed ISR HTML, <code>revalidate_tag()</code> ledger, <code>/_pdu/image</code> WebP cache), and <code>ChannelHub.bind_redis()</code> pub/sub via <code>storage="redis://..."</code> or <code>cache_url="redis://..."</code></li>
+<li><strong>Typed <code>@pdu.island</code> JS/React Bridge, Zero-Build Inline JS, <code>pdu.canvas</code> &amp; Vite Hook (<code>pydataui/islands.py</code>, <code>pdu-bridge.js</code>)</strong></li>
+<li><code>@pdu.island</code> validates props with Pydantic V2 before rendering <code>data-pdu-island</code> / <code>data-pdu-src</code> / <code>data-pdu-props</code> and auto-mounts on page load + <code>htmx:afterSettle</code></li>
+<li><strong>Zero-build inline JS DX (<code>v2.2.2</code>):</strong> <code>@pdu.island("Sketch", inline_js="export function mount(el, props) { ... }")</code> serves bundled ES modules directly from <code>/_pdu/island/&lt;slug&gt;.js</code> with ETag caching — no <code>npm</code> or <code>package.json</code> required</li>
+<li><strong>Built-in 60–120 FPS Canvas Island (<code>v2.2.2</code>):</strong> <code>pdu.canvas()</code> / <code>CanvasBoard</code> provides an interactive HTML5 pointer-events canvas (with optional <code>input_name</code> PNG form export) using zero Python round-trips per stroke</li>
+<li><strong>Optional React/Vite CLI Scaffold (<code>v2.2.2</code>):</strong> <code>pydataui add island &lt;Name&gt;</code> scaffolds <code>package.json</code>, <code>vite.config.js</code>, and <code>islands/&lt;slug&gt;.jsx</code>, automatically compiled when running <code>pydataui build</code></li>
+<li><strong>Built-In Async <code>@app.cron</code> Scheduler, Live Dev Inspector &amp; Self-Benchmark CLI (<code>pydataui/cron.py</code>, <code>pydataui/cli/bench.py</code>)</strong></li>
+<li><code>@app.cron</code> / <code>@pdu.cron</code> supporting numeric intervals and 5-field UTC cron expressions (<code>*/5 * * * *</code>, <code>@daily</code>) synced with FastAPI startup/shutdown</li>
+<li>Debug-gated <code>/_pdu/inspector</code> &amp; <code>/_pdu/inspector.json</code> (<code>404</code> when <code>debug=False</code> and <code>reload=False</code>), including route inventory, cron telemetry, recent request traces, and runtime warnings (<code>slow_handler</code>, <code>large_session</code>)</li>
+<li><strong><code>pydataui bench</code> (<code>v2.2.2</code>):</strong> Concurrent ASGI load + latency percentiles (<code>p50</code>/<code>p95</code>/<code>p99</code>) + Python <code>tracemalloc</code> heap delta + two-client session isolation check against your real <code>app.py</code></li>
+</ol>
+<h3 id="dx-concurrency-hardening-v222">DX &amp; Concurrency Hardening (<code>v2.2.2</code>)</h3>
+<ul>
+<li><strong>Per-session locking in <code>SessionManager</code> (<code>pydataui/session.py</code>):</strong> Session store I/O (<code>get</code>, <code>save</code>, <code>touch</code>, <code>delete</code>) uses per-session locks (<code>_lock_for(session_id)</code>) instead of holding a worker-global lock across external Postgres/Redis calls, preventing slow DB/Redis saves for User A from blocking User B.</li>
+<li><strong>Non-blocking HTMX event dispatch (<code>pydataui/app.py</code>):</strong> <code>POST /_pdu/event/{state}/{method}</code> executes synchronously declared <code>@state.action</code> methods off the asyncio event loop via <code>asyncio.to_thread(...)</code>, keeping async SSE <code>StreamChat</code>, WebSockets, and <code>/_pdu/health</code> responsive.</li>
+<li><strong>Opt-in Offline Action Queue &amp; Enhanced Service Worker (<code>v2.2.2</code>):</strong> <code>App(offline_queue=True)</code> + <code>pdu.offline_banner()</code> save non-GET HTMX mutations into <code>localStorage</code> on disconnect/<code>htmx:sendError</code>, refresh <code>/_pdu/csrf</code>, and replay queued actions FIFO when <code>'online'</code> returns; <code>/_pdu/sw.js</code> caches <code>/_pdu/static/</code>, <code>/_pdu/island/</code>, and <code>/static/</code> assets (plus visited HTML documents when <code>offline=True</code> or <code>offline_queue=True</code>).</li>
+</ul>
+<hr />
+<h2 id="2-what-is-not-built-in-partial-whats-not">2. What Is Not Built-In / Partial ("What's Not")</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Current Behavior / Partial Limitation</th>
+<th>Practical Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Offline-First Multi-Table Conflict Resolution</strong></td>
+<td><code>offline=True</code> removes external CDN URLs for air-gapped servers (and disables Tailwind Play CDN JIT unless CSS is compiled with <code>pydataui build --css-only</code>). <code>offline_queue=True</code> queues discrete HTMX mutations linearly in <code>localStorage</code> (up to 50 items) without CRDT/SQLite-WASM local queries.</td>
+<td>Use <code>offline=True</code> + <code>pydataui build --css-only</code> for air-gapped networks; move offline-heavy editors/search into <code>@pdu.island</code> backed by IndexedDB / SQLite-WASM + a custom SW if full disconnected workflows are required.</td>
+</tr>
+<tr>
+<td><strong>Network Latency on Server-Driven Actions</strong></td>
+<td>Every <code>@state.action</code> still requires an HTTP round-trip (<code>POST /_pdu/event/...</code>) unless handled client-side. <code>optimistic=</code> gives immediate UI state hints before response, not client-side Python execution.</td>
+<td>Keep modals, tabs, pagination filters, hover previews, and chart slices in <code>client_ref</code> / <code>client_state</code> / Alpine / <code>@pdu.island</code> (0 ms browser updates); reserve <code>/_pdu/event/...</code> for persisted server mutations.</td>
+</tr>
+<tr>
+<td><strong>CPython GIL &amp; Long-Running Background Jobs</strong></td>
+<td><code>asyncio.to_thread</code> frees the event loop for I/O waits, while heavy CPU Python loops still hold the GIL in that worker process. Built-in <code>@pdu.background</code> runs inside local <code>ThreadPoolExecutor</code> / <code>ProcessPoolExecutor</code> and does not survive worker crashes or restarts.</td>
+<td>Use <code>@pdu.background(..., mode="process")</code> for short per-request CPU bursts, deploy multiple Uvicorn/Granian workers (<code>--workers N</code>), and use Celery/ARQ/RQ over Redis for durable cross-restart retries.</td>
+</tr>
+<tr>
+<td><strong>React / TypeScript Dev Workflow in Islands</strong></td>
+<td>Writing third-party React/TS npm widgets inside <code>islands/*.jsx</code> re-introduces Node/Vite into your project, lacks unified hot-module replacement inside <code>pydataui run --reload</code>, and does not auto-generate Pydantic schemas from <code>.tsx</code>.</td>
+<td>Use built-in pure-Python components and <code>@pdu.island(inline_js=...)</code> first; only reach for Vite <code>islands/</code> when wrapping high-value npm widgets (<code>react-flow</code>, <code>tiptap</code>, <code>@tanstack/react-table</code>).</td>
+</tr>
+<tr>
+<td><strong>Synthetic Reference Benchmarks (<code>BENCHMARKS.md</code>)</strong></td>
+<td><a href="../BENCHMARKS/">BENCHMARKS.md</a> reports microbenchmarks (<code>ab</code> / <code>wrk</code> on minimal handlers), not your app's DB queries, auth checks, HTML size, or <code>Session.snapshot_baseline</code> <code>copy.deepcopy()</code> / JSON serialization cost when storing large session dicts.</td>
+<td>Always benchmark your real app under realistic session sizes using <code>pydataui bench app.py -n 200 -c 25</code> plus k6/Locust multi-step user journeys; keep large DataFrames in <code>app.db</code> / <code>RedisSharedCache</code>, not <code>session_state</code>.</td>
+</tr>
+<tr>
+<td><strong>Ecosystem Scale vs. React</strong></td>
+<td>PyDataUI (<code>v2.2.2</code>) is much younger than React with fewer community third-party plugins, fewer IDE JSX affordances, and fewer long-term production case studies.</td>
+<td>Rely on standard FastAPI routers (<code>app.fastapi</code>), Pydantic V2 models, Postgres/Redis, and Playwright E2E tests in your repo; wrap proven npm libraries cleanly behind <code>@pdu.island</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-what-is-architecturally-not-possible-at-all">3. What Is Architecturally Not Possible At All</h2>
+<p>These constraints follow directly from CPython + ASGI + browser physics and cannot be "configured away":</p>
+<ol>
+<li><strong>Running Server-Side CPython Application Logic Offline Inside an Isolated Browser Tab:</strong></li>
+<li><code>@app.page</code>, <code>@state.action</code>, <code>app.db</code>, <code>AuthManager</code>, PyTorch, DuckDB, and Pandas run inside your Python ASGI server — <strong>not</strong> in the browser DOM. When the server is unreachable, server callbacks cannot run until connectivity resumes (unless re-implemented in client JS/<code>@pdu.island</code>).</li>
+<li><strong>Driving 60–120 FPS Frame Loops Over HTTP Round-Trips:</strong></li>
+<li>Achieving <code>&lt; 8.3 ms</code>–<code>16.6 ms</code> frame pacing (<code>pointermove</code> physics, Figma vector pan/zoom, video scrubbing, WebGL shaders) over network HTTP + HTML morphing is physically impossible across the wire. High-frequency frame loops <strong>must</strong> execute natively in client JavaScript (<code>pdu.canvas()</code>, Chart.js, Plotly, WebGL/PixiJS <code>@pdu.island</code>).</li>
+<li><strong>True Parallel Multi-Core Pure-Python Bytecode Inside One Standard CPython Worker Process:</strong></li>
+<li>Under standard GIL CPython builds, one CPU-bound Python thread blocks CPU concurrency in that process. Horizontal CPU scaling requires multi-process workers (<code>--workers N</code>, <code>ProcessPoolExecutor</code>, or separate worker queues).</li>
+<li><strong>Sharing React Context Providers Directly Across Disconnected Server HTML Subtrees Without a Client React Root:</strong></li>
+<li>Because PyDataUI renders server HTML shells swapped by HTMX rather than maintaining a client-side React Fiber tree across the whole document, React libraries inside <code>@pdu.island</code> cannot implicitly inherit a parent React Router or Redux Context unless wrapped together inside one island mount root. If 80%+ of your application depends on tightly coupled cross-tree React libraries, build a React/Next.js SPA backed by FastAPI instead.</li>
+</ol>
+<hr />
+<h2 id="4-verification-scope-test-details-v222">4. Verification Scope &amp; Test Details (<code>v2.2.2</code>)</h2>
+<p>Before tagging or publishing <code>v2.2.2</code>, tests explicitly verify:
+- <strong>Live local ASGI + SQLite + FastAPI <code>TestClient</code> tests</strong> (<a href="https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_platform_features.py">test_v2_2_0_platform_features.py</a>, <a href="https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_dx_resilience.py">test_v2_2_0_dx_resilience.py</a>):
+  - Pillar 1 SQLite DDL + <code>ALTER TABLE</code> default decoding + <code>/admin</code> RBAC/CSRF CRUD + CLI <code>pydataui db migrate</code>
+  - Pillar 2 OAuth state check + session rotation + single-use magic links + <code>LoginPage</code> social links <em>(with mocked async <code>exchange_code</code> rather than live GitHub/Google OAuth servers)</em>
+  - Pillar 3 <code>StreamChat</code> + <code>@app.ai_stream</code> SSE (<code>token</code>, <code>tool</code>, <code>component</code>, <code>citation</code>, <code>done</code>) + RBAC/CSRF
+  - Pillar 4 <code>RedisSessionStore</code> CAS, <code>RedisAuthStore</code> lockout/revocation, cross-app ISR + <code>revalidate_tag</code>, <code>RedisSharedCache</code> images, and <code>ChannelHub.bind_redis()</code> pub/sub <em>(against an in-memory <code>_FakeRedis</code> client double rather than a live <code>redis-server</code>)</em>
+  - Pillar 5 Pydantic <code>@pdu.island</code> validation + inline <code>/_pdu/island/{slug}.js</code> + <code>CanvasBoard</code> (<code>pdu.canvas</code>) + Vite hook <em>(verified against a local fake executable rather than downloading npm packages)</em> + <code>pydataui add island</code>
+  - Pillar 6 <code>CronScheduler</code> UTC parsing + execution/error isolation + production <code>404</code> / dev <code>200</code> <code>/_pdu/inspector</code> + <code>slow_handler</code> / <code>large_session</code> warnings
+  - Runtime hardening: <code>SessionManager</code> cross-session non-blocking test under simulated slow I/O, async <code>event_handler</code> non-blocking <code>/_pdu/health</code> concurrency race, <code>offline_queue=True</code> meta/SW/JS queue hooks + <code>pdu.offline_banner()</code>, and <code>pydataui bench</code> concurrency/latency/isolation checks
+- <strong>CI test suite scope:</strong> Runs <code>pytest tests/ -q --ignore=tests/test_browser_security.py</code> and <code>mkdocs build --strict</code>. Note that Playwright real-browser DOM E2E execution for <code>offline_queue</code> localStorage replay and live pointer drawing is outside the headless unit test run unless Playwright tests are executed separately.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.indexes", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

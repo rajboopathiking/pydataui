@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '1.9.9'
+__version__ = '2.1.0'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -152,6 +152,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'hero': ('.dx', 'hero'),
     'marquee': ('.dx', 'marquee'),
     'fragment': ('.dx', 'fragment'),
+    'suspense': ('.dx', 'suspense'),
     'live_channel': ('.dx', 'live_channel'),
     'channel': ('.dx', 'channel'),
     'broadcast': ('.dx', 'broadcast'),
@@ -159,6 +160,8 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'model_viewer': ('.dx', 'model_viewer'),
     'client_toggle': ('.dx', 'client_toggle'),
     'client_state': ('.dx', 'client_state'),
+    'client_ref': ('.dx', 'client_ref'),
+    'ClientRef': ('.dx', 'ClientRef'),
     'client_dataset': ('.dx', 'client_dataset'),
     'client_each': ('.dx', 'client_each'),
     'repeater': ('.dx', 'repeater'),
@@ -316,6 +319,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'loader': ('.dx', 'loader'),
     'skeleton': ('.dx', 'skeleton'),
     'fragment': ('.dx', 'fragment'),
+    'suspense': ('.dx', 'suspense'),
     'live_channel': ('.dx', 'live_channel'),
     'channel': ('.dx', 'channel'),
     'broadcast': ('.dx', 'broadcast'),
@@ -323,6 +327,8 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'model_viewer': ('.dx', 'model_viewer'),
     'client_toggle': ('.dx', 'client_toggle'),
     'client_state': ('.dx', 'client_state'),
+    'client_ref': ('.dx', 'client_ref'),
+    'ClientRef': ('.dx', 'ClientRef'),
     'client_dataset': ('.dx', 'client_dataset'),
     'client_each': ('.dx', 'client_each'),
     'repeater': ('.dx', 'repeater'),
@@ -334,6 +340,8 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'theme_toggle': ('.dx', 'theme_toggle'),
     'page': ('.dx', 'page'),
     'page_link': ('.dx', 'page_link'),
+    'outlet': ('.dx', 'outlet'),
+    'outlet_link': ('.dx', 'outlet_link'),
     'link': ('.dx', 'link'),
     'switch_page': ('.dx', 'switch_page'),
     'rerun': ('.dx', 'rerun'),
@@ -471,7 +479,9 @@ if TYPE_CHECKING:
         column, col, box, flex, grid, spacer, pinned, overlay, badge, sparkline,
         stat_card, date_input, time_input, search_input, pricing_card,
         divider, code_editor, success, info, warning, error, toast,
-        spinner, loader, skeleton, progress, fragment, wizard, model_viewer, client_toggle,
+        spinner, loader, skeleton, progress, fragment, suspense, outlet, outlet_link,
+        client_ref, ClientRef, client_state, client_dataset, client_each, repeater, infinite_scroll,
+        wizard, model_viewer, client_toggle,
         set_page_config, theme_toggle, page, page_link, switch_page, rerun,
         form, form_submit_button, dialog, status, empty, cache_data, cache_resource, navigation,
         login, logout, is_authenticated, create_user, run, stop,

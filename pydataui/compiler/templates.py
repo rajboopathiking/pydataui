@@ -501,17 +501,26 @@ def get_base_html(
                             currentBootId = d.boot_id;
                             initial = false;
                         }} else if (d.boot_id && d.boot_id !== currentBootId) {{
-                            window.location.reload();
+                            if (!window.__pduReloading) {{
+                                window.__pduReloading = true;
+                                window.location.reload();
+                            }}
                         }} else if (isReconnecting) {{
                             isReconnecting = false;
-                            window.location.reload();
+                            if (!window.__pduReloading) {{
+                                window.__pduReloading = true;
+                                window.location.reload();
+                            }}
                         }}
                     }}
                 }} catch (e) {{
                     isReconnecting = true;
                 }}
             }}
-            setInterval(pingHealth, 600);
+            if (window.__pduLiveReloadTimer) {{
+                clearInterval(window.__pduLiveReloadTimer);
+            }}
+            window.__pduLiveReloadTimer = setInterval(pingHealth, 600);
         }})();
     </script>
 '''

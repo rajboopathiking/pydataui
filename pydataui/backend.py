@@ -478,12 +478,15 @@ class FastAPIEngine:
         if workers > 1 or reload:
             import os
             from pathlib import Path
-            app_file = os.environ.get("PYDATAUI_APP_FILE")
-            if not app_file:
-                main_mod = sys.modules.get("__main__")
-                if main_mod and hasattr(main_mod, "__file__") and main_mod.__file__:
-                    app_file = os.path.abspath(main_mod.__file__)
-                    os.environ["PYDATAUI_APP_FILE"] = app_file
+            main_mod = sys.modules.get("__main__")
+            main_file = getattr(main_mod, "__file__", None) if main_mod else None
+            if os.environ.get("PYDATAUI_CLI_MANAGED") == "1":
+                app_file = os.environ.get("PYDATAUI_APP_FILE")
+            elif main_file and os.path.exists(main_file):
+                app_file = os.path.abspath(main_file)
+                os.environ["PYDATAUI_APP_FILE"] = app_file
+            else:
+                app_file = os.environ.get("PYDATAUI_APP_FILE")
 
             if app_file and os.path.exists(app_file):
                 app_path = Path(app_file).resolve()

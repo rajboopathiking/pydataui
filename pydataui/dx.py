@@ -53,6 +53,7 @@ import inspect
 import io
 import json as _json_mod
 import os
+import re
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
@@ -102,6 +103,7 @@ _container_stack: List[List[Component]] = []
 _active_container_stack: ContextVar[Optional[List[List[Component]]]] = ContextVar("_active_container_stack", default=None)
 _active_page_sidebar: ContextVar[Optional[List[Component]]] = ContextVar("_active_page_sidebar", default=None)
 _active_fragment_target: ContextVar[Optional[str]] = ContextVar("_active_fragment_target", default=None)
+_active_stream_slots: ContextVar[Optional[List[Tuple[str, Callable]]]] = ContextVar("_active_stream_slots", default=None)
 _client_seed_state: Dict[str, Any] = {}
 _active_form_stack: List[Any] = []
 
@@ -924,7 +926,7 @@ class _ProceduralPageLayout(Component):
                 f"</aside>"
                 f"<div class='flex-1 min-w-0 {content_wrap} flex flex-col min-h-screen transition-all duration-300' style='flex: 1 1 0%; min-width: 0; background-color: var(--pdu-color-bg, hsl(var(--background))); color: var(--pdu-color-text, hsl(var(--foreground)));'>"
                 f"{expand_btn_html}"
-                f"<main class='flex-1 p-6 md:p-8 space-y-6 overflow-y-auto'>{main_html}</main>"
+                f"<main id='pdu-dx-main' class='flex-1 p-6 md:p-8 space-y-6 overflow-y-auto'>{main_html}</main>"
                 f"</div>"
                 f"{sidebar_toggle_script}"
                 f"</div>"
@@ -935,7 +937,7 @@ class _ProceduralPageLayout(Component):
                 f"{restore_theme_script}"
                 f"<div class='pdu-dx-shell min-h-screen w-full bg-background text-foreground flex flex-col' style='min-height: 100vh; width: 100%; background-color: var(--pdu-color-bg, hsl(var(--background))); color: var(--pdu-color-text, hsl(var(--foreground)));'>"
                 f"<div class='{content_wrap} p-6 md:p-8 space-y-6 flex-1'>"
-                f"<main class='space-y-6'>{main_html}</main>"
+                f"<main id='pdu-dx-main' class='space-y-6'>{main_html}</main>"
                 f"</div>"
                 f"</div>"
             )
@@ -950,12 +952,15 @@ def get_app() -> App:
         if not isinstance(init_palette, str) or init_palette not in THEME_PRESETS:
             init_palette = "zinc"
         init_backend = _page_config.get("backend") or os.environ.get("PYDATAUI_BACKEND", "fastapi")
+        # Assign _default_app before discover_pages() so @pdu.page decorators inside pages/
+        # bind to this single App instance instead of recursing in App.__init__.
         _default_app = App(
             title=_page_config.get("title", "PyDataUI App"),
             theme=init_theme,
             palette=init_palette,
             backend=init_backend,
             offline=bool(_page_config.get("offline", False)),
+            auto_discover=False,
         )
 
         @_default_app.page("/")
@@ -970,6 +975,11 @@ def get_app() -> App:
                 is_wide=is_wide,
                 theme_css=theme_css,
             )
+
+        try:
+            _default_app.discover_pages()
+        except Exception:
+            pass
     return _default_app
 
 
@@ -1144,6 +1154,112 @@ def client_state(initial: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Dic
         pass
     _client_seed_state.update(data)
     return data
+
+
+def _js_literal(val: Any) -> str:
+    return _json_mod.dumps(val, default=str)
+
+
+class _ClientExpr:
+    """Typed Alpine JS expression builder generated from Python operators."""
+
+    def __init__(self, expr: str):
+        self.expr = expr
+
+    def __str__(self) -> str:
+        return self.expr
+
+    def __repr__(self) -> str:
+        return f"ClientExpr({self.expr!r})"
+
+    def _bin(self, op: str, other: Any) -> "_ClientExpr":
+        rhs = other.expr if isinstance(other, _ClientExpr) else _js_literal(other)
+        return _ClientExpr(f"({self.expr} {op} {rhs})")
+
+    def __eq__(self, other: Any) -> "_ClientExpr":  # type: ignore[override]
+        return self._bin("===", other)
+
+    def __ne__(self, other: Any) -> "_ClientExpr":  # type: ignore[override]
+        return self._bin("!==", other)
+
+    def __gt__(self, other: Any) -> "_ClientExpr":
+        return self._bin(">", other)
+
+    def __ge__(self, other: Any) -> "_ClientExpr":
+        return self._bin(">=", other)
+
+    def __lt__(self, other: Any) -> "_ClientExpr":
+        return self._bin("<", other)
+
+    def __le__(self, other: Any) -> "_ClientExpr":
+        return self._bin("<=", other)
+
+    def __and__(self, other: Any) -> "_ClientExpr":
+        return self._bin("&&", other)
+
+    def __or__(self, other: Any) -> "_ClientExpr":
+        return self._bin("||", other)
+
+    def __invert__(self) -> "_ClientExpr":
+        return _ClientExpr(f"!({self.expr})")
+
+    def contains(self, substring: str, *, case_sensitive: bool = False) -> "_ClientExpr":
+        needle = substring if case_sensitive else substring.lower()
+        base = f"String({self.expr} ?? '')" if case_sensitive else f"String({self.expr} ?? '').toLowerCase()"
+        return _ClientExpr(f"{base}.includes({_js_literal(needle)})")
+
+    @property
+    def length(self) -> "_ClientExpr":
+        return _ClientExpr(f"({self.expr} || []).length")
+
+
+class ClientRef:
+    """
+    Typed Python proxy for Alpine ``$store.pdu`` client expressions.
+    Validates field names against declared keys / Pydantic schemas at Python runtime.
+
+    Example::
+
+        S = pdu.client_ref({"day": "All", "min_bill": 0})
+        pdu.container(x_show=(S.day != "All") & (S.min_bill > 10))
+    """
+
+    def __init__(self, allowed_fields: Optional[set] = None):
+        object.__setattr__(self, "_allowed_fields", allowed_fields)
+
+    def __getattr__(self, name: str) -> _ClientExpr:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        allowed = object.__getattribute__(self, "_allowed_fields")
+        if allowed is not None and name not in allowed:
+            raise AttributeError(f"ClientRef has no declared client field {name!r}; expected one of {sorted(allowed)}")
+        return _ClientExpr(f"$store.pdu[{_js_literal(name)}]")
+
+
+def client_ref(schema: Any = None, **defaults: Any) -> ClientRef:
+    """
+    Create a validated typed client expression proxy (optionally seeding defaults).
+    Accepts a dict of initial values, a Pydantic ``BaseModel`` class, or keyword defaults.
+    """
+    fields: Optional[set] = None
+    seed: Dict[str, Any] = {}
+    if isinstance(schema, dict):
+        seed.update(schema)
+        fields = set(schema.keys()) | set(defaults.keys())
+    elif schema is not None:
+        if hasattr(schema, "model_fields"):
+            fields = set(schema.model_fields.keys()) | set(defaults.keys())
+            for fname, finfo in schema.model_fields.items():
+                if finfo.default is not None and str(finfo.default) != "PydanticUndefined":
+                    seed[fname] = finfo.default
+        elif hasattr(schema, "__fields__"):
+            fields = set(schema.__fields__.keys()) | set(defaults.keys())
+    elif defaults:
+        fields = set(defaults.keys())
+    seed.update(defaults)
+    if seed:
+        client_state(seed)
+    return ClientRef(allowed_fields=fields)
 
 
 def client_dataset(name: str, data: Any) -> RawHtml:
@@ -1794,6 +1910,175 @@ def fragment(func: Optional[Callable] = None, *, run_every: Optional[Union[str, 
 
     if func is not None and callable(func):
         return decorator(func)
+    return decorator
+
+
+def _render_suspense_components(captured: List[Component], res: Any, snap: Dict[str, Any]) -> str:
+    """Render components collected (or returned) by a ``suspense`` boundary loader."""
+    if captured:
+        return "".join(c.render(snap) for c in captured)
+    if isinstance(res, Component):
+        return res.render(snap)
+    if res is not None:
+        return escape_html(str(res))
+    return ""
+
+
+async def _eval_suspense_slot_async(fn: Callable, session: Any, snapshot: Dict[str, Any], root_path: str) -> str:
+    """Execute a ``suspense`` loader concurrently for single-connection streaming SSR."""
+    import asyncio
+    from .state import _current_root_path, _current_session, _current_snapshot
+
+    async def _run_async() -> str:
+        captured: List[Component] = []
+        tok_sess = _current_session.set(session)
+        tok_snap = _current_snapshot.set(snapshot)
+        tok_root = _current_root_path.set(root_path)
+        tok_stack = _active_container_stack.set([captured])
+        try:
+            res = fn()
+            if inspect.isawaitable(res):
+                res = await res
+            return _render_suspense_components(captured, res, snapshot)
+        finally:
+            _active_container_stack.reset(tok_stack)
+            _current_root_path.reset(tok_root)
+            _current_snapshot.reset(tok_snap)
+            _current_session.reset(tok_sess)
+
+    def _run_sync() -> Any:
+        captured: List[Component] = []
+        tok_sess = _current_session.set(session)
+        tok_snap = _current_snapshot.set(snapshot)
+        tok_root = _current_root_path.set(root_path)
+        tok_stack = _active_container_stack.set([captured])
+        try:
+            res = fn()
+            if inspect.isawaitable(res):
+                return ("awaitable", res, captured)
+            return ("done", _render_suspense_components(captured, res, snapshot), captured)
+        finally:
+            _active_container_stack.reset(tok_stack)
+            _current_root_path.reset(tok_root)
+            _current_snapshot.reset(tok_snap)
+            _current_session.reset(tok_sess)
+
+    if inspect.iscoroutinefunction(fn):
+        return await _run_async()
+    status, payload, captured = await asyncio.to_thread(_run_sync)
+    if status == "awaitable":
+        tok_sess = _current_session.set(session)
+        tok_snap = _current_snapshot.set(snapshot)
+        tok_root = _current_root_path.set(root_path)
+        tok_stack = _active_container_stack.set([captured])
+        try:
+            resolved = await payload
+            return _render_suspense_components(captured, resolved, snapshot)
+        finally:
+            _active_container_stack.reset(tok_stack)
+            _current_root_path.reset(tok_root)
+            _current_snapshot.reset(tok_snap)
+            _current_session.reset(tok_sess)
+    return payload
+
+
+def suspense(
+    loader_fn: Optional[Callable] = None,
+    *,
+    fallback: Optional[Union[str, Component]] = None,
+    skeleton_lines: int = 3,
+    class_name: str = "",
+):
+    """
+    Defer slow SSR work behind an instant loading boundary (Next.js ``<Suspense>`` equivalent).
+
+    Renders ``fallback`` (or an animated skeleton) immediately on initial page load, then
+    either streams inline ``<template>`` chunks over the single open response when the route
+    uses ``stream=True``, or loads automatically via HTMX ``hx-trigger="load"``.
+
+    Supports both direct calls (``pdu.suspense(load_analytics, fallback="Loading...")``)
+    and decorator usage (``@pdu.suspense(fallback=...)``).
+    """
+    def _build_boundary(fn: Callable) -> Component:
+        def _suspense_loader(**kwargs):
+            captured: List[Component] = []
+            stack = _get_container_stack()
+            stack.append(captured)
+            try:
+                sig = inspect.signature(fn)
+                if len(sig.parameters) == 0:
+                    res = fn()
+                else:
+                    call_k = {k: v for k, v in kwargs.items() if k in sig.parameters}
+                    res = fn(**call_k)
+                if inspect.isawaitable(res):
+                    import asyncio
+                    try:
+                        loop = asyncio.get_event_loop()
+                        res = (
+                            asyncio.run_coroutine_threadsafe(res, loop).result()
+                            if loop.is_running()
+                            else loop.run_until_complete(res)
+                        )
+                    except RuntimeError:
+                        res = asyncio.run(res)
+                from .state import _current_snapshot
+                snap = _current_snapshot.get() or {}
+                html_out = _render_suspense_components(captured, res, snap)
+            finally:
+                if stack and stack[-1] is captured:
+                    stack.pop()
+            return HTMLResponse(html_out, status_code=200)
+
+        # Deterministic identity anchored on user loader bytecode/name across workers
+        fn_code = getattr(fn, '__code__', None)
+        _suspense_loader.__name__ = f"suspense_{getattr(fn, '__name__', 'fn')}"
+        _suspense_loader.__qualname__ = f"{getattr(fn, '__qualname__', 'fn')}._suspense"
+        _suspense_loader.__defaults__ = (
+            getattr(fn, '__module__', ''),
+            getattr(fn, '__qualname__', ''),
+            fn_code.co_firstlineno if fn_code else 0,
+            fn_code.co_code if fn_code else b'',
+        )
+        action_id = register_callback(_suspense_loader)
+
+        if isinstance(fallback, Component):
+            fb_html = fallback.render({})
+        elif isinstance(fallback, str) and fallback:
+            fb_html = f"<div class='text-sm text-muted-foreground p-4'>{escape_html(fallback)}</div>"
+        else:
+            widths = [90, 75, 60] if skeleton_lines >= 3 else [85] * max(1, skeleton_lines)
+            bars = "".join(
+                f"<div class='h-4 rounded bg-muted animate-pulse' style='width:{w}%;'></div>"
+                for w in widths
+            )
+            fb_html = f"<div class='p-4 rounded-xl border border-border/60 bg-card/60 space-y-2.5'>{bars}</div>"
+
+        cls = f"pdu-suspense w-full {class_name}".strip()
+        stream_slots = _active_stream_slots.get()
+        if stream_slots is not None:
+            slot_id = f"suspense_{action_id}_{len(stream_slots)}"
+            stream_slots.append((slot_id, fn))
+            susp_html = (
+                f"<div id='{slot_id}' class='{escape_html(cls)} pdu-stream-slot'>{fb_html}</div>"
+            )
+        else:
+            susp_html = (
+                f"<div id='suspense_{action_id}' class='{escape_html(cls)}' "
+                f"hx-post='/_pdu/event/ActionState/{action_id}' hx-trigger='load' hx-swap='outerHTML'>"
+                f"{fb_html}</div>"
+            )
+        return _add_component(RawHtml(susp_html))
+
+    if loader_fn is not None and callable(loader_fn):
+        return _build_boundary(loader_fn)
+
+    def decorator(fn: Callable):
+        @functools.wraps(fn)
+        def wrapper():
+            return _build_boundary(fn)
+        return wrapper
+
     return decorator
 
 
@@ -4361,10 +4646,14 @@ def image(
     use_container_width: bool = False,
     alt: Optional[str] = None,
     rounded: bool = True,
+    priority: bool = False,
+    optimize: bool = False,
+    quality: int = 80,
     **kwargs
 ) -> Image:
     """
     Display an image from a URL, local path, raw bytes, or PIL Image (Streamlit `st.image` equivalent).
+    Supports ``priority=True`` (eager hero loading) and ``optimize=True`` (on-the-fly WebP resizing via ``/_pdu/image``).
     """
     w = "100%" if use_container_width else width
     return _add_component(Image(
@@ -4374,6 +4663,9 @@ def image(
         height=height,
         alt=alt,
         rounded=rounded,
+        priority=priority,
+        optimize=optimize,
+        quality=quality,
         **kwargs
     ))
 
@@ -4628,9 +4920,109 @@ def link(label: str, href: str = "#", **kwargs) -> Component:
     return _add_component(Link(label, href=href, **kwargs))
 
 
-def page_link(page: str, label: Optional[str] = None, icon: Optional[str] = None, **kwargs) -> Component:
+def _sanitize_outlet_id(name: str) -> str:
+    """Normalize an outlet identifier into a safe DOM suffix."""
+    slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", str(name or "sub").strip()).strip("-")
+    return slug or "sub"
+
+
+class _OutletWrapper(Component):
+    """Named nested layout outlet container swapped cleanly by ``pdu.outlet_link``."""
+
+    def __init__(self, outlet_name: str, default_content: Any = None, class_name: str = ""):
+        super().__init__()
+        self.outlet_name = _sanitize_outlet_id(outlet_name)
+        self.dom_id = f"pdu-outlet-{self.outlet_name}"
+        self.class_name = class_name
+        self.children_list: List[Component] = []
+        if isinstance(default_content, Component):
+            self.children_list.append(default_content)
+        elif default_content is not None:
+            self.children_list.append(RawHtml(f"<div class='text-sm text-muted-foreground'>{escape_html(str(default_content))}</div>"))
+
+    def __enter__(self):
+        _get_container_stack().append(self.children_list)
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        stack = _get_container_stack()
+        if stack and stack[-1] is self.children_list:
+            stack.pop()
+
+    async def __aenter__(self):
+        return self.__enter__()
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        return self.__exit__(exc_type, exc_val, exc_tb)
+
+    def render(self, state_snapshot: Optional[Dict[str, Any]] = None) -> str:
+        inner = "".join(c.render(state_snapshot) for c in self.children_list)
+        extra_cls = f" {self.class_name}" if self.class_name else ""
+        return (
+            f"<div id='{self.dom_id}' data-pdu-outlet='{self.outlet_name}' "
+            f"class='pdu-outlet w-full{extra_cls}'>{inner}</div>"
+        )
+
+
+def outlet(
+    name: str = "sub",
+    default_content: Any = None,
+    *,
+    class_name: str = "",
+) -> _OutletWrapper:
+    """
+    Declare a named persistent sub-layout outlet (Next.js nested ``{children}`` equivalent).
+
+    Navigation via ``pdu.outlet_link(path, outlet=name)`` swaps only ``#pdu-outlet-{name}``
+    while keeping outer chrome (navbar, sidebar, and sub-navigation tabs) mounted.
+
+    Can be used directly or as a ``with pdu.outlet("settings"):`` block.
+    """
+    comp = _OutletWrapper(name, default_content=default_content, class_name=class_name)
+    return _add_component(comp)
+
+
+def _build_nav_link_html(
+    page: str,
+    label: Optional[str],
+    icon: Optional[str],
+    *,
+    target_id: Optional[str],
+    prefetch: bool,
+    class_name: str = "",
+) -> str:
+    """Build shared navigation anchor markup for ``page_link`` and ``outlet_link``."""
+    display_label = label or page.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"
+    icon_html = f"<span class='text-base select-none shrink-0'>{escape_html(icon)}</span>" if icon else ""
+    htmx_attrs = ""
+    if target_id:
+        safe_target = escape_html(target_id)
+        htmx_attrs = (
+            f" hx-get='{escape_html(page)}' hx-target='#{safe_target}' "
+            f"hx-select='#{safe_target}' hx-swap='outerHTML' hx-push-url='true'"
+        )
+    prefetch_attr = " data-pdu-prefetch='true'" if prefetch else " data-pdu-prefetch='false'"
+    extra_cls = f" {class_name}" if class_name else ""
+    return (
+        f"<a href='{escape_html(page)}'{htmx_attrs}{prefetch_attr} "
+        f"class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors w-full{extra_cls}'>"
+        f"{icon_html}<span>{escape_html(display_label)}</span></a>"
+    )
+
+
+def page_link(
+    page: str,
+    label: Optional[str] = None,
+    icon: Optional[str] = None,
+    *,
+    persist_layout: bool = True,
+    prefetch: bool = True,
+    class_name: str = "",
+    **kwargs,
+) -> Component:
     """
     Render a styled navigation link to another page (Streamlit `st.page_link` equivalent).
+    Supports hover prefetching and persistent sidebar chrome (`#pdu-dx-main` swap).
 
     Example::
 
@@ -4638,12 +5030,39 @@ def page_link(page: str, label: Optional[str] = None, icon: Optional[str] = None
             pdu.page_link("/", label="GPU Telemetry", icon="📊")
             pdu.page_link("/chat", label="Operations Copilot", icon="💬")
     """
-    display_label = label or page.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"
-    icon_html = f"<span class='text-base select-none shrink-0'>{escape_html(icon)}</span>" if icon else ""
-    return _add_component(RawHtml(
-        f"<a href='{escape_html(page)}' class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors w-full'>"
-        f"{icon_html}<span>{escape_html(display_label)}</span></a>"
-    ))
+    return _add_component(RawHtml(_build_nav_link_html(
+        page,
+        label,
+        icon,
+        target_id="pdu-dx-main" if persist_layout else None,
+        prefetch=prefetch,
+        class_name=class_name,
+    )))
+
+
+def outlet_link(
+    page: str,
+    label: Optional[str] = None,
+    icon: Optional[str] = None,
+    *,
+    outlet: str = "sub",
+    prefetch: bool = True,
+    class_name: str = "",
+    **kwargs,
+) -> Component:
+    """
+    Render a sub-navigation link targeting a named ``pdu.outlet(name)`` container.
+    Updates only ``#pdu-outlet-{outlet}`` + the browser URL without tearing down parent tabs/chrome.
+    """
+    target_id = f"pdu-outlet-{_sanitize_outlet_id(outlet)}"
+    return _add_component(RawHtml(_build_nav_link_html(
+        page,
+        label,
+        icon,
+        target_id=target_id,
+        prefetch=prefetch,
+        class_name=class_name,
+    )))
 
 
 def switch_page(path: str) -> Response:
@@ -5016,55 +5435,61 @@ cache_resource.clear = _CacheResourceDecorator.clear
 # Navigation & Menus
 # ============================================================================
 
+class _NavigationMenu(Component):
+    """Lazily renders sidebar navigation links from current router state on every request."""
+
+    def __init__(self, pages: Optional[Union[List[str], Dict[str, List[str]]]] = None):
+        super().__init__()
+        self.pages = pages
+
+    def render(self, state_snapshot=None) -> str:
+        app = get_app()
+        all_pages = app._page_router.get_all_pages()
+
+        curr_path = "/"
+        try:
+            from .state import _current_session
+            sess = _current_session.get()
+            if sess and sess.current_page:
+                curr_path = sess.current_page
+        except Exception:
+            pass
+
+        def _render_link(p_path: str) -> str:
+            page_obj = app._page_router.get_page(p_path)
+            display_label = (page_obj.title if page_obj and page_obj.title else None) or p_path.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"
+            active = (p_path == curr_path)
+            active_cls = "bg-primary text-primary-foreground font-semibold shadow-sm" if active else "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            return (
+                f"<a href='{escape_html(p_path)}' class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full {active_cls}'>"
+                f"<span>{escape_html(display_label)}</span></a>"
+            )
+
+        links_html = []
+        if isinstance(self.pages, dict):
+            for section, section_pages in self.pages.items():
+                links_html.append(f"<div class='px-3 pt-3 pb-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider'>{escape_html(section)}</div>")
+                for p_path in dict.fromkeys(section_pages):
+                    links_html.append(_render_link(p_path))
+        else:
+            route_list = list(dict.fromkeys(self.pages if isinstance(self.pages, list) else [p.path for p in all_pages]))
+            for p_path in route_list:
+                links_html.append(_render_link(p_path))
+
+        return f"<nav class='space-y-1 w-full my-2'>{''.join(links_html)}</nav>"
+
+
 def navigation(pages: Optional[Union[List[str], Dict[str, List[str]]]] = None) -> Component:
     """
     Render a modern, styled sidebar navigation menu (Streamlit `st.navigation` equivalent).
-    Automatically highlights the currently active page and filters by user permissions.
+    Automatically highlights the currently active page and deduplicates registered routes.
 
     Example::
 
         with pdu.sidebar():
             pdu.navigation()  # Auto-discovers all @pdu.page routes
     """
-    app = get_app()
-    all_pages = app._page_router.get_all_pages()
-
-    curr_path = "/"
-    try:
-        from .state import _current_session
-        sess = _current_session.get()
-        if sess and sess.current_page:
-            curr_path = sess.current_page
-    except Exception:
-        pass
-
-    links_html = []
-
-    if isinstance(pages, dict):
-        for section, section_pages in pages.items():
-            links_html.append(f"<div class='px-3 pt-3 pb-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider'>{escape_html(section)}</div>")
-            for p_path in section_pages:
-                page_obj = app._page_router.get_page(p_path)
-                display_label = (page_obj.title if page_obj and page_obj.title else None) or p_path.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"
-                active = (p_path == curr_path)
-                active_cls = "bg-primary text-primary-foreground font-semibold shadow-sm" if active else "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                links_html.append(
-                    f"<a href='{escape_html(p_path)}' class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full {active_cls}'>"
-                    f"<span>{escape_html(display_label)}</span></a>"
-                )
-    else:
-        route_list = pages if isinstance(pages, list) else [p.path for p in all_pages]
-        for p_path in route_list:
-            page_obj = app._page_router.get_page(p_path)
-            display_label = (page_obj.title if page_obj and page_obj.title else None) or p_path.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"
-            active = (p_path == curr_path)
-            active_cls = "bg-primary text-primary-foreground font-semibold shadow-sm" if active else "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-            links_html.append(
-                f"<a href='{escape_html(p_path)}' class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full {active_cls}'>"
-                f"<span>{escape_html(display_label)}</span></a>"
-            )
-
-    return _add_component(RawHtml(f"<nav class='space-y-1 w-full my-2'>{''.join(links_html)}</nav>"))
+    return _add_component(_NavigationMenu(pages))
 
 
 # ============================================================================
@@ -5404,7 +5829,7 @@ def require_role(*roles, redirect_to: str = "/login"):
 def static_page(path: str, title: Optional[str] = None, description: str = "",
                 og_image: Optional[str] = None, canonical: Optional[str] = None,
                 sitemap: bool = True, cache_max_age: Optional[int] = None,
-                revalidate: bool = False, **kwargs):
+                revalidate: Union[bool, int, float] = False, **kwargs):
     """
     Register a pre-rendered, cacheable HTML page with OpenGraph tags and sitemap entry.
 
@@ -5423,6 +5848,7 @@ def static_page(path: str, title: Optional[str] = None, description: str = "",
     app = get_app()
 
     def decorator(func: Callable):
+        @functools.wraps(func)
         def render_wrapper():
             page_components: List[Component] = []
             page_sidebar: List[Component] = []
@@ -5460,13 +5886,15 @@ def static_page(path: str, title: Optional[str] = None, description: str = "",
             og_image=og_image,
             canonical=canonical,
             sitemap=sitemap,
+            cache_max_age=cache_max_age,
+            revalidate=revalidate,
             **kwargs,
         )(render_wrapper)
 
     return decorator
 
 
-def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable] = None, *, public: bool = False, roles=(), **kwargs):
+def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable] = None, *, public: bool = False, roles=(), stream: bool = False, **kwargs):
     """
     Decorator to register a procedural or component page route on the default application.
     Enables multi-page apps, login/signup flows, and role-based access control.
@@ -5486,6 +5914,7 @@ def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable
     """
     app = get_app()
     def decorator(func: Callable):
+        @functools.wraps(func)
         def procedural_page_wrapper(*args, **kws):
             page_components: List[Component] = []
             page_sidebar: List[Component] = []
@@ -5516,7 +5945,7 @@ def page(path: str = "/", title: Optional[str] = None, layout: Optional[Callable
             )
 
         procedural_page_wrapper.__name__ = getattr(func, "__name__", "page_wrapper")
-        return app.page(path, title=title, layout=layout, public=public, roles=roles, **kwargs)(procedural_page_wrapper)
+        return app.page(path, title=title, layout=layout, public=public, roles=roles, stream=stream, **kwargs)(procedural_page_wrapper)
     return decorator
 
 

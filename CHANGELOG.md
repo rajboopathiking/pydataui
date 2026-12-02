@@ -1,5 +1,25 @@
 # CHANGELOG
 
+## [2.1.0] - 2026-12-01 - PyDataUI v2: Streaming SSR, Shared Multi-Worker Cache, Nested Outlets, ClientRef & Responsive Images
+
+PyDataUI v2 (`2.1.0`) closes the remaining solvable architectural gaps with modern full-stack SSR frameworks while keeping the runtime 100% pure Python (zero Node.js, zero npm, zero Rust build toolchain):
+
+- **1. Single-Connection HTTP Chunked Streaming SSR (`stream=True`)**:
+  - Added `stream: bool = False` on `@pdu.page(..., stream=True)` and `@app.page(..., stream=True)`.
+  - Fast page chrome flushes immediately over a single FastAPI `StreamingResponse`, while every `pdu.suspense()` boundary executes concurrently (sync loaders via threadpool, async coroutines natively) and streams out-of-order inline `<template>` + `.replaceWith(t.content)` swap chunks over the same HTTP connection (with graceful `hx-trigger="load"` fallback during HTMX soft navigations).
+- **2. Shared Multi-Worker ISR & Image Cache (`cache_dir`)**:
+  - Added `AppConfig.cache_dir` / `App(..., cache_dir=...)` (and `PYDATAUI_CACHE_DIR` env var) with atomic temp-file + `os.replace` writes so all Uvicorn/Gunicorn workers share pre-rendered ISR pages (`@pdu.static_page(..., revalidate=60)`) and resized `/_pdu/image` WebP assets without duplicate cold renders or duplicate Pillow image resizing.
+- **3. Multi-Level Nested Persistent Layouts (`pdu.outlet` & `pdu.outlet_link`)**:
+  - Added `pdu.outlet(name, ...)` (usable standalone or via `with pdu.outlet("settings"):`) and `pdu.outlet_link(page, outlet=..., prefetch=True)` so parent toolbars, tab bars, and outer sidebars stay mounted across nested sub-route swaps via `#pdu-outlet-{name}`.
+  - Updated `pdu-bridge.js` (`htmx:beforeSwap`) to fall back cleanly to `#pdu-root` if an outlet link navigates to a route without that outlet.
+- **4. Typed Python Expression Builder (`pdu.client_ref` & `ClientRef`)**:
+  - Added validated Python client-state proxy `S = pdu.client_ref(ModelOrDict)` supporting Python operators (`==`, `!=`, `>`, `>=`, `<`, `<=`, `&`, `|`, `~`, `.contains()`, `.length`) compiled cleanly to `$store.pdu["..."]` Alpine expressions, catching field typos at Python runtime with `AttributeError`.
+- **5. Responsive `srcset` & `sizes` on `Image` / `pdu.image(..., optimize=True)`**:
+  - Automatically emits responsive `/_pdu/image?... 320w / 640w / 1024w` (or `[w, 2*w]` for explicit `width`) `srcset` candidates plus `sizes` while respecting `root_path` sub-mounts and keeping Pillow optional.
+- **6. Dev `reload=True` & Page Discovery Deduplication Fix**:
+  - Fixed `get_app()` recursion during `pages/` discovery by assigning `_default_app` before running `discover_pages()`, and skipped double-registering filename slugs when `pages/*.py` uses `@pdu.page(...)` / `@app.page(...)`.
+  - Replaced stale FastAPI `GET` routes cleanly in `_register_page_route()`, reset DX state in `_load_app()` before reloading modules, scoped `PYDATAUI_APP_FILE` cleanly, treated `HX-Boosted: true` as full-document swaps so `#pdu-root` is preserved, deduplicated `Sidebar.from_app` + `pdu.navigation()` (with lazy render-time route resolution), and guarded `window.__pduLiveReloadTimer` against duplicate timers.
+
 ## [1.9.9] - 2026-12-01 - Multi-Worker Callback Safety, Conditional JS, Production CSS Build & Client Repeaters
 
 - **1. Deterministic Callbacks & `vals` / `hx-vals` (Zero Memory Leak + Multi-Worker Safe)**:
@@ -15,6 +35,11 @@
 - **4. Client Repeater (`pdu.client_each`) & HTMX Infinite Scroll (`pdu.infinite_scroll`)**:
   - Added `pdu.client_each()` (aliased as `pdu.repeater`) rendering Alpine `<template x-for>` lists directly from `pdu.client_dataset()` with zero SSR card bloat.
   - Added `pdu.infinite_scroll()` emitting `hx-trigger="revealed"` pagination sentinels.
+- **5. Next.js-Parity Deferred SSR, ISR, Prefetch & Image Optimization**:
+  - Added `pdu.suspense(loader_fn, fallback=...)` (and `@pdu.suspense` decorator) for non-blocking deferred SSR loading boundaries (`hx-trigger="load"`).
+  - Upgraded `@pdu.static_page(..., revalidate=60)` to support timed Incremental Static Regeneration (ISR) with `stale-while-revalidate` headers alongside `bool` revalidation.
+  - Added `#pdu-dx-main` persistent sidebar layout swaps in `pdu.page_link()` plus deduplicated hover/touch `<link rel="prefetch">` in `pdu-bridge.js`.
+  - Upgraded `Image` / `pdu.image()` with `priority=True` (`fetchpriority="high"`), `decoding="async"`, explicit CLS `width`/`height` attributes, and `/_pdu/image` WebP resizing endpoint with bounded LRU cache and strict static-root SSRF/traversal checks.
 
 ## [2.0.0] - 2026-12-01 - PyDataUI v2: Seven Pillars + Production Hardening
 

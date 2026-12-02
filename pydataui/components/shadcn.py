@@ -966,19 +966,27 @@ def _sidebar_from_app(app: Any, active_path: str = "/", brand: Optional[Dict[str
                       footer: Optional[Dict[str, Any]] = None, title: str = "Navigation", **kwargs) -> ShadSidebar:
     """Auto-generate a complete sidebar from app.discovered_pages or registered page routes."""
     items = []
+    seen_paths = set()
     discovered = getattr(app, 'discovered_pages', [])
     if discovered:
         for p in discovered:
+            p_path = p.get('path')
+            if not p_path or p_path in seen_paths:
+                continue
+            seen_paths.add(p_path)
             items.append(
                 NavItem(
                     p['title'],
                     icon=p.get('icon', 'file-text'),
-                    href=p['path'],
-                    active=(p['path'] == active_path)
+                    href=p_path,
+                    active=(p_path == active_path)
                 )
             )
     elif hasattr(app, '_page_router') and hasattr(app._page_router, '_routes'):
         for path, route in app._page_router._routes.items():
+            if path in seen_paths:
+                continue
+            seen_paths.add(path)
             label = route.title or path.replace('/', '').replace('_', ' ').replace('-', ' ').title() or "Home"
             items.append(
                 NavItem(

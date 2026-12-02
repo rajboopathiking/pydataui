@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import time
 import threading
@@ -54,6 +55,7 @@ class App:
         session_cookie_max_bytes: Optional[int] = None,
         base_url: Optional[str] = None,
         static_cache_max_age: int = 3600,
+        cache_dir: Optional[str] = None,
         **kwargs
     ):
         from . import __version__
@@ -72,6 +74,7 @@ class App:
             head=head,
             storage=storage,
             backend=effective_backend,
+            cache_dir=cache_dir,
             **kwargs
         )
         if storage is not None:
@@ -86,6 +89,8 @@ class App:
             self.config.base_url = base_url
         if static_cache_max_age is not None:
             self.config.static_cache_max_age = int(static_cache_max_age)
+        if cache_dir is not None:
+            self.config.cache_dir = cache_dir
 
         self.backend = effective_backend
         docs_url = self.config.docs_url if self.config.docs_url else None
@@ -140,6 +145,7 @@ class App:
         self._custom_api_routes = []
         self._static_pages: Dict[str, Dict[str, Any]] = {}
         self._static_routes_registered: set = set()
+        self._image_cache: Dict[Tuple[str, Optional[int], int], Tuple[bytes, str, str]] = {}
         self._setup_internal_routes()
         static_mounts = dict(self.config.static_dirs or {})
         if os.path.isfile("static/app.css") and "/static" not in static_mounts:
@@ -258,9 +264,22 @@ class App:
             dir_path = found
 
         py_files = sorted([f for f in dir_path.glob("*.py") if not f.name.startswith(("_", "."))])
-        discovered = []
+        discovered_by_path: Dict[str, Dict[str, Any]] = {}
+        already_registered_files = set()
+        for r in self._page_router._routes.values():
+            try:
+                unwrapped = inspect.unwrap(r.handler)
+                src_f = getattr(getattr(unwrapped, "__code__", None), "co_filename", None) or inspect.getsourcefile(unwrapped)
+                if src_f:
+                    already_registered_files.add(os.path.realpath(src_f))
+            except Exception:
+                pass
 
         for p in py_files:
+            p_real = os.path.realpath(str(p))
+            if p_real in already_registered_files:
+                continue
+
             stem = p.stem
             match = re.match(r"^(\d+)[_-]?(.*)$", stem)
             if match:
@@ -278,6 +297,7 @@ class App:
 
             default_title = raw_slug.replace('_', ' ').replace('-', ' ').title()
 
+            before_routes = dict(self._page_router._routes)
             mod_name = f"_pdu_page_{p.stem}_{id(self)}"
             spec = importlib.util.spec_from_file_location(mod_name, str(p))
             if spec is None or spec.loader is None:
@@ -288,6 +308,24 @@ class App:
             except Exception as e:
                 import logging
                 logging.getLogger("pydataui").error(f"Failed to load page module {p}: {e}")
+                continue
+            already_registered_files.add(p_real)
+
+            added_paths = [
+                k for k, r in self._page_router._routes.items()
+                if r is not before_routes.get(k)
+            ]
+            if added_paths:
+                first_path = added_paths[0]
+                route_obj = self._page_router.get_page(first_path)
+                discovered_by_path[first_path] = {
+                    'path': first_path,
+                    'title': getattr(route_obj, 'title', None) or getattr(mod, 'TITLE', getattr(mod, 'title', default_title)),
+                    'icon': getattr(mod, 'ICON', getattr(mod, 'icon', 'file-text')),
+                    'order': order,
+                    'file': str(p),
+                    'handler': getattr(route_obj, 'handler', None),
+                }
                 continue
 
             handler = None
@@ -315,7 +353,7 @@ class App:
             layout = getattr(mod, 'LAYOUT', getattr(mod, 'layout', None))
 
             self.page(path, title=title, layout=layout, public=public, roles=roles)(handler)
-            page_meta = {
+            discovered_by_path[path] = {
                 'path': path,
                 'title': title,
                 'icon': icon,
@@ -323,18 +361,18 @@ class App:
                 'file': str(p),
                 'handler': handler
             }
-            discovered.append(page_meta)
 
+        discovered = list(discovered_by_path.values())
         discovered.sort(key=lambda x: (x['order'], x['title']))
         self.discovered_pages = discovered
         return discovered
 
 
-    def page(self, path: str, title: Optional[str] = None, layout: Optional[Callable] = None, *, public: bool = False, roles=()):
+    def page(self, path: str, title: Optional[str] = None, layout: Optional[Callable] = None, *, public: bool = False, roles=(), stream: bool = False):
         """Decorator to register a page route."""
         def decorator(func: Callable):
             self._page_security[path] = (public or path == "/login", tuple(roles))
-            self._page_router.add_page(path, func, title=title, layout=layout)
+            self._page_router.add_page(path, func, title=title, layout=layout, stream=stream)
             self._register_page_route(path)
             return func
         return decorator
@@ -342,12 +380,12 @@ class App:
     def static_page(self, path: str, title: Optional[str] = None, description: str = "",
                     og_image: Optional[str] = None, canonical: Optional[str] = None,
                     sitemap: bool = True, cache_max_age: Optional[int] = None,
-                    revalidate: bool = False, **kwargs) -> Callable:
-        """Register a pre-rendered, cacheable HTML page with OpenGraph tags.
+                    revalidate: Union[bool, int, float] = False, **kwargs) -> Callable:
+        """Register a pre-rendered, cacheable HTML page with OpenGraph tags and ISR support.
 
-        ``revalidate=True`` re-renders on every request while still emitting an
-        ``ETag`` and honoring ``If-None-Match``. ``cache_max_age`` overrides the
-        app-wide ``static_cache_max_age`` (default 3600 seconds).
+        ``revalidate=True`` re-renders on every request while honoring ``ETag`` /
+        ``If-None-Match``. Passing a positive number (e.g. ``revalidate=60``) enables
+        time-based Incremental Static Regeneration (ISR) with ``stale-while-revalidate``.
         """
         def decorator(func: Callable):
             self._static_pages[path] = {
@@ -358,8 +396,9 @@ class App:
                 'canonical': canonical,
                 'sitemap': sitemap,
                 'cache_max_age': cache_max_age,
-                'revalidate': bool(revalidate),
+                'revalidate': revalidate,
                 'registered_at': time.time(),
+                'rendered_at': 0.0,
                 'html': None,
                 'etag': None,
                 'kwargs': kwargs,
@@ -398,14 +437,108 @@ class App:
                 base = ''
         return base + url if base and url.startswith('/') else url
 
+    def _resolve_cache_dir(self) -> Optional[str]:
+        raw = getattr(self.config, 'cache_dir', None) or os.environ.get('PYDATAUI_CACHE_DIR')
+        return os.path.abspath(str(raw)) if raw else None
+
+    @staticmethod
+    def _write_cache_atomic(file_path: str, payload: bytes) -> None:
+        parent = os.path.dirname(file_path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        tmp_path = f"{file_path}.{os.getpid()}.{secrets.token_hex(4)}.tmp"
+        try:
+            with open(tmp_path, 'wb') as f:
+                f.write(payload)
+            os.replace(tmp_path, file_path)
+        except Exception:
+            try:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except Exception:
+                pass
+
+    def _shared_cache_path(self, namespace: str, filename: str) -> Optional[str]:
+        cache_dir = self._resolve_cache_dir()
+        if not cache_dir:
+            return None
+        return os.path.join(cache_dir, namespace, filename)
+
+    def _read_shared_isr(self, path: str, record: Dict[str, Any]) -> None:
+        import hashlib
+        cache_file = self._shared_cache_path('isr', f"{hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]}.json")
+        if not cache_file or not os.path.isfile(cache_file):
+            return
+        try:
+            with open(cache_file, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            disk_rendered_at = float(data.get('rendered_at', 0.0))
+            if isinstance(data.get('html'), str) and isinstance(data.get('etag'), str) and disk_rendered_at > float(record.get('rendered_at', 0.0)):
+                record['html'] = data['html']
+                record['etag'] = data['etag']
+                record['rendered_at'] = disk_rendered_at
+        except Exception:
+            pass
+
+    def _write_shared_isr(self, path: str, record: Dict[str, Any]) -> None:
+        import hashlib
+        cache_file = self._shared_cache_path('isr', f"{hashlib.sha256(path.encode('utf-8')).hexdigest()[:32]}.json")
+        if not cache_file:
+            return
+        try:
+            payload = json.dumps({
+                'html': record['html'],
+                'etag': record['etag'],
+                'rendered_at': record['rendered_at'],
+            }).encode('utf-8')
+            self._write_cache_atomic(cache_file, payload)
+        except Exception:
+            pass
+
+    def _read_shared_image(self, disk_key: str) -> Optional[Tuple[bytes, str, str]]:
+        meta_file = self._shared_cache_path('images', f"{disk_key}.meta.json")
+        bin_file = self._shared_cache_path('images', f"{disk_key}.bin")
+        if not meta_file or not bin_file or not os.path.isfile(meta_file) or not os.path.isfile(bin_file):
+            return None
+        try:
+            with open(meta_file, 'r', encoding='utf-8') as mf:
+                meta = json.load(mf)
+            with open(bin_file, 'rb') as bf:
+                payload = bf.read()
+            if isinstance(meta.get('mime'), str) and isinstance(meta.get('etag'), str):
+                return (payload, meta['mime'], meta['etag'])
+        except Exception:
+            pass
+        return None
+
+    def _write_shared_image(self, disk_key: str, payload: bytes, mime: str, etag: str) -> None:
+        meta_file = self._shared_cache_path('images', f"{disk_key}.meta.json")
+        bin_file = self._shared_cache_path('images', f"{disk_key}.bin")
+        if not meta_file or not bin_file:
+            return
+        try:
+            self._write_cache_atomic(bin_file, payload)
+            self._write_cache_atomic(meta_file, json.dumps({'mime': mime, 'etag': etag}).encode('utf-8'))
+        except Exception:
+            pass
+
     def _serve_static_page(self, request: Any, path: str) -> Any:
         import hashlib
         import html as html_module
         record = self._static_pages.get(path)
         if record is None:
             return PlainTextResponse('Page not found', status_code=404)
-        revalidate = bool(record.get('revalidate'))
-        if record.get('html') is None or revalidate:
+        revalidate_cfg = record.get('revalidate', False)
+        is_isr_ttl = (
+            not isinstance(revalidate_cfg, bool)
+            and isinstance(revalidate_cfg, (int, float))
+            and float(revalidate_cfg) > 0
+        )
+        always_revalidate = revalidate_cfg is True
+        if not always_revalidate and (record.get('html') is None or is_isr_ttl):
+            self._read_shared_isr(path, record)
+        isr_expired = is_isr_ttl and ((time.time() - float(record.get('rendered_at', 0.0))) >= float(revalidate_cfg))
+        if record.get('html') is None or always_revalidate or isr_expired:
             with self._request_context(request):
                 component = record['handler']()
                 if inspect.isawaitable(component):
@@ -440,22 +573,27 @@ class App:
                     head_extra='\n'.join(tags),
                 )
             record['html'] = rendered
+            record['rendered_at'] = time.time()
             # Component ids are regenerated per render; normalize them so ETags stay
             # stable when revalidate=True re-renders identical content.
             import re as _re
             etag_basis = _re.sub(r'(id="|#)pdu-[A-Za-z0-9_-]+', r'\1pdu-id', rendered)
             record['etag'] = hashlib.sha256(etag_basis.encode('utf-8')).hexdigest()[:32]
+            if not always_revalidate:
+                self._write_shared_isr(path, record)
 
         etag = record['etag']
         max_age = record.get('cache_max_age')
         if max_age is None:
-            max_age = getattr(self.config, 'static_cache_max_age', 3600)
+            max_age = int(revalidate_cfg) if is_isr_ttl else getattr(self.config, 'static_cache_max_age', 3600)
         max_age = int(max_age)
-        if max_age <= 0 and not revalidate:
+        if max_age <= 0 and not always_revalidate and not is_isr_ttl:
             cache_control = 'no-store'
+        elif is_isr_ttl:
+            cache_control = f'public, max-age={max(0, max_age)}, stale-while-revalidate={max(1, max_age * 2)}'
         else:
             cache_control = f'public, max-age={max(0, max_age)}'
-            if revalidate:
+            if always_revalidate:
                 cache_control += ', must-revalidate'
         headers = {'ETag': f'"{etag}"', 'Cache-Control': cache_control}
         request_headers = getattr(request, 'headers', {}) or {}
@@ -463,6 +601,95 @@ class App:
         if etag and etag in str(if_none_match):
             return Response(status_code=304, headers=headers)
         return HTMLResponse(record['html'], headers=headers)
+
+    def _serve_optimized_image(self, request: Any, src: str, w: Optional[int] = None, q: int = 80) -> Any:
+        """Resize & convert allowed static images to cached WebP (next/image equivalent)."""
+        import hashlib
+        import io
+        if not src or not src.startswith('/') or src.startswith('//') or '..' in src.split('/'):
+            return PlainTextResponse("Invalid image source", status_code=400)
+
+        def _safe_file(root_dir: str, rel_path: str) -> Optional[str]:
+            if not root_dir or not os.path.isdir(root_dir):
+                return None
+            root_real = os.path.realpath(root_dir)
+            cand_real = os.path.realpath(os.path.join(root_real, rel_path.lstrip('/')))
+            if cand_real != root_real and not cand_real.startswith(root_real + os.sep):
+                return None
+            return cand_real if os.path.isfile(cand_real) else None
+
+        target_file: Optional[str] = None
+        for url_prefix, dir_path in (self.config.static_dirs or {}).items():
+            clean_prefix = '/' + url_prefix.strip('/')
+            if src.startswith(clean_prefix + '/'):
+                target_file = _safe_file(dir_path, src[len(clean_prefix) + 1:])
+                if target_file:
+                    break
+        if target_file is None and self.config.static_dir:
+            internal_static = f"{self.config.internal_prefix}/static/"
+            rel = src[len(internal_static):] if src.startswith(internal_static) else src.lstrip('/')
+            target_file = _safe_file(self.config.static_dir, rel)
+        if target_file is None and os.path.isdir('static'):
+            rel = src[len('/static/'):] if src.startswith('/static/') else src.lstrip('/')
+            target_file = _safe_file('static', rel)
+        if target_file is None:
+            return PlainTextResponse("Image not found", status_code=404)
+
+        try:
+            mtime_ns = os.stat(target_file).st_mtime_ns
+        except OSError:
+            mtime_ns = 0
+        clamped_w = max(16, min(4096, int(w))) if w is not None else None
+        clamped_q = max(10, min(95, int(q)))
+        cache_key = (target_file, clamped_w, clamped_q, mtime_ns)
+        disk_key = hashlib.sha256(f"{target_file}|{clamped_w}|{clamped_q}|{mtime_ns}".encode('utf-8')).hexdigest()[:32]
+        cached = self._image_cache.get(cache_key)
+        if cached is None:
+            cached = self._read_shared_image(disk_key)
+            if cached is not None:
+                if len(self._image_cache) >= 64:
+                    self._image_cache.pop(next(iter(self._image_cache)))
+                self._image_cache[cache_key] = cached
+        if cached is not None:
+            payload, mime, etag = cached
+        else:
+            ext = os.path.splitext(target_file)[1].lower()
+            raw_mime_map = {
+                '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+                '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
+            }
+            if ext == '.svg':
+                with open(target_file, 'rb') as f:
+                    payload = f.read()
+                mime = 'image/svg+xml'
+            else:
+                try:
+                    from PIL import Image as PILImage
+                    with PILImage.open(target_file) as im:
+                        if clamped_w and im.width > clamped_w:
+                            new_h = max(1, int(im.height * (clamped_w / float(im.width))))
+                            im = im.resize((clamped_w, new_h), PILImage.Resampling.LANCZOS)
+                        if im.mode not in ('RGB', 'RGBA'):
+                            im = im.convert('RGBA' if 'A' in im.getbands() else 'RGB')
+                        buf = io.BytesIO()
+                        im.save(buf, format='WEBP', quality=clamped_q)
+                        payload = buf.getvalue()
+                        mime = 'image/webp'
+                except Exception:
+                    with open(target_file, 'rb') as f:
+                        payload = f.read()
+                    mime = raw_mime_map.get(ext, 'application/octet-stream')
+            etag = hashlib.sha256(payload).hexdigest()[:24]
+            if len(self._image_cache) >= 64:
+                self._image_cache.pop(next(iter(self._image_cache)))
+            self._image_cache[cache_key] = (payload, mime, etag)
+            self._write_shared_image(disk_key, payload, mime, etag)
+
+        headers = {'ETag': f'"{etag}"', 'Cache-Control': 'public, max-age=31536000, immutable'}
+        req_headers = getattr(request, 'headers', {}) or {}
+        if etag in str(req_headers.get('if-none-match') or req_headers.get('If-None-Match') or ''):
+            return Response(status_code=304, headers=headers)
+        return Response(content=payload, status_code=200, media_type=mime, headers=headers)
 
     def _serve_sitemap(self, request: Any) -> Any:
         from urllib.parse import quote
@@ -940,6 +1167,10 @@ class App:
                     pass
             return PlainTextResponse(f"{clean} not found", status_code=404)
 
+        @self._engine.get(f'{self.config.internal_prefix}/image')
+        def image_optimizer_handler(request, src: str = "", w: Optional[int] = None, q: int = 80):
+            return self._serve_optimized_image(request, src=src, w=w, q=q)
+
         @self._engine.get(f'{self.config.internal_prefix}/health')
         def internal_health(request):
             return {
@@ -1032,12 +1263,79 @@ self.addEventListener('fetch', (event) => {
             )
             return HTMLResponse(content=html_content)
             
+    def _build_stream_ssr_response(
+        self,
+        html_doc: str,
+        slots: List[Tuple[str, Callable]],
+        session: Session,
+        snapshot: Dict[str, Any],
+        root_path: str,
+        eval_fn: Callable,
+    ) -> StreamingResponse:
+        import asyncio
+        import html as _html_mod
+        if '</body>' in html_doc:
+            head_shell, tail_rest = html_doc.rsplit('</body>', 1)
+            tail_shell = '</body>' + tail_rest
+        else:
+            head_shell, tail_shell = html_doc, ''
+
+        async def _stream_body():
+            yield head_shell.encode('utf-8')
+
+            async def _run_slot(slot_id: str, slot_fn: Callable) -> Tuple[str, str]:
+                try:
+                    slot_html = await eval_fn(slot_fn, session, snapshot, root_path)
+                except Exception as exc:
+                    slot_html = (
+                        f"<div class='p-3 rounded-lg border border-red-300 bg-red-50 text-red-700 text-xs'>"
+                        f"Stream section failed: {_html_mod.escape(str(exc))}</div>"
+                    )
+                return slot_id, slot_html
+
+            tasks = [asyncio.create_task(_run_slot(sid, sfn)) for sid, sfn in slots]
+            for fut in asyncio.as_completed(tasks):
+                sid, slot_html = await fut
+                tpl_id = f"tpl_{sid}"
+                chunk = (
+                    f"<template id='{tpl_id}'>{slot_html}</template>"
+                    f"<script>(function(){{var s=document.getElementById('{sid}');"
+                    f"var t=document.getElementById('{tpl_id}');"
+                    f"if(s&&t){{var p=s.parentNode;s.replaceWith(t.content);t.remove();"
+                    f"if(window.htmx&&window.htmx.process&&p){{window.htmx.process(p);}}}}}})();</script>\n"
+                )
+                yield chunk.encode('utf-8')
+
+            if tail_shell:
+                yield tail_shell.encode('utf-8')
+
+        headers = {
+            'Set-Cookie': self._session_cookie(session),
+            'Cache-Control': 'no-store',
+            'X-Accel-Buffering': 'no',
+        }
+        return StreamingResponse(_stream_body(), status_code=200, media_type='text/html; charset=utf-8', headers=headers)
+
+    @staticmethod
+    def _is_partial_htmx_request(request: Any) -> bool:
+        """Return True for targeted HTMX partial requests, False for full-document hx-boost navigations."""
+        headers_req = getattr(request, 'headers', {}) or {}
+        hx_req = str(headers_req.get('hx-request') or headers_req.get('HX-Request') or '').lower() == 'true'
+        hx_boosted = str(headers_req.get('hx-boosted') or headers_req.get('HX-Boosted') or '').lower() == 'true'
+        return hx_req and not hx_boosted
+
     def _register_page_route(self, path: str):
-        """Register a page route on the pyrustapi engine."""
+        """Register (or replace) a page route on the ASGI engine without duplicating FastAPI entries."""
         page = self._page_router.get_page(path)
         public, roles = self._page_security[path]
+        router_routes = getattr(getattr(self.fastapi, 'router', None), 'routes', None)
+        if isinstance(router_routes, list):
+            router_routes[:] = [
+                r for r in router_routes
+                if not (getattr(r, 'path', None) == path and 'GET' in (getattr(r, 'methods', None) or ()))
+            ]
         
-        if inspect.iscoroutinefunction(page.handler):
+        if inspect.iscoroutinefunction(page.handler) or getattr(page, 'stream', False):
             @self._engine.get(path)
             async def page_handler(request):
                 import asyncio
@@ -1087,12 +1385,14 @@ self.addEventListener('fetch', (event) => {
             snapshot = self._build_state_snapshot(session)
             token_sess = _current_session.set(session)
             token_snap = _current_snapshot.set(snapshot)
-            headers_req = getattr(request, 'headers', {})
-            hx_header = headers_req.get('hx-request') or headers_req.get('HX-Request') or ''
-            is_htmx = str(hx_header).lower() == 'true'
+            is_htmx = self._is_partial_htmx_request(request)
             import html
             render_failed = False
             target_page = self._page_router.get_page(path) or page
+            from .dx import _active_stream_slots, _eval_suspense_slot_async
+            stream_slots: List[Tuple[str, Callable]] = []
+            want_stream = bool(getattr(target_page, 'stream', False) and not is_htmx)
+            token_stream = _active_stream_slots.set(stream_slots) if want_stream else None
             try:
                 res = (target_page.handler(request=request) if 'request' in inspect.signature(target_page.handler).parameters
                        else target_page.handler())
@@ -1104,7 +1404,7 @@ self.addEventListener('fetch', (event) => {
                 if is_htmx:
                     content = self._renderer.render_fragment(render_handler, snapshot)
                 else:
-                    title = page.title or self.config.title
+                    title = target_page.title or self.config.title
                     content = self._renderer.render_page(render_handler, snapshot, title=title)
             except Exception as e:
                 render_failed = True
@@ -1142,10 +1442,16 @@ self.addEventListener('fetch', (event) => {
                         palette=getattr(self.config, 'palette', 'zinc')
                     )
             finally:
+                if token_stream is not None:
+                    _active_stream_slots.reset(token_stream)
                 _current_session.reset(token_sess)
                 _current_snapshot.reset(token_snap)
                 _current_root_path.reset(token_root)
-                
+
+            if want_stream and stream_slots and not render_failed:
+                return self._build_stream_ssr_response(
+                    content, stream_slots, session, snapshot, root_path, _eval_suspense_slot_async
+                )
             resp_headers = {"Set-Cookie": self._session_cookie(session), "Cache-Control": "no-store"}
             return HTMLResponse(content=content, status_code=500 if render_failed else 200, headers=resp_headers)
 
@@ -1158,9 +1464,7 @@ self.addEventListener('fetch', (event) => {
             snapshot = self._build_state_snapshot(session)
             token_sess = _current_session.set(session)
             token_snap = _current_snapshot.set(snapshot)
-            headers_req = getattr(request, 'headers', {})
-            hx_header = headers_req.get('hx-request') or headers_req.get('HX-Request') or ''
-            is_htmx = str(hx_header).lower() == 'true'
+            is_htmx = self._is_partial_htmx_request(request)
             import html
             render_failed = False
             target_page = self._page_router.get_page(path) or page
@@ -1187,7 +1491,7 @@ self.addEventListener('fetch', (event) => {
                 if is_htmx:
                     content = self._renderer.render_fragment(render_handler, snapshot)
                 else:
-                    title = page.title or self.config.title
+                    title = target_page.title or self.config.title
                     content = self._renderer.render_page(render_handler, snapshot, title=title)
             except Exception as e:
                 render_failed = True
@@ -1682,6 +1986,8 @@ self.addEventListener('fetch', (event) => {
         block: Optional[bool] = None,
     ) -> 'App':
         """Run the application (supports standard scripts, CLI, threads, and Jupyter/Colab notebooks)."""
+        if os.environ.get("PYDATAUI_IN_FACTORY") == "1":
+            return self
         if reload:
             self.config.reload = True
             os.environ["PYDATAUI_RELOAD"] = "1"

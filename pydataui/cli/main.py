@@ -15,8 +15,16 @@ def _load_app(file_path_str: str):
     if not file_path.exists():
         print(f"Error: File '{file_path_str}' not found.")
         sys.exit(1)
-        
-    sys.path.insert(0, str(file_path.parent))
+
+    try:
+        from pydataui.dx import reset as _dx_reset
+        _dx_reset()
+    except Exception:
+        pass
+
+    sys.modules.pop("main_app", None)
+    if str(file_path.parent) not in sys.path:
+        sys.path.insert(0, str(file_path.parent))
     spec = importlib.util.spec_from_file_location("main_app", str(file_path))
     if spec is None or spec.loader is None:
         print(f"Error: Could not load module from {file_path_str}")
@@ -62,8 +70,12 @@ def _app_factory():
         
     mobile_preview = os.environ.get("PYDATAUI_MOBILE_PREVIEW") == "1"
     reload_flag = os.environ.get("PYDATAUI_RELOAD") == "1"
-    
-    app = _load_app(str(app_path))
+
+    os.environ["PYDATAUI_IN_FACTORY"] = "1"
+    try:
+        app = _load_app(str(app_path))
+    finally:
+        os.environ.pop("PYDATAUI_IN_FACTORY", None)
     if mobile_preview:
         app.config.mobile_preview = True
     if reload_flag:
@@ -95,6 +107,7 @@ def create_project(args):
 def dev_server(args):
     file_path = Path(args.file).resolve()
     os.environ["PYDATAUI_APP_FILE"] = str(file_path)
+    os.environ["PYDATAUI_CLI_MANAGED"] = "1"
     mobile_preview = getattr(args, "mobile_preview", False)
     if mobile_preview:
         os.environ["PYDATAUI_MOBILE_PREVIEW"] = "1"

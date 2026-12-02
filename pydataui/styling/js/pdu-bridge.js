@@ -1143,5 +1143,63 @@
 
     ready(function () {
         window.PyDataUI.syncPlotlySpecs(document);
+
+        // 15. Link Hover Prefetcher & Persistent Shell Swap Fallback (Next.js <Link> parity)
+        var prefetchedUrls = new Set();
+        function maybePrefetchLink(el) {
+            if (!el || !el.tagName || el.tagName.toLowerCase() !== 'a') return;
+            if (el.getAttribute('data-pdu-prefetch') === 'false') return;
+            if (el.hasAttribute('download') || el.getAttribute('target') === '_blank') return;
+            if (el.hasAttribute('hx-post') || el.hasAttribute('hx-delete') || el.hasAttribute('hx-put')) return;
+            var href = el.getAttribute('href') || '';
+            if (!href || href.charAt(0) !== '/' || href.indexOf('//') === 0) return;
+            if (href.indexOf('/_pdu/') === 0 || href.indexOf('/api/') === 0) return;
+            var isBoosted = !!(document.body && document.body.getAttribute('hx-boost') === 'true');
+            if (!isBoosted && el.getAttribute('data-pdu-prefetch') !== 'true') return;
+            if (prefetchedUrls.has(href) || prefetchedUrls.size >= 100) return;
+            prefetchedUrls.add(href);
+            try {
+                var linkTag = document.createElement('link');
+                linkTag.rel = 'prefetch';
+                linkTag.as = 'document';
+                linkTag.href = href;
+                document.head.appendChild(linkTag);
+            } catch (e) {}
+        }
+
+        document.addEventListener('mouseover', function (e) {
+            var a = e.target && e.target.closest ? e.target.closest('a') : null;
+            if (a) maybePrefetchLink(a);
+        }, { passive: true });
+        document.addEventListener('touchstart', function (e) {
+            var a = e.target && e.target.closest ? e.target.closest('a') : null;
+            if (a) maybePrefetchLink(a);
+        }, { passive: true });
+        document.addEventListener('focusin', function (e) {
+            var a = e.target && e.target.closest ? e.target.closest('a') : null;
+            if (a) maybePrefetchLink(a);
+        });
+
+        if (document.body) {
+            document.body.addEventListener('htmx:beforeSwap', function (evt) {
+                var elt = evt.detail && evt.detail.requestConfig && evt.detail.requestConfig.elt;
+                var selectAttr = elt && elt.getAttribute ? elt.getAttribute('hx-select') : null;
+                var isPersistentTarget = selectAttr === '#pdu-dx-main' || (selectAttr && selectAttr.indexOf('#pdu-outlet-') === 0);
+                if (isPersistentTarget && evt.detail.serverResponse) {
+                    var targetId = selectAttr.slice(1);
+                    var hasTarget = evt.detail.serverResponse.indexOf("id='" + targetId + "'") !== -1 ||
+                                    evt.detail.serverResponse.indexOf('id="' + targetId + '"') !== -1;
+                    if (!hasTarget) {
+                        // Destination page uses a custom shell without the persistent target: swap cleanly into #pdu-root.
+                        var rootEl = document.getElementById('pdu-root');
+                        if (rootEl) {
+                            evt.detail.target = rootEl;
+                            rootEl.innerHTML = evt.detail.serverResponse;
+                            evt.detail.shouldSwap = false;
+                        }
+                    }
+                }
+            });
+        }
     });
 })();

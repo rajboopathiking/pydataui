@@ -2,7 +2,7 @@ import pydataui as pdu
 
 
 def test_version_1_7_1():
-    assert pdu.__version__ == "1.9.9"
+    assert pdu.__version__ == "2.1.0"
 
 
 def test_all_track1_apis_exist():

@@ -8,13 +8,15 @@ class PageRoute:
         handler: Callable, 
         title: Optional[str] = None, 
         layout: Optional[Callable] = None, 
-        meta: Optional[Dict[str, str]] = None
+        meta: Optional[Dict[str, str]] = None,
+        stream: bool = False,
     ):
         self.path = path
         self.handler = handler
         self.title = title
         self.layout = layout
         self.meta = meta or {}
+        self.stream = bool(stream)
 
 class PageRouter:
     """Manages page routes."""
@@ -27,9 +29,10 @@ class PageRouter:
         handler: Callable, 
         title: Optional[str] = None, 
         layout: Optional[Callable] = None, 
-        meta: Optional[Dict[str, str]] = None
+        meta: Optional[Dict[str, str]] = None,
+        stream: bool = False,
     ) -> None:
-        self._routes[path] = PageRoute(path, handler, title, layout, meta)
+        self._routes[path] = PageRoute(path, handler, title, layout, meta, stream=stream)
         
     def get_page(self, path: str) -> Optional[PageRoute]:
         return self._routes.get(path)

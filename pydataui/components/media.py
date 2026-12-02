@@ -22,13 +22,51 @@ def _normalize_media_src(src: Any, default_mime: str = "image/png") -> str:
 
 class Image(Component):
     tag = 'img'
-    def __init__(self, src='', alt='', caption=None, width=None, height=None, fit='cover', rounded=False, fallback=None, lazy=True, **props):
+    def __init__(
+        self,
+        src='',
+        alt='',
+        caption=None,
+        width=None,
+        height=None,
+        fit='cover',
+        rounded=False,
+        fallback=None,
+        lazy=True,
+        priority=False,
+        optimize=False,
+        quality=80,
+        sizes=None,
+        srcset_widths=None,
+        **props,
+    ):
         super().__init__(**props)
         self.raw_src = src
         self.caption = caption
-        self.props['src'] = _normalize_media_src(src, "image/png")
+        self.priority = bool(priority)
+        self.optimize = bool(optimize)
+        self.quality = max(10, min(95, int(quality)))
+        self.sizes_attr = sizes
+        self.srcset_widths = list(srcset_widths) if srcset_widths else None
+        normalized_src = _normalize_media_src(src, "image/png")
+        self._opt_local_src: Optional[str] = None
+        if self.optimize and isinstance(src, str) and normalized_src.startswith('/') and not normalized_src.startswith('//') and not normalized_src.lower().endswith('.svg'):
+            from urllib.parse import quote
+            self._opt_local_src = normalized_src
+            w_param = f"&w={int(width)}" if isinstance(width, int) and width > 0 else ""
+            normalized_src = f"/_pdu/image?src={quote(normalized_src, safe='/')}{w_param}&q={self.quality}"
+        self.props['src'] = normalized_src
         self.props['alt'] = alt or (caption or '')
-        if lazy: self.props['loading'] = 'lazy'
+        self.props.setdefault('decoding', 'async')
+        if self.priority:
+            self.props['loading'] = 'eager'
+            self.props['fetchpriority'] = 'high'
+        elif lazy:
+            self.props.setdefault('loading', 'lazy')
+        if isinstance(width, int) and width > 0:
+            self.props.setdefault('width', str(width))
+        if isinstance(height, int) and height > 0:
+            self.props.setdefault('height', str(height))
         self.width = width
         self.height = height
         self.fit = fit
@@ -52,6 +90,25 @@ class Image(Component):
         return s.strip()
 
     def render(self, state_snapshot: dict) -> str:
+        if self.optimize and self._opt_local_src:
+            from urllib.parse import quote
+            from ..state import _current_root_path
+            prefix = _current_root_path.get().rstrip('/')
+            if isinstance(self.props.get('src'), str) and self.props['src'].startswith('/_pdu/image') and prefix and not self.props['src'].startswith(prefix + '/'):
+                self.props['src'] = prefix + self.props['src']
+            if 'srcset' not in self.props:
+                if self.srcset_widths:
+                    widths = self.srcset_widths
+                elif isinstance(self.width, int) and self.width > 0:
+                    widths = sorted({self.width, min(self.width * 2, 1920)})
+                else:
+                    widths = [320, 640, 1024]
+                q_src = quote(self._opt_local_src, safe='/')
+                self.props['srcset'] = ", ".join(
+                    f"{prefix}/_pdu/image?src={q_src}&w={int(bw)}&q={self.quality} {int(bw)}w"
+                    for bw in widths
+                )
+                self.props.setdefault('sizes', self.sizes_attr or "(max-width: 768px) 100vw, 50vw")
         attrs = self._build_attrs(state_snapshot)
         img_html = f"<{self.tag} {attrs}/>"
         if self.caption:

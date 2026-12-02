@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [2.2.3] - 2026-12-02 - Zero-Dependency Admin & AI Stream Form Parsing Fix
+
+- **Zero-`python-multipart` Admin & AI Form Parsing (`pydataui/db.py`, `pydataui/ai.py`)**:
+  - Replaced Starlette's `await request.form()` (which requires optional `python-multipart` on fresh `pip install pydataui` environments) with PyDataUI's built-in pure-Python `RequestContext.form()` parser across `/admin/{table}/create`, `/update`, `/delete`, and AI SSE form POST fallback.
+
 ## [2.2.2] - 2026-12-02 - DX-First Runtime Hardening, Offline Queue, Zero-Build Inline JS & Canvas Islands, Self-Benchmark CLI & Architectural Limits Docs
 
 PyDataUI `2.2.2` builds on the `2.2.0` platform release with runtime concurrency fixes, offline/JS developer ergonomics, and full architectural transparency:

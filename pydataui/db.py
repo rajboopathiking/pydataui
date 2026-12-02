@@ -569,6 +569,16 @@ def register_admin_routes(
             headers={"Content-Disposition": f'attachment; filename="{table_name}.csv"'},
         )
 
+    async def _read_form_dict(req: Any, raw_request: Any) -> Dict[str, Any]:
+        if not req.body() and callable(getattr(raw_request, "body", None)):
+            try:
+                body_bytes = await raw_request.body()
+                if isinstance(body_bytes, (bytes, bytearray)):
+                    req._cached_body = bytes(body_bytes)
+            except Exception:
+                pass
+        return dict(req.form())
+
     @app._engine.post(f"{clean_prefix}/{{table_name}}/create")
     async def admin_create(request, table_name: str):
         req, session, denied = _guard(request)
@@ -576,8 +586,7 @@ def register_admin_routes(
             return denied
         if table_name not in repos:
             return HTMLResponse("Not Found", status_code=404)
-        raw_form = dict(await request.form())
-        req._cached_form = raw_form
+        raw_form = await _read_form_dict(req, request)
         if not validate_csrf(req, session, force=True):
             return HTMLResponse("Forbidden: CSRF validation failed", status_code=403)
         repo = repos[table_name]
@@ -596,8 +605,7 @@ def register_admin_routes(
             return denied
         if table_name not in repos:
             return HTMLResponse("Not Found", status_code=404)
-        raw_form = dict(await request.form())
-        req._cached_form = raw_form
+        raw_form = await _read_form_dict(req, request)
         if not validate_csrf(req, session, force=True):
             return HTMLResponse("Forbidden: CSRF validation failed", status_code=403)
         repo = repos[table_name]
@@ -620,8 +628,7 @@ def register_admin_routes(
             return denied
         if table_name not in repos:
             return HTMLResponse("Not Found", status_code=404)
-        raw_form = dict(await request.form())
-        req._cached_form = raw_form
+        await _read_form_dict(req, request)
         if not validate_csrf(req, session, force=True):
             return HTMLResponse("Forbidden: CSRF validation failed", status_code=403)
         repos[table_name].delete(pk_val)

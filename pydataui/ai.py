@@ -117,7 +117,9 @@ def register_ai_stream(
                         payload = parsed
                 except Exception:
                     try:
-                        payload = dict(await request.form())
+                        if body_bytes and not req.body():
+                            req._cached_body = body_bytes
+                        payload = dict(req.form())
                     except Exception:
                         payload = {}
             msg = str(payload.get("message") or payload.get("prompt") or "")

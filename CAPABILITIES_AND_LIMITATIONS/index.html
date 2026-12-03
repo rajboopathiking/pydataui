@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#pydataui-capabilities-tradeoffs-architectural-limits-v222" class="md-skip">
+        <a href="#pydataui-capabilities-tradeoffs-architectural-limits-v2222" class="md-skip">
           Skip to content
         </a>
       
@@ -1866,15 +1866,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-what-is-implemented-ready-v220-v222" class="md-nav__link">
+  <a href="#1-what-is-implemented-ready-v220-v2222" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)
+        1. What Is Implemented &amp; Ready (v2.2.0 – v2.22.2)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)">
+    <nav class="md-nav" aria-label="1. What Is Implemented &amp; Ready (v2.2.0 – v2.22.2)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1927,10 +1927,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-verification-scope-test-details-v222" class="md-nav__link">
+  <a href="#4-verification-scope-test-details-v2222" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Verification Scope &amp; Test Details (v2.2.2)
+        4. Verification Scope &amp; Test Details (v2.22.2)
       
     </span>
   </a>
@@ -2479,15 +2479,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#1-what-is-implemented-ready-v220-v222" class="md-nav__link">
+  <a href="#1-what-is-implemented-ready-v220-v2222" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)
+        1. What Is Implemented &amp; Ready (v2.2.0 – v2.22.2)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)">
+    <nav class="md-nav" aria-label="1. What Is Implemented &amp; Ready (v2.2.0 – v2.22.2)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2540,10 +2540,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-verification-scope-test-details-v222" class="md-nav__link">
+  <a href="#4-verification-scope-test-details-v2222" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Verification Scope &amp; Test Details (v2.2.2)
+        4. Verification Scope &amp; Test Details (v2.22.2)
       
     </span>
   </a>
@@ -2570,13 +2570,13 @@
   
 
 
-<h1 id="pydataui-capabilities-tradeoffs-architectural-limits-v222">PyDataUI Capabilities, Tradeoffs &amp; Architectural Limits (v2.2.2)</h1>
+<h1 id="pydataui-capabilities-tradeoffs-architectural-limits-v2222">PyDataUI Capabilities, Tradeoffs &amp; Architectural Limits (v2.22.2)</h1>
 <p>This engineering reference documents <strong>three things candidly</strong>:
-1. What PyDataUI <strong>implements and verifies</strong> today (including all v2.2.0–v2.2.2 platform and DX capabilities),
+1. What PyDataUI <strong>implements and verifies</strong> today (including all v2.2.0–v2.22.2 platform and DX capabilities),
 2. What is <strong>partial, conditional, or requires configuration/tradeoffs</strong> ("what's not" out-of-the-box), and
 3. What is <strong>architecturally not possible at all</strong> under an HTTP + CPython HTML-over-the-wire runtime — along with concrete solutions for each case.</p>
 <hr />
-<h2 id="1-what-is-implemented-ready-v220-v222">1. What Is Implemented &amp; Ready (v2.2.0 – v2.2.2)</h2>
+<h2 id="1-what-is-implemented-ready-v220-v2222">1. What Is Implemented &amp; Ready (v2.2.0 – v2.22.2)</h2>
 <h3 id="six-platform-pillars">Six Platform Pillars</h3>
 <ol>
 <li><strong>Declarative Schema Models, Additive Migrations &amp; Auto-Admin (<code>pydataui/db.py</code>, <code>pydataui db migrate</code>)</strong></li>
@@ -2645,7 +2645,7 @@
 </tr>
 <tr>
 <td><strong>Ecosystem Scale vs. React</strong></td>
-<td>PyDataUI (<code>v2.2.2</code>) is much younger than React with fewer community third-party plugins, fewer IDE JSX affordances, and fewer long-term production case studies.</td>
+<td>PyDataUI (<code>v2.22.2</code>) is much younger than React with fewer community third-party plugins, fewer IDE JSX affordances, and fewer long-term production case studies.</td>
 <td>Rely on standard FastAPI routers (<code>app.fastapi</code>), Pydantic V2 models, Postgres/Redis, and Playwright E2E tests in your repo; wrap proven npm libraries cleanly behind <code>@pdu.island</code>.</td>
 </tr>
 </tbody>
@@ -2664,8 +2664,8 @@
 <li>Because PyDataUI renders server HTML shells swapped by HTMX rather than maintaining a client-side React Fiber tree across the whole document, React libraries inside <code>@pdu.island</code> cannot implicitly inherit a parent React Router or Redux Context unless wrapped together inside one island mount root. If 80%+ of your application depends on tightly coupled cross-tree React libraries, build a React/Next.js SPA backed by FastAPI instead.</li>
 </ol>
 <hr />
-<h2 id="4-verification-scope-test-details-v222">4. Verification Scope &amp; Test Details (<code>v2.2.2</code>)</h2>
-<p>Before tagging or publishing <code>v2.2.2</code>, tests explicitly verify:
+<h2 id="4-verification-scope-test-details-v2222">4. Verification Scope &amp; Test Details (<code>v2.22.2</code>)</h2>
+<p>Before tagging or publishing <code>v2.22.2</code>, tests explicitly verify:
 - <strong>Live local ASGI + SQLite + FastAPI <code>TestClient</code> tests</strong> (<a href="https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_platform_features.py">test_v2_2_0_platform_features.py</a>, <a href="https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_dx_resilience.py">test_v2_2_0_dx_resilience.py</a>):
   - Pillar 1 SQLite DDL + <code>ALTER TABLE</code> default decoding + <code>/admin</code> RBAC/CSRF CRUD + CLI <code>pydataui db migrate</code>
   - Pillar 2 OAuth state check + session rotation + single-use magic links + <code>LoginPage</code> social links <em>(with mocked async <code>exchange_code</code> rather than live GitHub/Google OAuth servers)</em>

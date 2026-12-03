@@ -1,13 +1,13 @@
-# PyDataUI Capabilities, Tradeoffs & Architectural Limits (v2.2.2)
+# PyDataUI Capabilities, Tradeoffs & Architectural Limits (v2.22.2)
 
 This engineering reference documents **three things candidly**:
-1. What PyDataUI **implements and verifies** today (including all v2.2.0–v2.2.2 platform and DX capabilities),
+1. What PyDataUI **implements and verifies** today (including all v2.2.0–v2.22.2 platform and DX capabilities),
 2. What is **partial, conditional, or requires configuration/tradeoffs** ("what's not" out-of-the-box), and
 3. What is **architecturally not possible at all** under an HTTP + CPython HTML-over-the-wire runtime — along with concrete solutions for each case.
 
 ---
 
-## 1. What Is Implemented & Ready (v2.2.0 – v2.2.2)
+## 1. What Is Implemented & Ready (v2.2.0 – v2.22.2)
 
 ### Six Platform Pillars
 1. **Declarative Schema Models, Additive Migrations & Auto-Admin (`pydataui/db.py`, `pydataui db migrate`)**
@@ -48,7 +48,7 @@ This engineering reference documents **three things candidly**:
 | **CPython GIL & Long-Running Background Jobs** | `asyncio.to_thread` frees the event loop for I/O waits, while heavy CPU Python loops still hold the GIL in that worker process. Built-in `@pdu.background` runs inside local `ThreadPoolExecutor` / `ProcessPoolExecutor` and does not survive worker crashes or restarts. | Use `@pdu.background(..., mode="process")` for short per-request CPU bursts, deploy multiple Uvicorn/Granian workers (`--workers N`), and use Celery/ARQ/RQ over Redis for durable cross-restart retries. |
 | **React / TypeScript Dev Workflow in Islands** | Writing third-party React/TS npm widgets inside `islands/*.jsx` re-introduces Node/Vite into your project, lacks unified hot-module replacement inside `pydataui run --reload`, and does not auto-generate Pydantic schemas from `.tsx`. | Use built-in pure-Python components and `@pdu.island(inline_js=...)` first; only reach for Vite `islands/` when wrapping high-value npm widgets (`react-flow`, `tiptap`, `@tanstack/react-table`). |
 | **Synthetic Reference Benchmarks (`BENCHMARKS.md`)** | [BENCHMARKS.md](BENCHMARKS.md) reports microbenchmarks (`ab` / `wrk` on minimal handlers), not your app's DB queries, auth checks, HTML size, or `Session.snapshot_baseline` `copy.deepcopy()` / JSON serialization cost when storing large session dicts. | Always benchmark your real app under realistic session sizes using `pydataui bench app.py -n 200 -c 25` plus k6/Locust multi-step user journeys; keep large DataFrames in `app.db` / `RedisSharedCache`, not `session_state`. |
-| **Ecosystem Scale vs. React** | PyDataUI (`v2.2.2`) is much younger than React with fewer community third-party plugins, fewer IDE JSX affordances, and fewer long-term production case studies. | Rely on standard FastAPI routers (`app.fastapi`), Pydantic V2 models, Postgres/Redis, and Playwright E2E tests in your repo; wrap proven npm libraries cleanly behind `@pdu.island`. |
+| **Ecosystem Scale vs. React** | PyDataUI (`v2.22.2`) is much younger than React with fewer community third-party plugins, fewer IDE JSX affordances, and fewer long-term production case studies. | Rely on standard FastAPI routers (`app.fastapi`), Pydantic V2 models, Postgres/Redis, and Playwright E2E tests in your repo; wrap proven npm libraries cleanly behind `@pdu.island`. |
 
 ---
 
@@ -67,9 +67,9 @@ These constraints follow directly from CPython + ASGI + browser physics and cann
 
 ---
 
-## 4. Verification Scope & Test Details (`v2.2.2`)
+## 4. Verification Scope & Test Details (`v2.22.2`)
 
-Before tagging or publishing `v2.2.2`, tests explicitly verify:
+Before tagging or publishing `v2.22.2`, tests explicitly verify:
 - **Live local ASGI + SQLite + FastAPI `TestClient` tests** ([test_v2_2_0_platform_features.py](https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_platform_features.py), [test_v2_2_0_dx_resilience.py](https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_dx_resilience.py)):
   - Pillar 1 SQLite DDL + `ALTER TABLE` default decoding + `/admin` RBAC/CSRF CRUD + CLI `pydataui db migrate`
   - Pillar 2 OAuth state check + session rotation + single-use magic links + `LoginPage` social links *(with mocked async `exchange_code` rather than live GitHub/Google OAuth servers)*

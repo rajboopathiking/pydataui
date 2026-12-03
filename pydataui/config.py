@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '2.2.3'
+    version: str = '2.22.2'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000

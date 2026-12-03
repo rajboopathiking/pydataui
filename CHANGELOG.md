@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [2.22.2] - 2026-12-03 - Lightweight Packaging Trim & Consolidated Release `2.22.2`
+
+- **Lighter Base Install (`pyproject.toml`, `MANIFEST.in`)**:
+  - Moved `rich>=12.0.0` (and its ~5.87 MB unpacked `Pygments`/`markdown-it-py` transitive tree) from core `dependencies` to the optional `[tui]` / `[all]` extras (`pip install "pydataui[tui]"`). `pydataui.tui` already falls back cleanly to ASCII output when `rich` is absent.
+  - Added `MANIFEST.in` (`prune tests`) so the PyPI source archive (`.tar.gz`) contains only the `pydataui` package and packaging metadata without `tests/`.
+- **Consolidated `2.22.2` Release (`2.22.2 > 2.2.3 > 2.2.2`)**:
+  - Ships all `v2.2.2` platform + DX hardening features and the `v2.2.3` zero-`python-multipart` Admin/AI form parsing fix cleanly under version `2.22.2`.
+
 ## [2.2.3] - 2026-12-02 - Zero-Dependency Admin & AI Stream Form Parsing Fix
 
 - **Zero-`python-multipart` Admin & AI Form Parsing (`pydataui/db.py`, `pydataui/ai.py`)**:

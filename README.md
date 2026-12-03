@@ -39,7 +39,7 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 
 ---
 
-## 🆕 What's New in PyDataUI v2 (v2.2.3) — Full-Stack Models/Admin, OAuth2/Magic Links, AI Agent Streaming, Redis, JS Islands, Offline Queue & Self-Bench CLI
+## 🆕 What's New in PyDataUI v2 (v2.22.2) — Full-Stack Models/Admin, OAuth2/Magic Links, AI Agent Streaming, Redis, JS Islands, Offline Queue & Self-Bench CLI
 
 **v2.2.2 Platform, DX & Concurrency Additions:**
 - **Non-Blocking Runtime & Guardrails (`pydataui/session.py`, `pydataui/app.py`, `pydataui bench`)**: Per-session locking in `SessionManager` (no cross-user store I/O blocking), `asyncio.to_thread` offloading on HTMX events, Inspector `slow_handler` / `large_session` warnings, and built-in `pydataui bench` concurrency/latency/session-isolation CLI.
@@ -1066,7 +1066,7 @@ Being completely transparent about framework design choices:
 
 ### 📊 4-Way Comprehensive Architecture Comparison
 
-| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.2.3 — Embedded Hybrid Client+Server on FastAPI) |
+| Feature / Dimension | Streamlit (Python) | Reflex (Python + Node.js) | FastAPI (Backend Only) | PyDataUI v2 (2.22.2 — Embedded Hybrid Client+Server on FastAPI) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Syntax Ergonomics** | `st.*` procedural | Component trees | ❌ None (API only) | **`pdu.*` Track 1 Main (+ Track 2 optional)** |
 | **Embed Inside FastAPI** | ❌ Separate Tornado server | ❌ Separate Next/Py servers | ✅ Core API only | **✅ Native (`pdu.get_fastapi()` & `pdu.mount()`)** |

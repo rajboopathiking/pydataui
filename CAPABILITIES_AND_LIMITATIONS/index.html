@@ -1168,7 +1168,7 @@
   <span class="md-ellipsis">
     
   
-    UI Customization & 20 Themes
+    UI Customization & 30 Themes (Claude Editorial & More)
   
 
     
@@ -1899,6 +1899,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#client-first-zero-round-trip-ux-curated-themes-2230" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client-First Zero-Round-Trip, UX &amp; Curated Themes (2.23.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2512,6 +2523,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#client-first-zero-round-trip-ux-curated-themes-2230" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client-First Zero-Round-Trip, UX &amp; Curated Themes (2.23.0)
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2607,6 +2629,14 @@
 <li><strong>Non-blocking HTMX event dispatch (<code>pydataui/app.py</code>):</strong> <code>POST /_pdu/event/{state}/{method}</code> executes synchronously declared <code>@state.action</code> methods off the asyncio event loop via <code>asyncio.to_thread(...)</code>, keeping async SSE <code>StreamChat</code>, WebSockets, and <code>/_pdu/health</code> responsive.</li>
 <li><strong>Opt-in Offline Action Queue &amp; Enhanced Service Worker (<code>v2.2.2</code>):</strong> <code>App(offline_queue=True)</code> + <code>pdu.offline_banner()</code> save non-GET HTMX mutations into <code>localStorage</code> on disconnect/<code>htmx:sendError</code>, refresh <code>/_pdu/csrf</code>, and replay queued actions FIFO when <code>'online'</code> returns; <code>/_pdu/sw.js</code> caches <code>/_pdu/static/</code>, <code>/_pdu/island/</code>, and <code>/static/</code> assets (plus visited HTML documents when <code>offline=True</code> or <code>offline_queue=True</code>).</li>
 </ul>
+<h3 id="client-first-zero-round-trip-ux-curated-themes-2230">Client-First Zero-Round-Trip, UX &amp; Curated Themes (<code>2.23.0</code>)</h3>
+<ul>
+<li><strong>Pydantic -&gt; 0 ms Client Form Validation (<code>pydataui/client_runtime.py</code>, <code>pydataui/dx.py</code>, <code>pydataui/db.py</code>, <code>pdu-bridge.js</code>):</strong> <code>pdu.form(..., schema=Model)</code>, <code>Form(..., schema=Model)</code>, and <code>/admin</code> forms extract Pydantic V2 schema constraints (<code>required</code>, <code>minlength</code>, <code>maxlength</code>, <code>min</code>, <code>max</code>, <code>exclusive_min</code>/<code>exclusive_max</code>, <code>step</code>, <code>pattern</code>, <code>email</code>/<code>url</code>) onto inputs + <code>data-pdu-schema</code> so invalid submissions abort in the browser (<code>0 ms</code>, <code>0</code> server round-trips), while the server still runs <code>model_validate()</code>.</li>
+<li><strong>Track 2 <code>ClientState</code>, List Mutations, <code>@client_computed</code> &amp; Zero-Script Chrome (<code>pydataui/client_runtime.py</code>, <code>components/</code>):</strong> Declarative <code>pdu.ClientState</code> subclasses support <code>.toggle()</code>/<code>.set()</code>/<code>.inc()</code>/<code>.dec()</code> AND client list mutations (<code>.append()</code>, <code>.push()</code>, <code>.append_from()</code>, <code>.remove()</code>, <code>.remove_at()</code>, <code>.clear()</code>, <code>.each()</code>), arithmetic/ternary helpers (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>[key]</code>, <code>.trim()</code>, <code>.format()</code>, <code>.when()</code>), <code>@client_computed</code>, and <code>&lt;template x-for&gt;</code> <code>client_list()</code>. Combined with unified <code>Tabs</code> / <code>Accordion</code> (<code>AccordionItem</code>), <code>Combobox</code> (searchable single/multi-select tags), <code>SortableList</code> (HTML5 drag + Up/Down controls), client-toggleable <code>Modal</code>/<code>Drawer</code>, and <code>client_first=True</code>, UI interactions stay in the browser with <code>0</code> HTTP events.</li>
+<li><strong>Focus-Preserving DOM Morphing &amp; Next.js-Style Top Loading Bar (<code>pydataui/config.py</code>, <code>renderer.py</code>, <code>templates.py</code>, <code>pdu-bridge.js</code>):</strong> Enabled by default across Track 1 &amp; Track 2 (<code>AppConfig.dom_morph = True</code>, <code>AppConfig.loading_bar = True</code>), HTMX <code>innerHTML</code> swaps morph DOM nodes in place to preserve focused inputs, cursor selection, scroll offsets, and mounted <code>@pdu.island</code> subtrees, while <code>#pdu-top-loader</code> renders a smooth navigation progress bar on page transitions and user-triggered fetches (automatically skipping <code>[data-pdu-silent="true"]</code> polling fragments).</li>
+<li><strong>Micro-Swaps &amp; Asset Slimming (<code>pydataui/app.py</code>, <code>pydataui/session.py</code>, <code>pydataui/compiler/renderer.py</code>):</strong> Added <code>@app.fragment</code> fast-path bypassing full page rebuilds, wired <code>AppConfig.partial_re_render=True</code> for safe leaf-bound <code>hx-swap-oob="outerHTML"</code> + <code>HX-Reswap: none</code> micro-patches (with automatic structural fallback), <code>_fast_clone</code> in <code>Session.snapshot_baseline()</code>, <code>App(tailwind_cdn=False)</code> to skip external Tailwind Play CDN runtime JS, and pre-compressed gzip caching in <code>/_pdu/static/</code>.</li>
+<li><strong>Claude Classical Editorial &amp; 10 Curated Studio Themes (<code>pydataui/styling/theme.py</code>, <code>dx.py</code>, <code>compiler/templates.py</code>):</strong> Added <code>claude</code> (warm parchment <code>#FAF9F5</code>, terracotta coral <code>#D97757</code>, classical serif headings) plus 9 matching editorial/retro/modern studio themes (<code>claude_retro</code>, <code>paperback</code>, <code>matcha</code>, <code>espresso</code>, <code>nordic</code>, <code>lavender</code>, <code>bauhaus</code>, <code>sunset_retro</code>, <code>midnight_ink</code>) across BOTH Track 1 (<code>pdu.set_page_config(theme=...)</code>) and Track 2 (<code>App(palette=...)</code> / <code>App(theme=...)</code>), alongside the 20 existing Tailwind presets (30 themes total). See <a href="../CUSTOMIZATION/">Theme Customization &amp; Visual Gallery</a>.</li>
+</ul>
 <hr />
 <h2 id="2-what-is-not-built-in-partial-whats-not">2. What Is Not Built-In / Partial ("What's Not")</h2>
 <table>
@@ -2625,8 +2655,8 @@
 </tr>
 <tr>
 <td><strong>Network Latency on Server-Driven Actions</strong></td>
-<td>Every <code>@state.action</code> still requires an HTTP round-trip (<code>POST /_pdu/event/...</code>) unless handled client-side. <code>optimistic=</code> gives immediate UI state hints before response, not client-side Python execution.</td>
-<td>Keep modals, tabs, pagination filters, hover previews, and chart slices in <code>client_ref</code> / <code>client_state</code> / Alpine / <code>@pdu.island</code> (0 ms browser updates); reserve <code>/_pdu/event/...</code> for persisted server mutations.</td>
+<td>Only <code>@state.action</code> server mutations require an HTTP round-trip (<code>POST /_pdu/event/...</code>); arbitrary CPython logic inside callbacks cannot execute client-side without WASM/JS.</td>
+<td>Use <code>pdu.ClientState</code>, <code>client_ref</code>, <code>client_first=True</code>, client-mode <code>Modal</code>/<code>Drawer</code>/<code>Tabs</code>, and <code>pdu.form(schema=...)</code> for 0 ms browser UI &amp; form validation; keep <code>@app.fragment</code> / <code>partial_re_render=True</code> for compact server mutations.</td>
 </tr>
 <tr>
 <td><strong>CPython GIL &amp; Long-Running Background Jobs</strong></td>
@@ -2640,7 +2670,7 @@
 </tr>
 <tr>
 <td><strong>Synthetic Reference Benchmarks (<code>BENCHMARKS.md</code>)</strong></td>
-<td><a href="../BENCHMARKS/">BENCHMARKS.md</a> reports microbenchmarks (<code>ab</code> / <code>wrk</code> on minimal handlers), not your app's DB queries, auth checks, HTML size, or <code>Session.snapshot_baseline</code> <code>copy.deepcopy()</code> / JSON serialization cost when storing large session dicts.</td>
+<td><a href="../BENCHMARKS/">BENCHMARKS.md</a> reports microbenchmarks (<code>ab</code> / <code>wrk</code> on minimal handlers), not your app's DB queries, auth checks, HTML size, or <code>Session.snapshot_baseline</code> cloning / JSON serialization cost when storing large session dicts.</td>
 <td>Always benchmark your real app under realistic session sizes using <code>pydataui bench app.py -n 200 -c 25</code> plus k6/Locust multi-step user journeys; keep large DataFrames in <code>app.db</code> / <code>RedisSharedCache</code>, not <code>session_state</code>.</td>
 </tr>
 <tr>
@@ -2674,7 +2704,8 @@
   - Pillar 5 Pydantic <code>@pdu.island</code> validation + inline <code>/_pdu/island/{slug}.js</code> + <code>CanvasBoard</code> (<code>pdu.canvas</code>) + Vite hook <em>(verified against a local fake executable rather than downloading npm packages)</em> + <code>pydataui add island</code>
   - Pillar 6 <code>CronScheduler</code> UTC parsing + execution/error isolation + production <code>404</code> / dev <code>200</code> <code>/_pdu/inspector</code> + <code>slow_handler</code> / <code>large_session</code> warnings
   - Runtime hardening: <code>SessionManager</code> cross-session non-blocking test under simulated slow I/O, async <code>event_handler</code> non-blocking <code>/_pdu/health</code> concurrency race, <code>offline_queue=True</code> meta/SW/JS queue hooks + <code>pdu.offline_banner()</code>, and <code>pydataui bench</code> concurrency/latency/isolation checks
-- <strong>CI test suite scope:</strong> Runs <code>pytest tests/ -q --ignore=tests/test_browser_security.py</code> and <code>mkdocs build --strict</code>. Note that Playwright real-browser DOM E2E execution for <code>offline_queue</code> localStorage replay and live pointer drawing is outside the headless unit test run unless Playwright tests are executed separately.</p>
+  - Client-first layer (<code>tests/test_v2_3_client_first.py</code>): Pydantic constraint extraction + HTML5/<code>data-pdu-schema</code> wiring across <code>pdu.form</code>, Track 2 <code>Form</code>, and <code>/admin</code>; <code>ClientState</code> + <code>client_when</code> + client <code>Tabs</code>/<code>Modal</code>/<code>Drawer</code> + <code>client_first=True</code>; <code>@app.fragment</code> fast-path + <code>partial_re_render=True</code> OOB micro-patches &amp; structural fallback + <code>_fast_clone</code> isolation; <code>tailwind_cdn=False</code> and static gzip negotiation
+- <strong>CI test suite scope:</strong> Runs <code>pytest tests/ -q --ignore=tests/test_browser_security.py</code> and <code>mkdocs build --strict</code>. Note that Playwright real-browser DOM E2E execution for <code>offline_queue</code> localStorage replay, <code>pdu-bridge.js</code> client schema rejection before network POST, and live pointer drawing is outside the headless unit test run unless Playwright tests are executed separately.</p>
 
 
 

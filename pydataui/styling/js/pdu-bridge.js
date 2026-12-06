@@ -1189,11 +1189,267 @@
         window.Alpine.store('pdu', seed);
     });
 
+    function initClientInspector() {
+        if (window.__pduClientInspector) return;
+        window.__pduClientInspector = true;
+        var snapshots = [];
+        var events = [];
+        var inspectorCss = 'font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;';
+        var panel = document.createElement('div');
+        panel.id = 'pdu-client-inspector';
+        panel.setAttribute('role', 'dialog');
+        panel.setAttribute('aria-label', 'PyDataUI Client Inspector');
+        panel.style.cssText = inspectorCss + 'position:fixed;right:14px;bottom:14px;z-index:2147483000;width:min(390px,calc(100vw - 28px));max-height:72vh;display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:14px;border:1px solid hsl(var(--border,214 32% 91%));background:hsl(var(--card,0 0% 100%));color:hsl(var(--card-foreground,222 47% 11%));box-shadow:0 18px 50px rgba(0,0,0,.28);';
+
+        var header = document.createElement('div');
+        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:12px;letter-spacing:.03em;';
+        var title = document.createElement('span');
+        title.textContent = 'CLIENT INSPECTOR';
+        var hideBtn = document.createElement('button');
+        hideBtn.type = 'button';
+        hideBtn.textContent = 'Hide';
+        hideBtn.style.cssText = inspectorCss + 'cursor:pointer;border:1px solid hsl(var(--border,214 32% 91%));background:transparent;color:inherit;border-radius:6px;padding:2px 8px;';
+        header.appendChild(title);
+        header.appendChild(hideBtn);
+
+        var storePre = document.createElement('pre');
+        storePre.style.cssText = 'margin:0;max-height:170px;overflow:auto;padding:8px;border-radius:8px;background:hsl(var(--muted,210 40% 96%));white-space:pre-wrap;word-break:break-word;';
+        storePre.textContent = '// waiting for the Alpine $store.pdu';
+
+        var edit = document.createElement('textarea');
+        edit.rows = 4;
+        edit.spellcheck = false;
+        edit.setAttribute('aria-label', 'Client store JSON');
+        edit.style.cssText = inspectorCss + 'width:100%;box-sizing:border-box;resize:vertical;padding:8px;border-radius:8px;border:1px solid hsl(var(--border,214 32% 91%));background:transparent;color:inherit;';
+
+        var actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+        function addBtn(label, fn) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = label;
+            b.style.cssText = inspectorCss + 'cursor:pointer;border:1px solid hsl(var(--border,214 32% 91%));background:hsl(var(--primary,221 83% 53%));color:hsl(var(--primary-foreground,210 40% 98%));border-radius:6px;padding:3px 8px;';
+            b.addEventListener('click', fn);
+            actions.appendChild(b);
+            return b;
+        }
+
+        var snapsEl = document.createElement('div');
+        snapsEl.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;';
+        var logPre = document.createElement('pre');
+        logPre.style.cssText = 'margin:0;max-height:110px;overflow:auto;padding:8px;border-radius:8px;border:1px dashed hsl(var(--border,214 32% 91%));white-space:pre-wrap;word-break:break-word;opacity:.9;';
+        logPre.textContent = '// events';
+
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.textContent = 'PUI';
+        toggle.title = 'Open PyDataUI client inspector';
+        toggle.style.cssText = inspectorCss + 'position:fixed;right:14px;bottom:14px;z-index:2147483000;display:none;cursor:pointer;border:1px solid hsl(var(--border,214 32% 91%));background:hsl(var(--primary,221 83% 53%));color:hsl(var(--primary-foreground,210 40% 98%));border-radius:999px;padding:6px 10px;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+
+        function getStore() {
+            try {
+                return (window.Alpine && window.Alpine.store && window.Alpine.store('pdu')) || {};
+            } catch (e) {
+                return {};
+            }
+        }
+        function snapshotData() {
+            try { return JSON.parse(JSON.stringify(getStore())); } catch (e) { return {}; }
+        }
+        function applyData(data) {
+            var store = getStore();
+            Object.keys(store).forEach(function (k) {
+                if (!(k in data)) delete store[k];
+            });
+            Object.keys(data).forEach(function (k) { store[k] = data[k]; });
+        }
+        function renderStore() {
+            var text = JSON.stringify(snapshotData(), null, 2);
+            storePre.textContent = text;
+            if (document.activeElement !== edit) edit.value = text;
+        }
+        function renderSnapshots() {
+            snapsEl.innerHTML = '';
+            var shown = snapshots.slice(0, 6);
+            if (!shown.length) {
+                var empty = document.createElement('span');
+                empty.style.cssText = 'opacity:.6;';
+                empty.textContent = 'No snapshots yet';
+                snapsEl.appendChild(empty);
+                return;
+            }
+            shown.forEach(function (snap, idx) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = snap.label;
+                b.title = 'Restore snapshot ' + (idx + 1);
+                b.style.cssText = inspectorCss + 'cursor:pointer;border:1px dashed hsl(var(--border,214 32% 91%));background:transparent;color:inherit;border-radius:6px;padding:2px 6px;';
+                b.addEventListener('click', function () {
+                    applyData(snap.data);
+                    renderStore();
+                    logEvent('restore-snapshot ' + snap.label);
+                });
+                snapsEl.appendChild(b);
+            });
+        }
+        function logEvent(msg) {
+            events.unshift(new Date().toLocaleTimeString() + '  ' + msg);
+            if (events.length > 30) events.pop();
+            logPre.textContent = events.join('\n');
+        }
+        function setOpen(open) {
+            panel.style.display = open ? 'flex' : 'none';
+            toggle.style.display = open ? 'none' : 'block';
+            if (open) renderStore();
+        }
+
+        addBtn('Apply', function () {
+            try {
+                applyData(JSON.parse(edit.value || '{}'));
+                renderStore();
+                logEvent('apply-store');
+            } catch (e) {
+                logEvent('apply-error ' + e.message);
+            }
+        });
+        addBtn('Snapshot', function () {
+            var label = new Date().toLocaleTimeString();
+            snapshots.unshift({ label: label, data: snapshotData() });
+            if (snapshots.length > 50) snapshots.pop();
+            renderSnapshots();
+            logEvent('snapshot ' + label);
+        });
+        addBtn('Restore', function () {
+            if (!snapshots.length) return;
+            applyData(snapshots[0].data);
+            renderStore();
+            logEvent('restore ' + snapshots[0].label);
+        });
+        addBtn('Reset', function () {
+            applyData(readJsonScript('pdu-client-seed') || {});
+            renderStore();
+            logEvent('reset-client-seed');
+        });
+
+        hideBtn.addEventListener('click', function () { setOpen(false); });
+        toggle.addEventListener('click', function () { setOpen(true); });
+
+        ['htmx:beforeRequest', 'htmx:afterRequest', 'htmx:responseError', 'htmx:sendError'].forEach(function (name) {
+            document.body.addEventListener(name, function (evt) {
+                var cfg = evt.detail && evt.detail.requestConfig;
+                var verb = cfg && cfg.verb ? String(cfg.verb).toUpperCase() : '';
+                var path = cfg && cfg.path ? cfg.path : '';
+                logEvent(name.replace('htmx:', '') + (verb ? ' ' + verb : '') + (path ? ' ' + path : ''));
+            });
+        });
+        document.addEventListener('pdu:instantnav', function (evt) {
+            logEvent('instantnav ' + ((evt.detail && evt.detail.url) || ''));
+        });
+        document.addEventListener('pdu:offline-queued', function (evt) {
+            logEvent('offline-queued ' + ((evt.detail && evt.detail.count) || 0));
+        });
+        document.addEventListener('pdu:offline-synced', function (evt) {
+            logEvent('offline-synced ' + ((evt.detail && evt.detail.synced) || 0));
+        });
+
+        panel.appendChild(header);
+        panel.appendChild(storePre);
+        panel.appendChild(edit);
+        panel.appendChild(actions);
+        panel.appendChild(snapsEl);
+        panel.appendChild(logPre);
+        document.body.appendChild(panel);
+        document.body.appendChild(toggle);
+
+        try {
+            if (window.Alpine && window.Alpine.effect) {
+                window.Alpine.effect(renderStore);
+            } else {
+                setInterval(renderStore, 1000);
+            }
+        } catch (e) {
+            setInterval(renderStore, 1000);
+        }
+        renderStore();
+        renderSnapshots();
+        logEvent('inspector-ready');
+    }
+
     ready(function () {
         window.PyDataUI.syncPlotlySpecs(document);
 
-        // 15. Link Hover Prefetcher & Persistent Shell Swap Fallback (Next.js <Link> parity)
+        // 15. Instant Prefetched Navigation (Next.js <Link> parity)
+        // HTML responses are Cache-Control: no-store, so <link rel=prefetch> never gets reused on
+        // navigation. Keep an in-memory document cache instead and swap the target instantly on click.
         var prefetchedUrls = new Set();
+        var prefetchInFlight = new Set();
+        var prefetchCache = new Map();
+        var PREFETCH_TTL_MS = 30000;
+        var PREFETCH_MAX_ENTRIES = 40;
+
+        function isInstantNavEnabled() {
+            var meta = document.querySelector('meta[name="pdu-instant-nav"]');
+            return !meta || meta.getAttribute('content') !== '0';
+        }
+
+        function isViewTransitionsEnabled() {
+            var meta = document.querySelector('meta[name="pdu-view-transitions"]');
+            return !meta || meta.getAttribute('content') === '1';
+        }
+
+        function prefetchCachePut(href, html) {
+            if (prefetchCache.size >= PREFETCH_MAX_ENTRIES) {
+                var oldestKey = prefetchCache.keys().next().value;
+                if (oldestKey) prefetchCache.delete(oldestKey);
+            }
+            prefetchCache.set(href, { html: html, ts: Date.now() });
+        }
+
+        function prefetchCacheGet(href) {
+            var entry = prefetchCache.get(href);
+            if (!entry) return null;
+            if (Date.now() - entry.ts > PREFETCH_TTL_MS) {
+                prefetchCache.delete(href);
+                return null;
+            }
+            return entry;
+        }
+
+        function clearPrefetchCache() {
+            prefetchCache.clear();
+            prefetchedUrls.clear();
+        }
+
+        function prefetchUrl(href) {
+            if (!href || prefetchedUrls.has(href) || prefetchInFlight.has(href)) return;
+            prefetchedUrls.add(href);
+            prefetchInFlight.add(href);
+            try {
+                fetch(href, {
+                    credentials: 'same-origin',
+                    headers: {
+                        'HX-Request': 'true',
+                        'HX-Boosted': 'true',
+                        'X-PDU-Prefetch': '1'
+                    }
+                }).then(function (resp) {
+                    if (!resp || !resp.ok) return null;
+                    var ct = String(resp.headers.get('content-type') || '');
+                    if (ct && ct.indexOf('text/html') === -1) return null;
+                    return resp.text();
+                }).then(function (html) {
+                    if (html) prefetchCachePut(href, html);
+                }).catch(function () {
+                    prefetchedUrls.delete(href);
+                }).finally(function () {
+                    prefetchInFlight.delete(href);
+                });
+            } catch (e) {
+                prefetchInFlight.delete(href);
+                prefetchedUrls.delete(href);
+            }
+        }
+
         function maybePrefetchLink(el) {
             if (!el || !el.tagName || el.tagName.toLowerCase() !== 'a') return;
             if (el.getAttribute('data-pdu-prefetch') === 'false') return;
@@ -1204,15 +1460,26 @@
             if (href.indexOf('/_pdu/') === 0 || href.indexOf('/api/') === 0) return;
             var isBoosted = !!(document.body && document.body.getAttribute('hx-boost') === 'true');
             if (!isBoosted && el.getAttribute('data-pdu-prefetch') !== 'true') return;
-            if (prefetchedUrls.has(href) || prefetchedUrls.size >= 100) return;
-            prefetchedUrls.add(href);
-            try {
-                var linkTag = document.createElement('link');
-                linkTag.rel = 'prefetch';
-                linkTag.as = 'document';
-                linkTag.href = href;
-                document.head.appendChild(linkTag);
-            } catch (e) {}
+            prefetchUrl(href);
+        }
+
+        document.addEventListener('htmx:afterRequest', function (evt) {
+            var cfg = evt.detail && evt.detail.requestConfig;
+            var verb = cfg && String(cfg.verb || 'get').toUpperCase();
+            if (verb !== 'GET') clearPrefetchCache();
+        });
+        document.addEventListener('pdu:offline-synced', clearPrefetchCache);
+
+        function prefetchVisibleLinks() {
+            var links = document.querySelectorAll('a[data-pdu-prefetch="true"]');
+            for (var i = 0; i < links.length && i < 30; i++) {
+                maybePrefetchLink(links[i]);
+            }
+        }
+        if (window.requestIdleCallback) {
+            window.requestIdleCallback(prefetchVisibleLinks, { timeout: 1500 });
+        } else {
+            setTimeout(prefetchVisibleLinks, 800);
         }
 
         document.addEventListener('mouseover', function (e) {
@@ -1227,6 +1494,11 @@
             var a = e.target && e.target.closest ? e.target.closest('a') : null;
             if (a) maybePrefetchLink(a);
         });
+
+        var inspectorMeta = document.querySelector('meta[name="pdu-client-inspector"]');
+        if (inspectorMeta && inspectorMeta.getAttribute('content') === '1') {
+            initClientInspector();
+        }
 
         if (document.body) {
             // 16. Declarative Optimistic UI (`optimistic="..."` / `data-pdu-optimistic`)
@@ -1993,6 +2265,128 @@
                 }
             });
             initRichClientWidgets(document);
+
+            function syncActiveNav(activeLink, href) {
+                var navLinks = document.querySelectorAll('a[data-pdu-active-class]');
+                if (!navLinks.length) {
+                    if (activeLink) {
+                        var current = document.querySelectorAll('a[aria-current="page"]');
+                        for (var c = 0; c < current.length; c++) {
+                            if (current[c] !== activeLink) current[c].removeAttribute('aria-current');
+                        }
+                        activeLink.setAttribute('aria-current', 'page');
+                    }
+                    return;
+                }
+                for (var i = 0; i < navLinks.length; i++) {
+                    var el = navLinks[i];
+                    var isActive = activeLink ? el === activeLink : (!!href && el.getAttribute('href') === href);
+                    var activeCls = el.getAttribute('data-pdu-active-class') || '';
+                    var inactiveCls = el.getAttribute('data-pdu-inactive-class') || '';
+                    var removeCls = isActive ? inactiveCls : activeCls;
+                    var addCls = isActive ? activeCls : inactiveCls;
+                    removeCls.split(/\s+/).forEach(function (cls) { if (cls) el.classList.remove(cls); });
+                    addCls.split(/\s+/).forEach(function (cls) { if (cls) el.classList.add(cls); });
+                    if (isActive) el.setAttribute('aria-current', 'page');
+                    else el.removeAttribute('aria-current');
+                }
+            }
+
+            function performInstantNav(link, href, html, targetSel, selectSel, opts) {
+                opts = opts || {};
+                var doc;
+                try {
+                    doc = new DOMParser().parseFromString(html, 'text/html');
+                } catch (e) {
+                    window.location.assign(href);
+                    return;
+                }
+                var newTarget = null;
+                var target = null;
+                try { newTarget = doc.querySelector(selectSel); } catch (e) {}
+                try { target = document.querySelector(targetSel); } catch (e) {}
+                if (!newTarget || !target) {
+                    window.location.assign(href);
+                    return;
+                }
+                prefetchCache.delete(href);
+                if (link) startTopLoader(link);
+                var commit = function () {
+                    try { syncNodeAttrs(target, newTarget, document.activeElement); } catch (e) {}
+                    morphHtmlIntoTarget(target, newTarget.innerHTML);
+                    if (doc.title) document.title = doc.title;
+                    if (!opts.skipHistory) {
+                        var replaceUrl = !!(link && link.getAttribute('hx-replace-url') === 'true');
+                        try {
+                            var state = { pduInstant: true, target: targetSel, select: selectSel };
+                            if (replaceUrl) history.replaceState(state, '', href);
+                            else history.pushState(state, '', href);
+                        } catch (e) {}
+                    }
+                    if (!opts.skipActive) syncActiveNav(link, href);
+                    if (link && link.getAttribute('data-pdu-scroll') === 'top') {
+                        window.scrollTo({ top: 0, behavior: 'auto' });
+                    }
+                    if (window.htmx && window.htmx.process) window.htmx.process(target);
+                    mountPduIslands(target);
+                    bindSchemaForms(target);
+                    if (typeof restoreDeclarativeTabs === 'function') restoreDeclarativeTabs(target);
+                    initRichClientWidgets(target);
+                    if (window.PyDataUI && window.PyDataUI.syncPlotlySpecs) window.PyDataUI.syncPlotlySpecs(target);
+                    document.dispatchEvent(new CustomEvent('pdu:instantnav', {
+                        detail: { url: href, link: link, history: !opts.skipHistory }
+                    }));
+                    if (link) doneTopLoader(link);
+                };
+                if (isViewTransitionsEnabled() && typeof document.startViewTransition === 'function') {
+                    try { document.startViewTransition(commit); } catch (e) { commit(); }
+                } else {
+                    commit();
+                }
+            }
+
+            document.addEventListener('click', function (evt) {
+                if (!isInstantNavEnabled()) return;
+                if (evt.defaultPrevented || evt.button !== 0 || evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey) return;
+                var link = evt.target && evt.target.closest ? evt.target.closest('a[href]') : null;
+                if (!link) return;
+                if (link.hasAttribute('download') || link.getAttribute('target') === '_blank') return;
+                if (link.getAttribute('data-pdu-instant-nav') === 'false') return;
+                if (link.closest('[data-pdu-silent="true"]') || link.closest('[hx-boost="false"]')) return;
+                if (link.getAttribute('data-pdu-prefetch') === 'false') return;
+                var targetSel = link.getAttribute('hx-target');
+                if (!targetSel) return;
+                var selectSel = link.getAttribute('hx-select') || targetSel;
+                var href = link.getAttribute('href') || '';
+                if (!href || href.charAt(0) !== '/' || href.indexOf('//') === 0) return;
+                var cached = prefetchCacheGet(href);
+                if (!cached) return;
+                evt.preventDefault();
+                evt.stopPropagation();
+                performInstantNav(link, href, cached.html, targetSel, selectSel);
+            }, true);
+
+            window.addEventListener('popstate', function (evt) {
+                if (!isInstantNavEnabled()) return;
+                var state = evt.state;
+                if (!state || !state.pduInstant || !state.target) return;
+                var href = window.location.pathname + window.location.search;
+                startTopLoader(null);
+                fetch(href, {
+                    credentials: 'same-origin',
+                    headers: { 'HX-Request': 'true', 'HX-Boosted': 'true' }
+                }).then(function (resp) {
+                    return resp && resp.ok ? resp.text() : null;
+                }).then(function (html) {
+                    if (!html) { window.location.reload(); return; }
+                    performInstantNav(null, href, html, state.target, state.select || state.target, {
+                        skipHistory: true
+                    });
+                    doneTopLoader(null);
+                }).catch(function () {
+                    window.location.reload();
+                });
+            });
 
             document.body.addEventListener('htmx:beforeRequest', function (evt) {
                 var cfg = evt.detail && evt.detail.requestConfig;

@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [2.24.0] - 2026-12-06 - Instant Prefetched Navigation & Client Inspector
+
+- **Instant Prefetched Navigation (`pydataui/config.py`, `compiler/renderer.py`, `dx.py`, `pdu-bridge.js`)**:
+  - Page HTML is `Cache-Control: no-store`, so the previous `<link rel="prefetch">` hint could never be reused on navigation. The bridge now keeps an in-memory HTML cache (30 s TTL, 40 entries) filled on hover/focus/idle for `data-pdu-prefetch="true"` links and `hx-boost` pages.
+  - Clicking a prefetched `pdu.page_link()` / `pdu.outlet_link()` swaps the target instantly with the existing focus/scroll-preserving morph, updates history, title and active link, re-initialises islands/widgets/HTMX, and falls back to a normal htmx request on a cache miss.
+  - `popstate` restores client-navigation history via a background fetch; `view_transitions=True` wraps swaps in `document.startViewTransition`.
+  - Opt out with `App(instant_nav=False)` / `pdu.set_page_config(instant_nav=False)` or per link with `data-pdu-instant-nav="false"`.
+- **Client Inspector & Time Travel (`pydataui/config.py`, `dx.py`, `compiler/renderer.py`, `pdu-bridge.js`)**:
+  - `App(client_inspector=True)` or `pdu.set_page_config(client_inspector=True)` mounts a floating inspector for the Alpine `$store.pdu`: live JSON, editable store, snapshots, one-click restore/reset, and an htmx/navigation/offline event log.
+  - Purely client-side and opt-in; keep it disabled in production.
+
 ## [2.23.0] - 2026-12-06 - Client-First Zero-Round-Trip Reactivity, DOM Morphing, Next.js Top Loader & 10 Curated Claude/Editorial Themes
 
 - **Pydantic -> 0 ms Client Form Validation (`pydataui/client_runtime.py`, `pydataui/dx.py`, `pydataui/db.py`, `pdu-bridge.js`)**:

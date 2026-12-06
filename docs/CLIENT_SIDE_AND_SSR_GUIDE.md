@@ -229,6 +229,37 @@ Box(
 )
 ```
 
+### 3.5 Instant prefetched navigation (Next.js `<Link>` parity)
+
+`pdu.page_link()` and `pdu.outlet_link()` already emit `data-pdu-prefetch="true"`. The bridge prefetches those URLs on hover, focus, touch, and idle, then stores the full HTML in memory (30 s TTL, max 40 entries). Because page responses are `Cache-Control: no-store`, this in-memory cache is what makes prefetch effective.
+
+On click, a cache hit swaps only the target (`#pdu-dx-main` or `#pdu-outlet-*`) with the existing focus/scroll-preserving morph, updates `history`, `document.title`, `aria-current`, and the active/inactive classes of sidebar links, and re-initialises islands, rich widgets, schema forms, and htmx. A cache miss falls through to the normal htmx request. Back/forward uses `popstate` plus a background fetch.
+
+```python
+app = App(title="Ops", view_transitions=True)   # wrap instant swaps in View Transitions
+pdu.page_link("/billing", prefetch=True)         # default
+pdu.outlet_link("/settings/billing", outlet="settings")
+```
+
+Opt-outs:
+
+```python
+App(instant_nav=False)                            # global
+pdu.set_page_config(instant_nav=False)            # Track 1
+pdu.link("Raw link", "/report", data_pdu_instant_nav="false")  # per link
+```
+
+### 3.6 Client inspector & time travel
+
+Mount a floating inspector for the Alpine `$store.pdu` with one Python flag:
+
+```python
+app = App(title="Ops", client_inspector=True)
+# Track 1: pdu.set_page_config(client_inspector=True)
+```
+
+The panel shows live store JSON, lets you apply JSON edits, keeps up to 50 snapshots with one-click restore/reset, and logs htmx, instant-navigation, and offline-queue events. It is rendered by the bridge, adds no server routes, and is opt-in — keep it off in production.
+
 ---
 
 ## 4. Zero-Latency Data: Client Datasets

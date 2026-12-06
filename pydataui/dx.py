@@ -1090,6 +1090,9 @@ def set_page_config(
     tailwind_cdn: Any = ...,
     loading_bar: Optional[bool] = None,
     dom_morph: Optional[bool] = None,
+    instant_nav: Optional[bool] = None,
+    client_inspector: Optional[bool] = None,
+    view_transitions: Optional[bool] = None,
     **kwargs
 ) -> None:
     """
@@ -1127,6 +1130,12 @@ def set_page_config(
         _page_config["loading_bar"] = bool(loading_bar)
     if dom_morph is not None:
         _page_config["dom_morph"] = bool(dom_morph)
+    if instant_nav is not None:
+        _page_config["instant_nav"] = bool(instant_nav)
+    if client_inspector is not None:
+        _page_config["client_inspector"] = bool(client_inspector)
+    if view_transitions is not None:
+        _page_config["view_transitions"] = bool(view_transitions)
 
     app = get_app()
     if offline is not None:
@@ -1141,6 +1150,12 @@ def set_page_config(
         app.config.loading_bar = bool(loading_bar)
     if dom_morph is not None:
         app.config.dom_morph = bool(dom_morph)
+    if instant_nav is not None:
+        app.config.instant_nav = bool(instant_nav)
+    if client_inspector is not None:
+        app.config.client_inspector = bool(client_inspector)
+    if view_transitions is not None:
+        app.config.view_transitions = bool(view_transitions)
     if title:
         app.config.title = title
     if dark_mode is not None:
@@ -5180,6 +5195,8 @@ def _build_nav_link_html(
     extra_cls = f" {class_name}" if class_name else ""
     return (
         f"<a href='{escape_html(page)}'{htmx_attrs}{prefetch_attr}{scroll_attr}{active_attr} "
+        f"data-pdu-active-class='{escape_html(active_class)}' "
+        f"data-pdu-inactive-class='text-muted-foreground hover:text-foreground hover:bg-muted/50' "
         f"class='flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors w-full {state_cls}{extra_cls}'>"
         f"{icon_html}<span>{escape_html(display_label)}</span></a>"
     )

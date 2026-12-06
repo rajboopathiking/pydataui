@@ -174,8 +174,14 @@ class Renderer:
             )
         loading_bar_enabled = bool(getattr(self.config, 'loading_bar', True))
         dom_morph_enabled = bool(getattr(self.config, 'dom_morph', True))
+        instant_nav_enabled = bool(getattr(self.config, 'instant_nav', True))
+        client_inspector_enabled = bool(getattr(self.config, 'client_inspector', False))
+        view_transitions_enabled = bool(getattr(self.config, 'view_transitions', False))
         all_head_parts.append(f'<meta name="pdu-loading-bar" content="{"1" if loading_bar_enabled else "0"}" />')
         all_head_parts.append(f'<meta name="pdu-dom-morph" content="{"1" if dom_morph_enabled else "0"}" />')
+        all_head_parts.append(f'<meta name="pdu-instant-nav" content="{"1" if instant_nav_enabled else "0"}" />')
+        all_head_parts.append(f'<meta name="pdu-client-inspector" content="{"1" if client_inspector_enabled else "0"}" />')
+        all_head_parts.append(f'<meta name="pdu-view-transitions" content="{"1" if view_transitions_enabled else "0"}" />')
         if preload_tags:
             all_head_parts.extend(preload_tags)
         if head_extra:

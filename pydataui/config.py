@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '2.23.0'
+    version: str = '2.24.0'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -34,6 +34,8 @@ class AppConfig:
     include_ws: Any = 'auto'
     include_plotlyjs: Any = 'auto'
     hx_boost: bool = True
+    instant_nav: bool = True  # cache hover/focus prefetched HTML and swap instantly on click (Next.js <Link> parity)
+    client_inspector: bool = False  # floating Alpine $store.pdu inspector with snapshots/time-travel for debugging
     compiled_css_path: Optional[str] = None
     offline: bool = False
     storage: Optional[str] = None  # None / 'memory' / 'sqlite' / 'sqlite:///path/to/storage.db' / 'redis://...' / 'signed'

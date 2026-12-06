@@ -7,7 +7,7 @@ class AppConfig:
     
     title: str = 'PyDataUI App'
     description: str = ''
-    version: str = '2.22.2'
+    version: str = '2.23.0'
     debug: bool = False
     host: str = '127.0.0.1'
     port: int = 8000
@@ -50,6 +50,10 @@ class AppConfig:
     view_transitions: bool = False
     inline_css: bool = False
     offline_queue: bool = False  # queue failed/offline non-GET HTMX mutations in browser localStorage and replay on reconnect
+    client_first: bool = False  # default Track 1 keyed UI controls to 0 ms Alpine client bindings when no server callback
+    tailwind_cdn: Any = 'auto'  # 'auto' (or False to skip browser Tailwind Play CDN runtime script)
+    loading_bar: bool = True  # Next.js-style top progress bar on server navigations & action fetches
+    dom_morph: bool = True  # Preserve input focus, selection, and scroll across HTMX innerHTML swaps
     slow_handler_warn_ms: float = 250.0
     session_warn_bytes: int = 65536
     image_remote_patterns: Optional[List[str]] = None

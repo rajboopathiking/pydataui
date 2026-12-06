@@ -267,6 +267,11 @@ THEME_PRESETS: Dict[str, Dict[str, str]] = {
     },
 }
 
+from .styling.theme import CURATED_THEMES as _CURATED_THEMES
+
+for _cur_name, _cur_spec in _CURATED_THEMES.items():
+    THEME_PRESETS[_cur_name] = dict(_cur_spec)
+
 
 def _hex_to_hsl_str(hex_code: str) -> str:
     """Convert hex color (#4f46e5 or #fff) to Tailwind/Shadcn HSL string 'H S% L%'."""
@@ -400,6 +405,7 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
             d_bg = preset.get("dark_bg", "#09090b")
             d_card = preset.get("dark_card", "#18181b")
             d_sidebar = preset.get("dark_sidebar", "#121215")
+            d_sec = preset.get("dark_secondary", d_sidebar)
             d_border = preset.get("dark_border", "#27272a")
             d_text = preset.get("dark_text", "#f4f4f5")
             d_muted = preset.get("dark_muted", "#a1a1aa")
@@ -409,21 +415,31 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
             l_bg = preset.get("light_bg", "#fafafa")
             l_card = preset.get("light_card", "#ffffff")
             l_sidebar = preset.get("light_sidebar", "#f4f4f5")
+            l_sec = preset.get("light_secondary", l_sidebar)
             l_border = preset.get("light_border", "#e4e4e7")
             l_text = preset.get("light_text", "#09090b")
             l_muted = preset.get("light_muted", "#71717a")
             l_input = preset.get("light_input", "#ffffff")
 
+            p_fg = preset.get("primary_fg", "#ffffff")
+            radius_val = preset.get("radius", "0.5rem")
+            font_body = preset.get("font_body", "ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif")
+            font_heading = preset.get("font_heading", "inherit")
+            heading_track = preset.get("heading_tracking", "normal")
+
             hsl_p = _hex_to_hsl_str(p)
+            hsl_p_fg = _hex_to_hsl_str(p_fg)
             hsl_a = _hex_to_hsl_str(a)
             hsl_d_bg = _hex_to_hsl_str(d_bg)
             hsl_d_card = _hex_to_hsl_str(d_card)
+            hsl_d_sec = _hex_to_hsl_str(d_sec)
             hsl_d_border = _hex_to_hsl_str(d_border)
             hsl_d_text = _hex_to_hsl_str(d_text)
             hsl_d_muted = _hex_to_hsl_str(d_muted)
 
             hsl_l_bg = _hex_to_hsl_str(l_bg)
             hsl_l_card = _hex_to_hsl_str(l_card)
+            hsl_l_sec = _hex_to_hsl_str(l_sec)
             hsl_l_border = _hex_to_hsl_str(l_border)
             hsl_l_text = _hex_to_hsl_str(l_text)
             hsl_l_muted = _hex_to_hsl_str(l_muted)
@@ -432,18 +448,26 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
                 f"<style>\n"
                 f":root, [data-theme='light'] {{\n"
                 f"  --primary: {hsl_p} !important;\n"
+                f"  --primary-foreground: {hsl_p_fg} !important;\n"
                 f"  --ring: {hsl_p} !important;\n"
                 f"  --accent: {hsl_a} !important;\n"
                 f"  --background: {hsl_l_bg} !important;\n"
                 f"  --card: {hsl_l_card} !important;\n"
                 f"  --card-foreground: {hsl_l_text} !important;\n"
                 f"  --foreground: {hsl_l_text} !important;\n"
+                f"  --secondary: {hsl_l_sec} !important;\n"
+                f"  --muted: {hsl_l_sec} !important;\n"
                 f"  --border: {hsl_l_border} !important;\n"
                 f"  --muted-foreground: {hsl_l_muted} !important;\n"
+                f"  --radius: {radius_val};\n"
+                f"  --pdu-font-body: {font_body};\n"
+                f"  --pdu-font-heading: {font_heading};\n"
+                f"  --pdu-heading-tracking: {heading_track};\n"
                 f"  --pdu-color-primary: {p} !important;\n"
                 f"  --pdu-color-primary-hover: {ph} !important;\n"
                 f"  --pdu-color-accent: {a} !important;\n"
                 f"  --pdu-color-bg: {l_bg} !important;\n"
+                f"  --pdu-color-bg-secondary: {l_sec} !important;\n"
                 f"  --pdu-color-card: {l_card} !important;\n"
                 f"  --pdu-color-sidebar: {l_sidebar} !important;\n"
                 f"  --pdu-color-border: {l_border} !important;\n"
@@ -453,18 +477,26 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
                 f"}}\n\n"
                 f".dark, [data-theme='dark'] {{\n"
                 f"  --primary: {hsl_p} !important;\n"
+                f"  --primary-foreground: {hsl_p_fg} !important;\n"
                 f"  --ring: {hsl_p} !important;\n"
                 f"  --accent: {hsl_a} !important;\n"
                 f"  --background: {hsl_d_bg} !important;\n"
                 f"  --card: {hsl_d_card} !important;\n"
                 f"  --card-foreground: {hsl_d_text} !important;\n"
                 f"  --foreground: {hsl_d_text} !important;\n"
+                f"  --secondary: {hsl_d_sec} !important;\n"
+                f"  --muted: {hsl_d_sec} !important;\n"
                 f"  --border: {hsl_d_border} !important;\n"
                 f"  --muted-foreground: {hsl_d_muted} !important;\n"
+                f"  --radius: {radius_val};\n"
+                f"  --pdu-font-body: {font_body};\n"
+                f"  --pdu-font-heading: {font_heading};\n"
+                f"  --pdu-heading-tracking: {heading_track};\n"
                 f"  --pdu-color-primary: {p} !important;\n"
                 f"  --pdu-color-primary-hover: {ph} !important;\n"
                 f"  --pdu-color-accent: {a} !important;\n"
                 f"  --pdu-color-bg: {d_bg} !important;\n"
+                f"  --pdu-color-bg-secondary: {d_sec} !important;\n"
                 f"  --pdu-color-card: {d_card} !important;\n"
                 f"  --pdu-color-sidebar: {d_sidebar} !important;\n"
                 f"  --pdu-color-border: {d_border} !important;\n"
@@ -475,6 +507,11 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
                 f"html, body, .pdu-dx-shell {{\n"
                 f"  background-color: var(--pdu-color-bg) !important;\n"
                 f"  color: var(--pdu-color-text) !important;\n"
+                f"  font-family: var(--pdu-font-body, inherit);\n"
+                f"}}\n"
+                f"h1, h2, h3, .pdu-heading-1, .pdu-heading-2, .pdu-heading-3, .pdu-card-title {{\n"
+                f"  font-family: var(--pdu-font-heading, inherit);\n"
+                f"  letter-spacing: var(--pdu-heading-tracking, normal);\n"
                 f"}}\n"
                 f"aside, .pdu-sidebar {{\n"
                 f"  background-color: var(--pdu-color-sidebar) !important;\n"
@@ -1049,6 +1086,10 @@ def set_page_config(
     backend: Optional[str] = None,
     offline: Optional[bool] = None,
     offline_queue: Optional[bool] = None,
+    client_first: Optional[bool] = None,
+    tailwind_cdn: Any = ...,
+    loading_bar: Optional[bool] = None,
+    dom_morph: Optional[bool] = None,
     **kwargs
 ) -> None:
     """
@@ -1070,22 +1111,42 @@ def set_page_config(
     _page_config["theme"] = theme
     if dark_mode is not None:
         _page_config["dark_mode"] = dark_mode
+    elif isinstance(theme, str) and theme.strip().lower() in _CURATED_THEMES:
+        _page_config["dark_mode"] = (_CURATED_THEMES[theme.strip().lower()].get("default_mode", "light") == "dark")
     if backend is not None:
         _page_config["backend"] = backend
     if offline is not None:
         _page_config["offline"] = bool(offline)
     if offline_queue is not None:
         _page_config["offline_queue"] = bool(offline_queue)
+    if client_first is not None:
+        _page_config["client_first"] = bool(client_first)
+    if tailwind_cdn is not ...:
+        _page_config["tailwind_cdn"] = tailwind_cdn
+    if loading_bar is not None:
+        _page_config["loading_bar"] = bool(loading_bar)
+    if dom_morph is not None:
+        _page_config["dom_morph"] = bool(dom_morph)
 
     app = get_app()
     if offline is not None:
         app.config.offline = bool(offline)
     if offline_queue is not None:
         app.config.offline_queue = bool(offline_queue)
+    if client_first is not None:
+        app.config.client_first = bool(client_first)
+    if tailwind_cdn is not ...:
+        app.config.tailwind_cdn = tailwind_cdn
+    if loading_bar is not None:
+        app.config.loading_bar = bool(loading_bar)
+    if dom_morph is not None:
+        app.config.dom_morph = bool(dom_morph)
     if title:
         app.config.title = title
     if dark_mode is not None:
         app.config.theme = "dark" if dark_mode else "light"
+    elif isinstance(theme, str) and theme.strip().lower() in _CURATED_THEMES:
+        app.config.theme = _CURATED_THEMES[theme.strip().lower()].get("default_mode", "light")
     if isinstance(theme, str) and theme.strip().lower() in THEME_PRESETS:
         app.config.palette = theme.strip().lower()
     if docs_url is not ...:
@@ -1131,9 +1192,12 @@ def mount_static(
     get_app().mount_static(url_path=url_path, directory=directory, name=name, html=html)
 
 
-def get_client_seed() -> Dict[str, Any]:
+def get_client_seed(rendered_html: Optional[str] = None) -> Dict[str, Any]:
     """Return the combined client-side store seed for Alpine.js (`$store.pdu`)."""
-    merged = dict(_client_seed_state)
+    from .client_runtime import get_registered_client_state_seed
+
+    merged: Dict[str, Any] = dict(get_registered_client_state_seed(rendered_html=rendered_html))
+    merged.update(_client_seed_state)
     try:
         from .state import _current_session
         sess = _current_session.get()
@@ -1161,84 +1225,90 @@ def client_state(initial: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Dic
     return data
 
 
-def _js_literal(val: Any) -> str:
-    return _json_mod.dumps(val, default=str)
+from .client_runtime import (
+    _ClientAction,
+    _ClientExpr,
+    ClientRef,
+    ClientState,
+    client_computed,
+    client_list as _raw_client_list,
+    client_when,
+    _js_literal,
+    extract_pydantic_client_rules,
+    apply_client_rules_to_components,
+)
 
 
-class _ClientExpr:
-    """Typed Alpine JS expression builder generated from Python operators."""
-
-    def __init__(self, expr: str):
-        self.expr = expr
-
-    def __str__(self) -> str:
-        return self.expr
-
-    def __repr__(self) -> str:
-        return f"ClientExpr({self.expr!r})"
-
-    def _bin(self, op: str, other: Any) -> "_ClientExpr":
-        rhs = other.expr if isinstance(other, _ClientExpr) else _js_literal(other)
-        return _ClientExpr(f"({self.expr} {op} {rhs})")
-
-    def __eq__(self, other: Any) -> "_ClientExpr":  # type: ignore[override]
-        return self._bin("===", other)
-
-    def __ne__(self, other: Any) -> "_ClientExpr":  # type: ignore[override]
-        return self._bin("!==", other)
-
-    def __gt__(self, other: Any) -> "_ClientExpr":
-        return self._bin(">", other)
-
-    def __ge__(self, other: Any) -> "_ClientExpr":
-        return self._bin(">=", other)
-
-    def __lt__(self, other: Any) -> "_ClientExpr":
-        return self._bin("<", other)
-
-    def __le__(self, other: Any) -> "_ClientExpr":
-        return self._bin("<=", other)
-
-    def __and__(self, other: Any) -> "_ClientExpr":
-        return self._bin("&&", other)
-
-    def __or__(self, other: Any) -> "_ClientExpr":
-        return self._bin("||", other)
-
-    def __invert__(self) -> "_ClientExpr":
-        return _ClientExpr(f"!({self.expr})")
-
-    def contains(self, substring: str, *, case_sensitive: bool = False) -> "_ClientExpr":
-        needle = substring if case_sensitive else substring.lower()
-        base = f"String({self.expr} ?? '')" if case_sensitive else f"String({self.expr} ?? '').toLowerCase()"
-        return _ClientExpr(f"{base}.includes({_js_literal(needle)})")
-
-    @property
-    def length(self) -> "_ClientExpr":
-        return _ClientExpr(f"({self.expr} || []).length")
+def client_list(*args: Any, **kwargs: Any):
+    """Add a reactive Alpine `<template x-for>` list bound to a `ClientState` list field."""
+    comp = _raw_client_list(*args, **kwargs)
+    if _active_container_stack.get():
+        return _add_component(comp)
+    return comp
 
 
-class ClientRef:
-    """
-    Typed Python proxy for Alpine ``$store.pdu`` client expressions.
-    Validates field names against declared keys / Pydantic schemas at Python runtime.
+def combobox(
+    label: Optional[str] = None,
+    options: Optional[List[Any]] = None,
+    *,
+    value: Any = None,
+    bind: Any = None,
+    multiple: bool = False,
+    searchable: bool = True,
+    placeholder: str = "Select...",
+    key: Optional[str] = None,
+    on_change: Any = None,
+    **kwargs: Any,
+):
+    """Track 1 helper for a zero-round-trip searchable Combobox widget."""
+    from .components.forms import Combobox
+    comp = Combobox(
+        options=options or [],
+        value=value,
+        bind=bind,
+        multiple=multiple,
+        searchable=searchable,
+        placeholder=placeholder,
+        name=key,
+        label=label,
+        on_change=on_change,
+        **kwargs,
+    )
+    return _add_component(comp)
 
-    Example::
 
-        S = pdu.client_ref({"day": "All", "min_bill": 0})
-        pdu.container(x_show=(S.day != "All") & (S.min_bill > 10))
-    """
+def accordion(
+    items: Optional[List[Any]] = None,
+    *children: Any,
+    multiple: bool = False,
+    **kwargs: Any,
+):
+    """Track 1 helper for a zero-round-trip client Accordion group."""
+    from .components.navigation import Accordion
+    comp = Accordion(*children, items=items, multiple=multiple, **kwargs)
+    return _add_component(comp)
 
-    def __init__(self, allowed_fields: Optional[set] = None):
-        object.__setattr__(self, "_allowed_fields", allowed_fields)
 
-    def __getattr__(self, name: str) -> _ClientExpr:
-        if name.startswith("_"):
-            raise AttributeError(name)
-        allowed = object.__getattribute__(self, "_allowed_fields")
-        if allowed is not None and name not in allowed:
-            raise AttributeError(f"ClientRef has no declared client field {name!r}; expected one of {sorted(allowed)}")
-        return _ClientExpr(f"$store.pdu[{_js_literal(name)}]")
+def sortable_list(
+    items: Optional[List[Any]] = None,
+    *,
+    bind: Any = None,
+    key: Optional[str] = None,
+    on_reorder: Any = None,
+    render_item: Optional[Any] = None,
+    **kwargs: Any,
+):
+    """Track 1 helper for a zero-round-trip drag-and-drop & Up/Down SortableList."""
+    from .components.data_display import SortableList
+    comp = SortableList(
+        items=items or [],
+        bind=bind,
+        name=key,
+        on_reorder=on_reorder,
+        render_item=render_item,
+        **kwargs,
+    )
+    return _add_component(comp)
 
 
 def client_ref(schema: Any = None, **defaults: Any) -> ClientRef:
@@ -1264,7 +1334,7 @@ def client_ref(schema: Any = None, **defaults: Any) -> ClientRef:
     seed.update(defaults)
     if seed:
         client_state(seed)
-    return ClientRef(allowed_fields=fields)
+    return ClientRef(allowed_fields=fields, defaults=seed)
 
 
 def client_dataset(name: str, data: Any) -> RawHtml:
@@ -1593,7 +1663,6 @@ class _TabsWrapper(Component):
 
         for i, (name, ctx) in enumerate(zip(self.tab_names, self.tab_contexts)):
             is_active = (i == active_idx)
-            display_style = "block" if is_active else "none"
             panel_id = f"{self.tab_id}-panel-{i}"
             btn_id = f"{self.tab_id}-btn-{i}"
 
@@ -1607,28 +1676,16 @@ class _TabsWrapper(Component):
                 btn_base = "pdu-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 transition-all cursor-pointer"
 
             headers.append(
-                f"<button id='{btn_id}' type='button' "
-                f"onclick=\"(function(){{"
-                f"  const parent = document.getElementById('{self.tab_id}');"
-                f"  parent.querySelectorAll('.pdu-tab-btn').forEach(b => {{"
-                f"    b.classList.remove('pdu-tab-active', 'border-primary', 'text-primary', 'font-semibold', 'bg-background', 'shadow-xs');"
-                f"    b.classList.add('border-transparent', 'text-muted-foreground');"
-                f"  }});"
-                f"  const activeBtn = document.getElementById('{btn_id}');"
-                f"  activeBtn.classList.remove('border-transparent', 'text-muted-foreground');"
-                f"  activeBtn.classList.add('pdu-tab-active', '{'bg-background text-primary shadow-xs' if self.variant == 'pill' else 'border-primary text-primary'}', 'font-semibold');"
-                f"  parent.querySelectorAll('.pdu-tab-panel').forEach(p => p.style.display = 'none');"
-                f"  document.getElementById('{panel_id}').style.display = 'block';"
-                f"  try {{ localStorage.setItem('pdu-active-tab-{self.tab_id}', '{i}'); }} catch(e) {{}}"
-                f"}})()\" "
+                f"<button id='{btn_id}' type='button' data-pdu-tab='{panel_id}' aria-selected='{'true' if is_active else 'false'}' "
                 f"class='{btn_base} {expand_cls} {active_class}'>"
                 f"{escape_html(name)}"
                 f"</button>"
             )
 
             rendered_children = "".join(c.render(state_snapshot) for c in ctx.children)
+            hidden_cls = "" if is_active else " hidden pdu-tab-content-hidden"
             panels.append(
-                f"<div id='{panel_id}' class='pdu-tab-panel p-4 space-y-4' style='display: {display_style};'>"
+                f"<div id='{panel_id}' data-pdu-panel aria-hidden='{'false' if is_active else 'true'}' class='pdu-tab-panel p-4 space-y-4{hidden_cls}'>"
                 f"{rendered_children}"
                 f"</div>"
             )
@@ -1642,36 +1699,11 @@ class _TabsWrapper(Component):
         headless_cls = "pdu-tabs-headless" if self.hide_tab_buttons else ""
         expand_cls = "pdu-tabs-expand" if self.expand else ""
 
-        restore_script = (
-            f"<script>"
-            f"(function(){{"
-            f"  try {{"
-            f"    var s = localStorage.getItem('pdu-active-tab-{self.tab_id}');"
-            f"    if (s !== null) {{"
-            f"      var b = document.getElementById('{self.tab_id}-btn-' + s);"
-            f"      var p = document.getElementById('{self.tab_id}-panel-' + s);"
-            f"      var par = document.getElementById('{self.tab_id}');"
-            f"      if (b && p && par) {{"
-            f"        par.querySelectorAll('.pdu-tab-btn').forEach(function(x) {{"
-            f"          x.classList.remove('pdu-tab-active', 'border-primary', 'text-primary', 'font-semibold', 'bg-background', 'shadow-xs');"
-            f"          x.classList.add('border-transparent', 'text-muted-foreground');"
-            f"        }});"
-            f"        par.querySelectorAll('.pdu-tab-panel').forEach(function(x) {{ x.style.display = 'none'; }});"
-            f"        b.classList.remove('border-transparent', 'text-muted-foreground');"
-            f"        b.classList.add('pdu-tab-active', '{'bg-background text-primary shadow-xs' if self.variant == 'pill' else 'border-primary text-primary'}', 'font-semibold');"
-            f"        p.style.display = 'block';"
-            f"      }}"
-            f"    }}"
-            f"  }} catch(e) {{}}"
-            f"}})();"
-            f"</script>"
-        )
-
         return (
-            f"<div id='{self.tab_id}' class='pdu-tabs-container w-full my-4 border border-border rounded-xl bg-card overflow-hidden shadow-sm {headless_cls} {expand_cls}'>"
+            f"<div id='{self.tab_id}' data-pdu-tabs='{self.tab_id}' data-pdu-tab-key='pdu-active-tab-{self.tab_id}' data-pdu-tab-variant='{self.variant}' "
+            f"class='pdu-tabs-container w-full my-4 border border-border rounded-xl bg-card overflow-hidden shadow-sm {headless_cls} {expand_cls}'>"
             f"{nav_bar}"
             f"{''.join(panels)}"
-            f"{restore_script}"
             f"</div>"
         )
 
@@ -1822,6 +1854,7 @@ class _FragmentWrapper(Component):
             attrs.append(f'hx-trigger="every {interval_str}"')
             attrs.append(f'hx-target="#{self.id}"')
             attrs.append('hx-swap="innerHTML"')
+            attrs.append('data-pdu-silent="true"')
         
         token = _active_fragment_target.set(f"#{self.id}")
         try:
@@ -3056,6 +3089,13 @@ class _FormWrapper(Component):
         self.redirect_to = redirect_to
 
     def render(self, state_snapshot=None) -> str:
+        schema_attr = ""
+        form_schema = getattr(self.form_ctx, "schema", None) if self.form_ctx else None
+        if form_schema is not None:
+            rules = extract_pydantic_client_rules(form_schema)
+            if rules:
+                apply_client_rules_to_components(self.children_list, rules)
+                schema_attr = f" data-pdu-schema='{escape_html(_json_mod.dumps(rules, default=str))}'"
         rendered_children = "".join(c.render(state_snapshot) for c in self.children_list)
         border_cls = "border border-border/80 rounded-2xl bg-card/60 p-6 space-y-4 shadow-sm" if self.border else "space-y-4"
         reset_attr = " hx-on::after-request='this.reset()'" if self.clear_on_submit else ""
@@ -3087,7 +3127,7 @@ class _FormWrapper(Component):
                 f"<ul class='list-disc pl-4 space-y-0.5'>{err_items}</ul></div>"
             )
         return (
-            f"<form id='form_{escape_html(self.key)}'{action_attr} class='pdu-form {border_cls} {self.class_name}'{reset_attr}{draft_attr}>"
+            f"<form id='form_{escape_html(self.key)}'{action_attr} class='pdu-form {border_cls} {self.class_name}'{reset_attr}{draft_attr}{schema_attr}>"
             f"<input type='hidden' name='_form_key' value='{escape_html(self.key)}' />"
             f"{csrf_hidden}{redirect_hidden}{errors_html}"
             f"{rendered_children}"
@@ -3340,10 +3380,18 @@ def _prepare_widget_reactivity(
     props: Dict[str, Any],
 ) -> Optional[Callable]:
     """
-    Configure either 0ms Alpine client reactivity (client=True) or automatic
+    Configure either 0ms Alpine client reactivity (client=True or client_first=True) or automatic
     FastAPI HTMX reactivity (for keyed widgets inside @pdu.page / @pdu.fragment).
     """
-    if client:
+    use_client = bool(client)
+    if not use_client and on_change is None and sync is None and key and not _active_form_stack:
+        cf = bool(_page_config.get("client_first", False))
+        if not cf and _default_app is not None:
+            cf = bool(getattr(_default_app.config, "client_first", False))
+        if cf:
+            use_client = True
+
+    if use_client:
         if key:
             client_state({key: initial_val})
             props.setdefault("x_model", f"$store.pdu[{key!r}]")
@@ -6530,6 +6578,10 @@ def reset() -> None:
         "backend": "fastapi",
         "offline": False,
         "offline_queue": False,
+        "client_first": False,
+        "tailwind_cdn": "auto",
+        "loading_bar": True,
+        "dom_morph": True,
     })
 
 

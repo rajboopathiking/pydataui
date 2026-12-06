@@ -802,3 +802,178 @@ Engineered for SaaS metrics, ARR/MRR acceleration, transaction ledgers, and exec
 High-density, low-eye-strain telemetry for Kubernetes clusters, GPU farms, and real-time distributed systems:
 
 ![Zinc Dark Mode Telemetry](assets/theme_preview_zinc_dark.svg)
+
+---
+
+## 11. Claude Classical Editorial & 10 Curated Studio Themes (With Real Screenshots)
+
+Beyond the 20 standard Tailwind color utilities, PyDataUI ships **10 signature curated themes** crafted around calm paper canvases, reduced blue-light glare, harmonious secondary surfaces, refined radii, and system editorial serif or geometric humanist headings (**no external Google Fonts or Node build required**).
+
+![Claude Editorial & 10 Curated Studio Themes Overview](assets/themes/theme_editorial_collage.png)
+
+### Quick Usage (Track 1 & Track 2)
+
+Every curated theme works identically in **Track 1 (`pdu.*`)** and **Track 2 (`App`)** — and pairs with a matching Light and Dark variant:
+
+```python
+import pydataui as pdu
+
+# Track 1 (Procedural Streamlit DX): defaults to warm light mode for daylight themes
+pdu.set_page_config(title="Editorial AI Studio", theme="claude")
+
+# Track 1 Dark variant (override explicit dark_mode=True)
+pdu.set_page_config(title="Claude Night Studio", theme="claude", dark_mode=True)
+
+# Track 2 (Declarative App): pass theme="claude" OR palette="claude"
+app = pdu.App(title="Claude Studio", theme="claude")
+app_dark = pdu.App(title="Claude Dark Studio", theme="dark", palette="claude")
+
+# Inspect all curated presets programmatically
+print(list(pdu.list_themes().keys()))
+```
+
+### Curated Theme Index
+
+| Theme Name | Aesthetic & Typography | Light Surface / Dark Surface | Primary Accent | Default Mode |
+| :--- | :--- | :--- | :--- | :--- |
+| `claude` | Warm Classical Editorial · Serif headings | `#FAF9F5` / `#1F1E1B` | `#D97757` Terracotta Coral | Light |
+| `claude_retro` | Antique Vellum & Classical Study · Classic serif | `#F5EFE4` / `#1D1714` | `#C85A32` Sienna Rust | Light |
+| `paperback` | Literary Ivory Bookstock · Serif headings | `#FAF7F0` / `#1A1516` | `#8E2937` Oxblood Crimson | Light |
+| `matcha` | Kyoto Washi Paper & Botanical · Editorial serif | `#F6F8F3` / `#121914` | `#3D6E4C` Ceremonial Matcha | Light |
+| `espresso` | Roasted Coffee House & Brass · Warm serif | `#F8F4EE` / `#16110E` | `#A3582B` Mahogany Copper | Light |
+| `nordic` | Scandinavian Mist & Arctic Fjord · Clean sans | `#F4F7FA` / `#11161D` | `#2B5B84` Fjord Cobalt | Light |
+| `lavender` | Soft Alabaster & Linear Atelier · Clean sans | `#F9F8FD` / `#13111C` | `#6A57CE` Soft Iris | Light |
+| `bauhaus` | Gallery Chalk & Swiss Poster · Crisp geometric | `#F7F6F1` / `#141413` | `#D64531` Signal Vermilion | Light |
+| `sunset_retro` | 70s Warm Apricot & Analog Vinyl · Serif headings | `#FDF6EE` / `#19120E` | `#D65D3B` Retro Persimmon | Light |
+| `midnight_ink` | Low-Glare Nocturne Studio · Clean sans | `#F5F6F8` / `#111318` | `#D97E38` Luminous Copper | Dark |
+
+---
+
+### Individual Theme Screenshots & Copy-Paste Presets
+
+#### 1. `claude` — Warm Classical Editorial (Light Default + Dark Espresso Mode)
+
+Warm paper parchment (`#FAF9F5`), terracotta coral buttons & Next.js-style top loading bar (`#D97757`), warm sand hairline borders, and editorial serif headings inspired by Claude web. Switch to warm espresso dark mode with `dark_mode=True` or `theme="dark", palette="claude"`.
+
+```python
+pdu.set_page_config(title="Research Workbench", theme="claude")
+# Or Track 2: App(title="Research Workbench", theme="claude")
+```
+
+![Claude Editorial Light Mode Screenshot](assets/themes/theme_claude.png)
+
+```python
+pdu.set_page_config(title="Research Workbench", theme="claude", dark_mode=True)
+# Or Track 2: App(title="Research Workbench", theme="dark", palette="claude")
+```
+
+![Claude Editorial Dark Mode Screenshot](assets/themes/theme_claude_dark.png)
+
+---
+
+#### 2. `claude_retro` — Classical Study & Antique Vellum
+
+Aged parchment paper (`#F5EFE4`), classic Book Antiqua/Palatino headings, warm burnt-sienna terracotta (`#C85A32`), and library sage highlights.
+
+```python
+pdu.set_page_config(title="Classical Journal", theme="claude_retro")
+```
+
+![Claude Retro Study Theme Screenshot](assets/themes/theme_claude_retro.png)
+
+---
+
+#### 3. `paperback` — Literary Ivory Print & Oxblood Crimson
+
+Crisp bookstock ivory (`#FAF7F0`), deep espresso ink (`#1F1B18`), oxblood burgundy primary (`#8E2937`), and antique brass accents tailored for documentation portals and reading-first workspaces.
+
+```python
+pdu.set_page_config(title="Reader Edition", theme="paperback")
+```
+
+![Paperback Literary Theme Screenshot](assets/themes/theme_paperback.png)
+
+---
+
+#### 4. `matcha` — Kyoto Washi Paper & Botanical Calm
+
+Soft rice-paper background (`#F6F8F3`), ceremonial matcha green (`#3D6E4C`), and bamboo sage tones engineered for calm all-day analytical dashboards.
+
+```python
+pdu.set_page_config(title="Botanical Lab", theme="matcha")
+```
+
+![Kyoto Matcha Theme Screenshot](assets/themes/theme_matcha.png)
+
+---
+
+#### 5. `espresso` — Roasted Coffee House & Crema Brass
+
+Cozy oat milk paper (`#F8F4EE`), roasted copper-brown primary (`#A3582B`), and golden crema accents.
+
+```python
+pdu.set_page_config(title="Prompt Notebook", theme="espresso")
+```
+
+![Espresso and Brass Theme Screenshot](assets/themes/theme_espresso.png)
+
+---
+
+#### 6. `nordic` — Scandinavian Mist & Arctic Fjord
+
+Clean northern gallery daylight (`#F4F7FA`) paired with fjord cobalt (`#2B5B84`), frosted pine accents, and crisp humanist sans typography.
+
+```python
+pdu.set_page_config(title="Enterprise Console", theme="nordic")
+```
+
+![Nordic Fjord Theme Screenshot](assets/themes/theme_nordic.png)
+
+---
+
+#### 7. `lavender` — Modern Alabaster & Linear Soft Iris
+
+Crisp studio alabaster (`#F9F8FD`) accented by refined iris (`#6A57CE`) and soft periwinkle neutrals suited to modern SaaS & AI evaluation consoles.
+
+```python
+pdu.set_page_config(title="Evaluation Hub", theme="lavender")
+```
+
+![Lavender Atelier Theme Screenshot](assets/themes/theme_lavender.png)
+
+---
+
+#### 8. `bauhaus` — Mid-Century Swiss Poster Geometry
+
+Warm gallery chalk (`#F7F6F1`), sharp architectural radii (`0.375rem`), vermilion red primary (`#D64531`), and structural cobalt highlights.
+
+```python
+pdu.set_page_config(title="Design Systems", theme="bauhaus")
+```
+
+![Bauhaus Swiss Poster Theme Screenshot](assets/themes/theme_bauhaus.png)
+
+---
+
+#### 9. `sunset_retro` — 70s Analog Cream & Persimmon
+
+Soft apricot cream canvas (`#FDF6EE`), warm walnut ink (`#271913`), persimmon primary (`#D65D3B`), and mustard gold highlights with generous rounded geometry (`0.875rem`).
+
+```python
+pdu.set_page_config(title="Creative Studio", theme="sunset_retro")
+```
+
+![70s Sunset Retro Theme Screenshot](assets/themes/theme_sunset_retro.png)
+
+---
+
+#### 10. `midnight_ink` — Low-Glare Nocturne Obsidian & Copper (Dark Default)
+
+Designed intentionally for nocturnal work sessions: deep low-glare ink (`#111318`), elevated charcoal surfaces (`#181C23`), and luminous amber-copper (`#D97E38`) buttons & progress bar. Defaults automatically to Dark Mode in both Track 1 & Track 2.
+
+```python
+pdu.set_page_config(title="Nocturne Monitor", theme="midnight_ink")
+# Or Track 2: App(palette="midnight_ink")
+```
+
+![Midnight Ink Dark Theme Screenshot](assets/themes/theme_midnight_ink.png)

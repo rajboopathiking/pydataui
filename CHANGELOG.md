@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## [2.23.0] - 2026-12-06 - Client-First Zero-Round-Trip Reactivity, DOM Morphing, Next.js Top Loader & 10 Curated Claude/Editorial Themes
+
+- **Pydantic -> 0 ms Client Form Validation (`pydataui/client_runtime.py`, `pydataui/dx.py`, `pydataui/db.py`, `pdu-bridge.js`)**:
+  - Added automatic constraint extraction (`required`, `minlength`, `maxlength`, `min`, `max`, `exclusive_min`/`exclusive_max`, `step`, `pattern`, `email`/`url`) onto form inputs and `data-pdu-schema` across `pdu.form(..., schema=...)`, `Form(..., schema=...)`, and `/admin` forms so invalid submissions abort in the browser with `0` round-trips.
+- **Extended `ClientState` Lists, `@client_computed` & `client_list()` (`pydataui/client_runtime.py`, `pydataui/__init__.py`)**:
+  - Added Track 2 `ClientState` list mutations (`.append()`, `.push()`, `.append_from()`, `.remove()`, `.remove_at()`, `.clear()`, `.each()`), arithmetic/indexing/ternary helpers (`+`, `-`, `*`, `/`, `[key]`, `.trim()`, `.format()`, `.when()`), `@client_computed`, and `<template x-for>` `client_list()`.
+- **Focus/Scroll-Preserving DOM Morphing & Next.js-Style Top Loading Bar (`pydataui/config.py`, `renderer.py`, `templates.py`, `pdu-bridge.js`, `dx.py`)**:
+  - Enabled `dom_morph=True` (`window.PyDataUI.morphDom`) across HTMX `innerHTML` swaps to keep focused inputs, cursor selection, scroll offsets, and mounted islands intact.
+  - Enabled `loading_bar=True` (`#pdu-top-loader`) across both Track 1 & Track 2 page navigations and fetches while automatically ignoring `[data-pdu-silent="true"]` polling fragments (`@pdu.fragment(run_every=...)`).
+- **Built-In Zero-Round-Trip Rich Widgets (`pydataui/components/forms.py`, `navigation.py`, `data_display.py`, `dx.py`)**:
+  - Added `Combobox` / `pdu.combobox` (single & multi-select searchable chips), `Accordion` + `AccordionItem` / `pdu.accordion`, and `SortableList` / `pdu.sortable_list` (HTML5 drag + accessible Up/Down buttons).
+- **Claude Classical Editorial & 10 Curated Studio Themes (`pydataui/styling/theme.py`, `templates.py`, `dx.py`, `docs/CUSTOMIZATION.md`)**:
+  - Added `claude` (warm parchment `#FAF9F5`, terracotta coral `#D97757`, classical serif headings, plus warm obsidian dark mode) and 9 matching editorial, retro, and modern themes (`claude_retro`, `paperback`, `matcha`, `espresso`, `nordic`, `lavender`, `bauhaus`, `sunset_retro`, `midnight_ink`) across Track 1 & Track 2, alongside rendered screenshots in `docs/assets/themes/`.
+- **Payload Slimming & Server Micro-Swaps (`pydataui/app.py`, `session.py`, `renderer.py`)**:
+  - Added `@app.fragment` fast-path, `partial_re_render=True` OOB leaf patching, `_fast_clone` session snapshots, `tailwind_cdn=False` opt-out, and pre-compressed gzip caching in `/_pdu/static/`.
+
 ## [2.22.2] - 2026-12-03 - Lightweight Packaging Trim & Consolidated Release `2.22.2`
 
 - **Lighter Base Install (`pyproject.toml`, `MANIFEST.in`)**:

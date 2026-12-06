@@ -402,6 +402,8 @@ def _render_admin_html(
         )
         body_rows.append(f"<tr>{tds}{actions}</tr>")
 
+    from .client_runtime import extract_pydantic_client_rules, html_constraint_attrs
+    admin_rules = extract_pydantic_client_rules(repo.model_cls)
     form_inputs = []
     edit_data = edit_record.model_dump() if edit_record is not None else {}
     for fname, finfo in repo.model_cls.model_fields.items():
@@ -409,6 +411,7 @@ def _render_admin_html(
             continue
         inner, _ = _unwrap_optional(finfo.annotation)
         cur_val = edit_data.get(fname, "" if finfo.default is None else finfo.default)
+        rule = admin_rules.get(fname, {})
         if fname == pk_name and edit_record is not None:
             form_inputs.append(
                 f'<div><label class="block text-xs font-medium mb-1">{html.escape(fname)}</label>'
@@ -423,12 +426,20 @@ def _render_admin_html(
                 f'<span>{html.escape(fname)}</span></label>'
             )
         else:
-            input_t = "number" if inner in (int, float) else "text"
-            step = ' step="any"' if inner is float else ""
+            rule_type = rule.get("type")
+            if rule_type in ("email", "url"):
+                input_t = rule_type
+            elif inner in (int, float):
+                input_t = "number"
+            else:
+                input_t = "text"
+            constraint_str = html_constraint_attrs(rule)
+            if inner is float and 'step=' not in constraint_str:
+                constraint_str += ' step="any"'
             val_str = json.dumps(cur_val) if isinstance(cur_val, (dict, list)) else ("" if cur_val is None else str(cur_val))
             form_inputs.append(
                 f'<div><label class="block text-xs font-medium mb-1">{html.escape(fname)}</label>'
-                f'<input type="{input_t}"{step} name="{html.escape(fname)}" value="{html.escape(val_str)}" '
+                f'<input type="{input_t}" name="{html.escape(fname)}" value="{html.escape(val_str)}"{constraint_str} '
                 f'class="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm" /></div>'
             )
 
@@ -473,7 +484,7 @@ def _render_admin_html(
       <div class="rounded-xl border border-border p-4 bg-card h-fit">
         <h2 class="font-semibold text-sm mb-3">{html.escape(form_heading)}</h2>
         {err_banner}
-        <form method="POST" action="{html.escape(form_action)}" class="space-y-3">
+        <form method="POST" action="{html.escape(form_action)}" data-pdu-schema="{html.escape(json.dumps(admin_rules, default=str))}" class="pdu-form space-y-3">
           <input type="hidden" name="csrf_token" value="{tok}" />
           {"".join(form_inputs)}
           <button type="submit" class="w-full px-3 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium">{btn_label}</button>

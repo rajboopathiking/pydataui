@@ -182,26 +182,50 @@ class Tabs(Component):
         return classes
         
     def render(self, state_snapshot: dict) -> str:
+        from ..client_runtime import _ClientExpr, _js_literal
         attrs = self._build_attrs(state_snapshot)
         
         nav_html = []
         content_html = []
         
-        active_idx = self._resolve_value(self.active_tab, state_snapshot)
+        is_client_expr = isinstance(self.active_tab, _ClientExpr)
+        active_idx = None if is_client_expr else self._resolve_value(self.active_tab, state_snapshot)
         
         for i, child in enumerate(self.children):
             if isinstance(child, Tab):
-                is_active = i == active_idx
-                active_cls = "pdu-tab-active" if is_active else ""
-                expand_cls = "flex-1 text-center" if self.expand else ""
-                
-                nav_html.append(f"<button class='pdu-tab-btn {active_cls} {expand_cls}'>{escape_html(str(child.label))}</button>")
-                
-                content_cls = "pdu-tab-content-active" if is_active else "pdu-tab-content-hidden"
-                content_html.append(f"<div class='pdu-tab-panel {content_cls}'>{child._render_children(state_snapshot)}</div>")
+                panel_id = f"{self.id}-panel-{i}"
+                if is_client_expr:
+                    tab_val = child.props.get('value', i)
+                    val_lit = _js_literal(tab_val)
+                    expr = self.active_tab.expr
+                    nav_html.append(
+                        f"<button type='button' class='pdu-tab-btn' "
+                        f"x-on:click=\"{escape_html(expr)} = {escape_html(val_lit)}\" "
+                        f":class=\"({escape_html(expr)} == {escape_html(val_lit)}) ? 'pdu-tab-active' : ''\" "
+                        f":aria-selected=\"String({escape_html(expr)} == {escape_html(val_lit)})\">"
+                        f"{escape_html(str(child.label))}</button>"
+                    )
+                    content_html.append(
+                        f"<div id='{panel_id}' class='pdu-tab-panel' x-show=\"{escape_html(expr)} == {escape_html(val_lit)}\" x-cloak>"
+                        f"{child._render_children(state_snapshot)}</div>"
+                    )
+                else:
+                    is_active = i == active_idx
+                    active_cls = "pdu-tab-active" if is_active else ""
+                    expand_cls = "flex-1 text-center" if self.expand else ""
+                    nav_html.append(
+                        f"<button type='button' data-pdu-tab='{panel_id}' aria-selected='{'true' if is_active else 'false'}' "
+                        f"class='pdu-tab-btn {active_cls} {expand_cls}'>{escape_html(str(child.label))}</button>"
+                    )
+                    content_cls = "pdu-tab-content-active" if is_active else "pdu-tab-content-hidden hidden"
+                    content_html.append(
+                        f"<div id='{panel_id}' data-pdu-panel aria-hidden='{'false' if is_active else 'true'}' "
+                        f"class='pdu-tab-panel {content_cls}'>{child._render_children(state_snapshot)}</div>"
+                    )
                 
         nav_style = " style='display: none;'" if self.hide_tab_buttons else ""
-        return f"<{self.tag} {attrs}><div class='pdu-tabs-nav'{nav_style}>{''.join(nav_html)}</div><div class='pdu-tabs-body'>{''.join(content_html)}</div></{self.tag}>"
+        tabs_attr = "" if is_client_expr else f" data-pdu-tabs='{self.id}'"
+        return f"<{self.tag}{tabs_attr} {attrs}><div class='pdu-tabs-nav'{nav_style}>{''.join(nav_html)}</div><div class='pdu-tabs-body'>{''.join(content_html)}</div></{self.tag}>"
 
 class Tab(Component):
     tag = 'div'
@@ -329,3 +353,97 @@ class Footer(Component):
             links_html = f"<div class='flex items-center gap-6'>{''.join(tags)}</div>"
 
         return f"<{self.tag} {attrs}>{left_html}{children_html}{links_html}</{self.tag}>"
+
+
+class AccordionItem(Component):
+    """Collapsible item inside an Accordion group (zero-round-trip client toggle)."""
+
+    tag = "div"
+
+    def __init__(
+        self,
+        *children,
+        title: str = "",
+        open: bool = False,
+        expanded: Optional[bool] = None,
+        content: Any = None,
+        **props,
+    ):
+        init_children = list(children)
+        if content is not None and not init_children:
+            init_children.append(content)
+        # Support AccordionItem("Title", Text("Body")) positional signature cleanly
+        if not title and init_children and isinstance(init_children[0], str) and len(init_children) > 1:
+            title = init_children.pop(0)
+        super().__init__(*init_children, **props)
+        self.title = str(title)
+        self.is_open = bool(expanded if expanded is not None else open)
+        self.props["data-pdu-acc-item"] = "true"
+
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + ["pdu-acc-item"]
+
+    def render(self, state_snapshot: Optional[dict] = None) -> str:
+        snap = state_snapshot or {}
+        attrs = self._build_attrs(snap)
+        body_html = self._render_children(snap)
+        title_str = escape_html(str(self._resolve_value(self.title, snap)))
+        expanded_str = "true" if self.is_open else "false"
+        hidden_cls = "" if self.is_open else " hidden"
+        trigger_html = (
+            f"<button type='button' data-pdu-acc-trigger='true' aria-expanded='{expanded_str}' "
+            "class='pdu-acc-trigger w-full flex items-center justify-between gap-3 py-3.5 px-4 text-left text-sm font-medium text-foreground hover:bg-muted/40 transition-colors cursor-pointer'>"
+            f"<span>{title_str}</span>"
+            "<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='opacity-60 shrink-0 transition-transform duration-150'><path d='m6 9 6 6 6-6'/></svg>"
+            "</button>"
+        )
+        panel_html = (
+            f"<div data-pdu-acc-panel='true' class='pdu-acc-panel px-4 pb-4 pt-1 text-sm text-muted-foreground{hidden_cls}'>"
+            f"{body_html}</div>"
+        )
+        return f"<{self.tag} {attrs}>{trigger_html}{panel_html}</{self.tag}>"
+
+
+class Accordion(Component):
+    """Zero-round-trip client Accordion container supporting single or multiple expanded items."""
+
+    tag = "div"
+
+    def __init__(
+        self,
+        *children,
+        items: Optional[List[Any]] = None,
+        multiple: bool = False,
+        **props,
+    ):
+        built: List[Component] = list(children)
+        if items:
+            for it in items:
+                if isinstance(it, AccordionItem):
+                    built.append(it)
+                elif isinstance(it, dict):
+                    built.append(
+                        AccordionItem(
+                            it.get("content", ""),
+                            title=it.get("title", ""),
+                            open=bool(it.get("open", it.get("expanded", False))),
+                        )
+                    )
+                elif isinstance(it, (list, tuple)) and len(it) >= 2:
+                    built.append(AccordionItem(it[1], title=str(it[0])))
+        super().__init__(*built, **props)
+        self.multiple = bool(multiple)
+        self.props["data-pdu-accordion"] = "true"
+        self.props["data-pdu-accordion-multiple"] = "true" if self.multiple else "false"
+
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + [
+            "pdu-accordion",
+            "rounded-xl",
+            "border",
+            "border-border",
+            "bg-card",
+            "overflow-hidden",
+            "divide-y",
+            "divide-border",
+        ]

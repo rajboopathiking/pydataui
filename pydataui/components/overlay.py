@@ -3,6 +3,51 @@ from typing import Any, List, Optional
 from .base import Component
 from ..utils import escape_html
 
+def _resolve_overlay_mode(comp: Component, is_open: Any, on_close: Any, close_on_overlay: bool, state_snapshot: dict):
+    """Resolve client/server open state and close trigger attributes shared by Modal and Drawer."""
+    from ..client_runtime import _ClientAction, _ClientExpr
+
+    is_client_expr = isinstance(is_open, _ClientExpr)
+    is_declarative_client = getattr(comp, 'client', False) or (getattr(comp, 'trigger', None) is not None and not is_client_expr)
+    if not is_client_expr and not is_declarative_client:
+        if not comp._resolve_value(is_open, state_snapshot):
+            return None
+
+    close_attrs = ""
+    overlay_close_attrs = ""
+    if is_client_expr:
+        close_js = f"{is_open.expr} = false"
+        if isinstance(on_close, _ClientAction):
+            close_js = f"{close_js}; {on_close.js}"
+        close_attrs = f'x-on:click="{escape_html(close_js)}"'
+    elif is_declarative_client:
+        close_attrs = f'data-pdu-modal-close="{comp.id}"'
+    elif on_close:
+        if isinstance(on_close, _ClientAction):
+            close_attrs = f'x-on:click="{escape_html(on_close.js)}"'
+        else:
+            htmx_close = comp._get_event_htmx_attrs('on_click', on_close)
+            close_attrs = " ".join(f'{k}="{v}"' for k, v in htmx_close.items())
+
+    if close_on_overlay:
+        overlay_close_attrs = close_attrs
+
+    return is_client_expr, is_declarative_client, close_attrs, overlay_close_attrs
+
+
+def _wrap_overlay_trigger(comp: Component, panel_html: str, state_snapshot: dict) -> str:
+    """Attach optional declarative opener trigger next to Modal/Drawer panel."""
+    trig_comp = getattr(comp, 'trigger', None)
+    if trig_comp is None:
+        return panel_html
+    if isinstance(trig_comp, Component):
+        trig_comp.props.setdefault('data_pdu_modal', comp.id)
+        trig_html = trig_comp.render(state_snapshot)
+    else:
+        trig_html = f'<button type="button" data-pdu-modal="{comp.id}" class="pdu-btn pdu-btn-primary pdu-btn-md">{escape_html(str(trig_comp))}</button>'
+    return f'{trig_html}\n{panel_html}'
+
+
 class Modal(Component):
     """
     Accessible Modal Dialog Component.
@@ -34,10 +79,12 @@ class Modal(Component):
         self,
         *children,
         title: Optional[Any] = None,
-        is_open: bool = False,
+        is_open: Any = False,
         on_close: Optional[Any] = None,
         size: str = 'md',
         close_on_overlay: bool = True,
+        trigger: Optional[Any] = None,
+        client: bool = False,
         **props
     ):
         super().__init__(*children, **props)
@@ -47,25 +94,17 @@ class Modal(Component):
         self.close_on_overlay = close_on_overlay
         # Store on_close separately so it does NOT attach to the outer wrapper
         self.on_close = on_close
+        self.trigger = trigger
+        self.client = client
 
     def render(self, state_snapshot: Optional[dict] = None) -> str:
         snap = state_snapshot or {}
-        is_open = self._resolve_value(self.is_open, snap)
-        if not is_open:
+        mode = _resolve_overlay_mode(self, self.is_open, self.on_close, self.close_on_overlay, snap)
+        if mode is None:
             return ""
-
+        is_client_expr, is_declarative_client, close_attrs_str, overlay_close_str = mode
         children_html = self._render_children(snap)
-        
-        # Build HTMX attributes for close triggers
-        close_attrs_str = ""
-        overlay_close_str = ""
-        if self.on_close:
-            htmx_close = self._get_event_htmx_attrs('on_click', self.on_close)
-            close_attrs_str = " ".join(f'{k}="{v}"' for k, v in htmx_close.items())
-            if self.close_on_overlay:
-                overlay_close_str = close_attrs_str
 
-        # Modal Header
         header_html = ""
         if self.title:
             t = escape_html(str(self._resolve_value(self.title, snap)))
@@ -79,7 +118,17 @@ class Modal(Component):
         max_width = self.SIZE_MAX_WIDTHS.get(self.size, '600px')
         tailwind_size = self.SIZE_CLASSES.get(self.size, 'max-w-lg')
 
-        return f'''<div id="{self.id}" class="pdu-modal-wrapper fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" style="position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;">
+        wrapper_extra_cls = ""
+        wrapper_extra_attrs = ""
+        wrapper_style = "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem;"
+        if is_client_expr:
+            wrapper_extra_attrs = f' x-show="{escape_html(self.is_open.expr)}" x-cloak'
+        elif is_declarative_client:
+            wrapper_extra_cls = " hidden"
+            wrapper_extra_attrs = ' data-pdu-modal-panel="true" aria-hidden="true"'
+            wrapper_style = "position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;padding:1rem;display:none;"
+
+        modal_html = f'''<div id="{self.id}" class="pdu-modal-wrapper fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto{wrapper_extra_cls}"{wrapper_extra_attrs} style="{wrapper_style}">
   <!-- Dark transparent backdrop overlay -->
   <div class="pdu-modal-overlay fixed inset-0 transition-opacity" style="position:fixed;inset:0;background-color:rgba(0,0,0,0.5);z-index:1;" {overlay_close_str}></div>
 
@@ -91,6 +140,7 @@ class Modal(Component):
     </div>
   </div>
 </div>'''
+        return _wrap_overlay_trigger(self, modal_html, snap)
 
 
 class Drawer(Component):
@@ -103,11 +153,13 @@ class Drawer(Component):
         self,
         *children,
         title: Optional[Any] = None,
-        is_open: bool = False,
+        is_open: Any = False,
         on_close: Optional[Any] = None,
         position: str = 'right',
         size: str = 'md',
         close_on_overlay: bool = True,
+        trigger: Optional[Any] = None,
+        client: bool = False,
         **props
     ):
         super().__init__(*children, **props)
@@ -117,22 +169,16 @@ class Drawer(Component):
         self.size = size
         self.close_on_overlay = close_on_overlay
         self.on_close = on_close
+        self.trigger = trigger
+        self.client = client
 
     def render(self, state_snapshot: Optional[dict] = None) -> str:
         snap = state_snapshot or {}
-        is_open = self._resolve_value(self.is_open, snap)
-        if not is_open:
+        mode = _resolve_overlay_mode(self, self.is_open, self.on_close, self.close_on_overlay, snap)
+        if mode is None:
             return ""
-
+        is_client_expr, is_declarative_client, close_attrs_str, overlay_close_str = mode
         children_html = self._render_children(snap)
-
-        close_attrs_str = ""
-        overlay_close_str = ""
-        if self.on_close:
-            htmx_close = self._get_event_htmx_attrs('on_click', self.on_close)
-            close_attrs_str = " ".join(f'{k}="{v}"' for k, v in htmx_close.items())
-            if self.close_on_overlay:
-                overlay_close_str = close_attrs_str
 
         header_html = ""
         if self.title:
@@ -145,8 +191,17 @@ class Drawer(Component):
             )
 
         pos_style = "right:0;" if self.position == 'right' else "left:0;"
+        wrapper_extra_cls = ""
+        wrapper_extra_attrs = ""
+        wrapper_style = "position:fixed;inset:0;z-index:1000;"
+        if is_client_expr:
+            wrapper_extra_attrs = f' x-show="{escape_html(self.is_open.expr)}" x-cloak'
+        elif is_declarative_client:
+            wrapper_extra_cls = " hidden"
+            wrapper_extra_attrs = ' data-pdu-modal-panel="true" aria-hidden="true"'
+            wrapper_style = "position:fixed;inset:0;z-index:1000;display:none;"
 
-        return f'''<div id="{self.id}" class="pdu-drawer-wrapper fixed inset-0 z-50" style="position:fixed;inset:0;z-index:1000;">
+        drawer_html = f'''<div id="{self.id}" class="pdu-drawer-wrapper fixed inset-0 z-50{wrapper_extra_cls}"{wrapper_extra_attrs} style="{wrapper_style}">
   <!-- Backdrop -->
   <div class="pdu-drawer-overlay fixed inset-0" style="position:fixed;inset:0;background-color:rgba(0,0,0,0.5);z-index:1;" {overlay_close_str}></div>
 
@@ -158,6 +213,7 @@ class Drawer(Component):
     </div>
   </div>
 </div>'''
+        return _wrap_overlay_trigger(self, drawer_html, snap)
 
 
 class Popover(Component):

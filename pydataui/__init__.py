@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '2.22.2'
+__version__ = '2.23.0'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -87,6 +87,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'Tooltip': ('.components.data_display', 'Tooltip'),
     'List': ('.components.data_display', 'List'),
     'ListItem': ('.components.data_display', 'ListItem'),
+    'SortableList': ('.components.data_display', 'SortableList'),
     'DescriptionList': ('.components.data_display', 'DescriptionList'),
     'MetricCard': ('.components.data_science', 'MetricCard'),
 
@@ -96,6 +97,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'TextArea': ('.components.forms', 'TextArea'),
     'Select': ('.components.forms', 'Select'),
     'Checkbox': ('.components.forms', 'Checkbox'),
+    'Combobox': ('.components.forms', 'Combobox'),
     'Radio': ('.components.forms', 'Radio'),
     'RadioGroup': ('.components.forms', 'RadioGroup'),
     'Switch': ('.components.forms', 'Switch'),
@@ -124,6 +126,8 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'Empty': ('.components.feedback', 'Empty'),
 
     # Navigation Primitives
+    'Accordion': ('.components.navigation', 'Accordion'),
+    'AccordionItem': ('.components.navigation', 'AccordionItem'),
     'Navbar': ('.components.navigation', 'Navbar'),
     'NavLink': ('.components.navigation', 'NavLink'),
     'Breadcrumb': ('.components.navigation', 'Breadcrumb'),
@@ -160,6 +164,13 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'model_viewer': ('.dx', 'model_viewer'),
     'client_toggle': ('.dx', 'client_toggle'),
     'client_state': ('.dx', 'client_state'),
+    'ClientState': ('.client_runtime', 'ClientState'),
+    'client_computed': ('.client_runtime', 'client_computed'),
+    'client_list': ('.dx', 'client_list'),
+    'client_when': ('.client_runtime', 'client_when'),
+    'combobox': ('.dx', 'combobox'),
+    'accordion': ('.dx', 'accordion'),
+    'sortable_list': ('.dx', 'sortable_list'),
     'client_ref': ('.dx', 'client_ref'),
     'ClientRef': ('.dx', 'ClientRef'),
     'client_dataset': ('.dx', 'client_dataset'),
@@ -231,6 +242,8 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'Chat': ('.components.advanced', 'Chat'),
     'mount': ('.mount', 'mount'),
     'mount_static': ('.dx', 'mount_static'),
+    'CURATED_THEMES': ('.styling.theme', 'CURATED_THEMES'),
+    'list_themes': ('.styling.theme', 'list_themes'),
     
     # HTTP Responses
     'Response': ('.responses', 'Response'),
@@ -327,6 +340,13 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'model_viewer': ('.dx', 'model_viewer'),
     'client_toggle': ('.dx', 'client_toggle'),
     'client_state': ('.dx', 'client_state'),
+    'ClientState': ('.client_runtime', 'ClientState'),
+    'client_computed': ('.client_runtime', 'client_computed'),
+    'client_list': ('.dx', 'client_list'),
+    'client_when': ('.client_runtime', 'client_when'),
+    'combobox': ('.dx', 'combobox'),
+    'accordion': ('.dx', 'accordion'),
+    'sortable_list': ('.dx', 'sortable_list'),
     'client_ref': ('.dx', 'client_ref'),
     'ClientRef': ('.dx', 'ClientRef'),
     'client_dataset': ('.dx', 'client_dataset'),
@@ -515,10 +535,10 @@ if TYPE_CHECKING:
     from .components.advanced import Markdown, CodeEditor, Chat
     from .components.layout import Row, Col, Grid, Spacer, Container, Box, HStack, VStack, Card, Divider, Flex
     from .components.typography import Heading, Text, Paragraph, Link, Code, Blockquote, Label
-    from .components.forms import Button, Input, TextArea, Select, Checkbox, Radio, RadioGroup, Switch, Slider, Form, FileUpload
-    from .components.data_display import DataTable, Table, Badge, Tag, Stat, KeyValue, Avatar, Tooltip, List, ListItem, DescriptionList
+    from .components.forms import Button, Input, TextArea, Select, Checkbox, Combobox, Radio, RadioGroup, Switch, Slider, Form, FileUpload
+    from .components.data_display import DataTable, Table, Badge, Tag, Stat, KeyValue, Avatar, Tooltip, List, ListItem, SortableList, DescriptionList
     from .components.feedback import Alert, Progress, Spinner, Loader, Skeleton, Toast, Empty
-    from .components.navigation import Navbar, NavLink, Breadcrumb, Tabs, Tab, Pagination, Menu
+    from .components.navigation import Accordion, AccordionItem, Navbar, NavLink, Breadcrumb, Tabs, Tab, Pagination, Menu
     from .components.overlay import Modal, Drawer, Popover, Dropdown
     from .mount import mount
     from .shell import init_tauri, init_capacitor, open_desktop_window, get_preview_html
@@ -536,7 +556,8 @@ if TYPE_CHECKING:
         stat_card, date_input, time_input, search_input, pricing_card,
         divider, code_editor, success, info, warning, error, toast,
         spinner, loader, skeleton, progress, fragment, suspense, outlet, outlet_link,
-        client_ref, ClientRef, client_state, client_dataset, client_each, repeater, infinite_scroll,
+        client_ref, ClientRef, client_state, ClientState, client_computed, client_list, client_when, client_dataset, client_each, repeater, infinite_scroll,
+        combobox, accordion, sortable_list,
         revalidate_path, revalidate_tag, enable_draft_mode, disable_draft_mode, is_draft_mode,
         not_found, error_page, get_locale, t, og_image_url, font, get_form_errors,
         request_cache, abort_not_found, redirect, cookies, headers, pathname,
@@ -555,4 +576,5 @@ if TYPE_CHECKING:
     from .islands import CanvasBoard, IslandComponent, island, build_islands, register_inline_island
     from .cron import CronJob, CronScheduler
     from .redis_backend import RedisSessionStore, RedisAuthStore, RedisSharedCache
+    from .styling.theme import CURATED_THEMES, list_themes
     from . import html, templates, components

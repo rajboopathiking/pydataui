@@ -47,6 +47,7 @@ class Component:
             elif kw_children is not None:
                 passed_children.append(kw_children)
         self.children = passed_children
+        self._explicit_id = id is not None
         self.id = id or generate_id()
         self.class_name = class_name
         self.style = style
@@ -109,14 +110,32 @@ class Component:
         if style_str:
             attrs['style'] = style_str
         
-        # HTMX event attributes
+        # Event & client action attributes
+        from ..client_runtime import _ClientAction, _ClientExpr
+        from ..state import _emit_partial_binds, next_partial_bind_id
+        if _emit_partial_binds.get() and len(self.children) == 1 and isinstance(self.children[0], StateVarRef):
+            ref = self.children[0]
+            if not getattr(self, '_explicit_id', True):
+                if not getattr(self, '_bound_dom_id', None):
+                    self._bound_dom_id = next_partial_bind_id(ref.state_cls_name, ref.field_name)
+                self.id = self._bound_dom_id
+                attrs['id'] = self.id
+            attrs['data-pdu-bind'] = f'{ref.state_cls_name}.{ref.field_name}'
         for event_name, handler in self._event_props.items():
-            htmx_attrs = self._get_event_htmx_attrs(event_name, handler)
-            attrs.update(htmx_attrs)
+            if isinstance(handler, _ClientAction):
+                trigger = EVENT_TRIGGERS.get(event_name, 'click')
+                attrs[f'x-on:{trigger}'] = handler.js
+            else:
+                htmx_attrs = self._get_event_htmx_attrs(event_name, handler)
+                attrs.update(htmx_attrs)
         
         # Data attributes, Alpine directives, and other props
         for key, value in self.props.items():
             if key in ('bind', 'vals', 'hx_vals', 'hx-vals', 'optimistic'):
+                continue
+            if key == 'show' and isinstance(value, _ClientExpr):
+                attrs['x-show'] = value.expr
+                attrs.setdefault('x-cloak', '')
                 continue
             resolved = self._resolve_value(value, state_snapshot)
             if resolved is None or resolved is False:
@@ -152,12 +171,15 @@ class Component:
     
     def _render_children(self, state_snapshot: StateSnapshot) -> str:
         """Render all children to HTML."""
+        from ..client_runtime import _ClientExpr
         parts = []
         for child in self.children:
             if child is None:
                 continue
             if isinstance(child, Component):
                 parts.append(child.render(state_snapshot))
+            elif isinstance(child, _ClientExpr):
+                parts.append(f'<span x-text="{escape_html(child.expr)}"></span>')
             elif isinstance(child, StateVarRef):
                 resolved = child.resolve(state_snapshot)
                 parts.append(escape_html(str(resolved)))
@@ -165,6 +187,8 @@ class Component:
                 for item in child:
                     if isinstance(item, Component):
                         parts.append(item.render(state_snapshot))
+                    elif isinstance(item, _ClientExpr):
+                        parts.append(f'<span x-text="{escape_html(item.expr)}"></span>')
                     elif isinstance(item, StateVarRef):
                         parts.append(escape_html(str(item.resolve(state_snapshot))))
                     elif item is not None:
@@ -180,6 +204,8 @@ class Component:
         """Resolve a value that might be a StateVarRef or container of StateVarRefs."""
         snap = state_snapshot if state_snapshot is not None else {}
         if isinstance(value, StateVarRef):
+            from ..state import _mark_structural_var
+            _mark_structural_var(value.state_cls_name, value.field_name)
             return value.resolve(snap)
         if isinstance(value, dict):
             return {k: self._resolve_value(v, snap) for k, v in value.items()}

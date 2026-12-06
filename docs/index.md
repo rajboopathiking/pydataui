@@ -11,6 +11,8 @@
 
 ![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
 
+![Claude Editorial & 10 Curated Studio Themes](assets/themes/theme_editorial_collage.png)
+
 <div style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 8px; padding: 1.25rem; margin: 1.5rem 0;" markdown="1">
 
 ### 📖 Featured Architecture & Implementation Guides
@@ -63,7 +65,7 @@ With PyDataUI:
 - 🔌 **Native FastAPI Engine & Mounting**: Use `pdu.get_fastapi()` to add `APIRouter`, `Depends()`, and middleware directly, or mount cleanly inside an existing FastAPI backend via `pdu.mount(api, ui_app, path="/ui")`.
 - 📖 **Auto OpenAPI (`/docs`) & WebSockets**: Automatic OpenAPI 3.1 Swagger docs, FastAPI dependencies, and sub-millisecond streaming via `@pdu.channel` and `with pdu.live_channel("...")`.
 - 🌐 **Zero-Config Notebooks & Sharing (`share=True`)**: Runs smoothly in Jupyter & Google Colab without `nest_asyncio` and shares via free Cloudflare Quick Tunnels (`*.trycloudflare.com`).
-- 🎨 **Tailwind CSS + shadcn/ui + `pdu.from_jsx()`**: 20 curated dark/light themes out of the box, plus JSX snippet ingestion without Node.js or npm.
+- 🎨 **Tailwind CSS + shadcn/ui + Claude Editorial Themes**: **30 built-in themes** (`claude`, `claude_retro`, `paperback`, `matcha`, `espresso`, `nordic`, `lavender`, `bauhaus`, `sunset_retro`, `midnight_ink`, plus 20 Tailwind presets) and `pdu.from_jsx()` without Node.js or npm.
 - 🔒 **Auth & API Keys**: Built-in JWT authentication, RBAC (`@require_auth(roles=[...])`), and `pdu_live_...` API keys.
 - 📦 **Secondary / Optional Bonus Surfaces**: Need extra delivery targets later? Optionally run the same app in **Terminal UI (`pdu.run_tui()`)** over SSH or package it for **Desktop (`desktop=True` / Tauri)** and **Mobile (PWA / Capacitor)**.
 

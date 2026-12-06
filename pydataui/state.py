@@ -32,6 +32,32 @@ _request_cache: contextvars.ContextVar[Optional[Dict[Any, Any]]] = contextvars.C
 _priority_image_preloads: contextvars.ContextVar[Optional[List[Dict[str, Any]]]] = contextvars.ContextVar(
     'priority_image_preloads', default=None
 )
+_emit_partial_binds: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    'emit_partial_binds', default=False
+)
+_structural_state_vars: contextvars.ContextVar[Optional[set]] = contextvars.ContextVar(
+    'structural_state_vars', default=None
+)
+_partial_bind_seq: contextvars.ContextVar[Optional[Dict[str, int]]] = contextvars.ContextVar(
+    'partial_bind_seq', default=None
+)
+
+
+def next_partial_bind_id(state_cls_name: str, field_name: str) -> str:
+    """Return a render-order-deterministic DOM ID for unbound leaf StateVarRef components."""
+    seq = _partial_bind_seq.get()
+    key = f"{state_cls_name}.{field_name}"
+    if seq is None:
+        return f"pdu-b-{state_cls_name}-{field_name}-0"
+    idx = seq.get(key, 0)
+    seq[key] = idx + 1
+    return f"pdu-b-{state_cls_name}-{field_name}-{idx}"
+
+
+def _mark_structural_var(state_cls_name: str, field_name: str) -> None:
+    s = _structural_state_vars.get()
+    if s is not None:
+        s.add((state_cls_name, field_name))
 
 
 class NotFoundSignal(Exception):
@@ -46,7 +72,9 @@ class StateVarRef:
         self.field_name = field_name
         self.default = default
         
-    def _get_val(self) -> Any:
+    def _get_val(self, *, mark_structural: bool = True) -> Any:
+        if mark_structural:
+            _mark_structural_var(self.state_cls_name, self.field_name)
         # 1. Active request snapshot context
         snapshot = _current_snapshot.get()
         if snapshot is not None and self.state_cls_name in snapshot:
@@ -81,7 +109,7 @@ class StateVarRef:
             state_dict = state_snapshot[self.state_cls_name]
             if isinstance(state_dict, dict) and self.field_name in state_dict:
                 return state_dict[self.field_name]
-        return self._get_val()
+        return self._get_val(mark_structural=False)
 
     def __iter__(self):
         val = self._get_val()

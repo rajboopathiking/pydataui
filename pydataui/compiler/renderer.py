@@ -3,7 +3,7 @@ from ..config import AppConfig
 from ..types import StateSnapshot
 from .templates import get_base_html, get_fragment_html
 from ..components.base import Component
-from ..state import _current_snapshot, _current_session, _priority_image_preloads
+from ..state import _current_snapshot, _current_session, _priority_image_preloads, _emit_partial_binds, _partial_bind_seq
 from ..utils import escape_html
 
 class Renderer:
@@ -16,10 +16,15 @@ class Renderer:
         token = _current_snapshot.set(state_snapshot)
         priority_imgs: list = []
         tok_img = _priority_image_preloads.set(priority_imgs)
+        is_partial = bool(getattr(self.config, 'partial_re_render', False))
+        tok_partial = _emit_partial_binds.set(is_partial)
+        tok_seq = _partial_bind_seq.set({} if is_partial else None)
         try:
             component = page_func()
             content = component.render(state_snapshot) if isinstance(component, Component) else str(component)
         finally:
+            _partial_bind_seq.reset(tok_seq)
+            _emit_partial_binds.reset(tok_partial)
             _priority_image_preloads.reset(tok_img)
             _current_snapshot.reset(token)
         prefix = getattr(self.config, 'root_path', '') or ''
@@ -36,7 +41,7 @@ class Renderer:
         client_seed = {}
         try:
             from ..dx import get_client_seed
-            client_seed = get_client_seed()
+            client_seed = get_client_seed(rendered_html=content)
         except Exception:
             client_seed = {}
 
@@ -95,7 +100,11 @@ class Renderer:
                 if cand and os.path.isfile(cand):
                     compiled_path = cand
                     break
-        use_tailwind_cdn = not offline
+        tw_cfg = getattr(self.config, 'tailwind_cdn', 'auto')
+        if tw_cfg is False or (isinstance(tw_cfg, str) and tw_cfg.strip().lower() in ('false', 'off', '0', 'none')):
+            use_tailwind_cdn = False
+        else:
+            use_tailwind_cdn = not offline
         inline_css_block = ''
         if compiled_path and os.path.isfile(compiled_path):
             use_tailwind_cdn = False
@@ -163,6 +172,10 @@ class Renderer:
                 f'<meta name="pdu-offline-queue" content="1" />'
                 f'<meta name="pdu-internal-prefix" content="{escape_html(prefix + self.config.internal_prefix)}" />'
             )
+        loading_bar_enabled = bool(getattr(self.config, 'loading_bar', True))
+        dom_morph_enabled = bool(getattr(self.config, 'dom_morph', True))
+        all_head_parts.append(f'<meta name="pdu-loading-bar" content="{"1" if loading_bar_enabled else "0"}" />')
+        all_head_parts.append(f'<meta name="pdu-dom-morph" content="{"1" if dom_morph_enabled else "0"}" />')
         if preload_tags:
             all_head_parts.extend(preload_tags)
         if head_extra:
@@ -208,14 +221,20 @@ class Renderer:
             font_head_html=font_head_html,
             view_transitions=bool(getattr(self.config, 'view_transitions', False)),
             lang=active_lang,
+            loading_bar=loading_bar_enabled,
         )
         
     def render_fragment(self, page_func: Callable, state_snapshot: StateSnapshot) -> str:
         """Render just the inner content for HTMX partial updates."""
         token = _current_snapshot.set(state_snapshot)
+        is_partial = bool(getattr(self.config, 'partial_re_render', False))
+        tok_partial = _emit_partial_binds.set(is_partial)
+        tok_seq = _partial_bind_seq.set({} if is_partial else None)
         try:
             component = page_func()
             content = component.render(state_snapshot) if isinstance(component, Component) else str(component)
         finally:
+            _partial_bind_seq.reset(tok_seq)
+            _emit_partial_binds.reset(tok_partial)
             _current_snapshot.reset(token)
         return get_fragment_html(content)

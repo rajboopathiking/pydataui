@@ -38,6 +38,7 @@ class Input(Component):
     def __init__(self, *args, type='text', placeholder='', value=None, name=None, bind=None, required=False, disabled=False, readonly=False, size='md', variant='outline', label=None, helper_text=None, error=None, on_change=None, on_input=None, **props):
         if args and label is None:
             label = args[0]
+        from ..client_runtime import _ClientExpr
         if bind is None:
             bind = props.pop('bind', None)
         self.bind = bind
@@ -47,6 +48,12 @@ class Input(Component):
                     name = self.bind.field_name
                 if value is None:
                     value = self.bind
+            elif isinstance(self.bind, _ClientExpr):
+                props.setdefault('x_model', self.bind.expr)
+                if name is None and self.bind._field_name:
+                    name = self.bind._field_name
+                if value is None and self.bind._default is not None:
+                    value = self.bind._default
         if name is None and label:
             name = str(label).lower().strip().replace(' ', '_')
         super().__init__(**props)
@@ -179,32 +186,45 @@ class Select(Input):
 class Checkbox(Component):
     tag = 'label'
     def __init__(self, label='', checked=False, name=None, value=None, bind=None, disabled=False, on_change=None, **props):
+        from ..client_runtime import _ClientExpr
         if bind is None:
             bind = props.pop('bind', None)
         self.bind = bind
+        client_model = None
         if self.bind is not None:
             if isinstance(self.bind, StateVarRef):
                 if name is None:
                     name = self.bind.field_name
                 checked = self.bind
+            elif isinstance(self.bind, _ClientExpr):
+                client_model = self.bind.expr
+                if name is None and self.bind._field_name:
+                    name = self.bind._field_name
+                checked = bool(self.bind._default)
         if name is None and label:
             name = str(label).lower().strip().replace(' ', '_')
         super().__init__(**props)
         self.label = label
         self.checked = checked
         self.input_props = {'type': 'checkbox'}
+        if client_model: self.input_props['x-model'] = client_model
         if name is not None: self.input_props['name'] = name
         if value is not None: self.input_props['value'] = value
         if disabled: self.input_props['disabled'] = 'disabled'
         self.on_change = on_change
         if on_change:
-            self.input_props['hx-trigger'] = 'change'
-            self.input_props['hx-include'] = 'this'
+            from ..client_runtime import _ClientAction
+            if isinstance(on_change, _ClientAction):
+                self.input_props['x-on:change'] = on_change.js
+            else:
+                self.input_props['hx-trigger'] = 'change'
+                self.input_props['hx-include'] = 'this'
             
     def _get_classes(self) -> List[str]:
         return super()._get_classes() + ['pdu-checkbox-wrapper']
         
     def render(self, state_snapshot: dict) -> str:
+        from ..client_runtime import _ClientAction
         attrs = self._build_attrs(state_snapshot)
         is_chk = self._resolve_value(self.checked, state_snapshot)
         inp_props = dict(self.input_props)
@@ -214,7 +234,7 @@ class Checkbox(Component):
         inp_attrs = []
         for k, v in inp_props.items():
             inp_attrs.append(f'{k}="{escape_html(str(v))}"')
-        if self.on_change:
+        if self.on_change and not isinstance(self.on_change, _ClientAction):
             htmx = self._get_event_htmx_attrs('on_change', self.on_change)
             for hk, hv in htmx.items():
                 inp_attrs.append(f'{hk}="{escape_html(str(hv))}"')
@@ -275,8 +295,15 @@ class Switch(Checkbox):
 
 class Slider(Component):
     tag = 'div'
-    def __init__(self, min=0, max=100, value=50, step=None, name=None, disabled=False, label=None, show_value=True, on_change=None, **props):
+    def __init__(self, min=0, max=100, value=50, step=None, name=None, bind=None, disabled=False, label=None, show_value=True, on_change=None, **props):
+        from ..client_runtime import _ClientExpr
         super().__init__(**props)
+        self.bind = bind
+        if isinstance(bind, _ClientExpr):
+            if name is None and bind._field_name:
+                name = bind._field_name
+            if value == 50 and bind._default is not None:
+                value = bind._default
         if step is None:
             if any(isinstance(v, float) for v in (min, max, value)):
                 diff = abs(max - min)
@@ -297,8 +324,10 @@ class Slider(Component):
         return super()._get_classes() + ['pdu-slider-wrapper']
         
     def render(self, state_snapshot: dict) -> str:
+        from ..client_runtime import _ClientAction, _ClientExpr
         attrs = self._build_attrs(state_snapshot)
         val = self._resolve_value(self.value, state_snapshot)
+        is_client_bind = isinstance(self.bind, _ClientExpr)
         
         inp_attrs = [
             "type='range'",
@@ -310,15 +339,20 @@ class Slider(Component):
             "data-pdu-slider='true'",
             "oninput=\"var v=this.parentNode.querySelector('.pdu-slider-value'); if(v) v.innerText = this.value;\"",
         ]
+        if is_client_bind:
+            inp_attrs.append(f"x-model.number='{escape_html(self.bind.expr)}'")
         if self.name: inp_attrs.append(f"name='{self.name}'")
         if self.disabled: inp_attrs.append("disabled")
         
         if self.on_change:
-            inp_attrs.append("hx-trigger='change'")
-            inp_attrs.append("hx-include='this'")
-            htmx = self._get_event_htmx_attrs('on_change', self.on_change)
-            for hk, hv in htmx.items():
-                inp_attrs.append(f"{hk}='{escape_html(str(hv))}'")
+            if isinstance(self.on_change, _ClientAction):
+                inp_attrs.append(f"x-on:change='{escape_html(self.on_change.js)}'")
+            else:
+                inp_attrs.append("hx-trigger='change'")
+                inp_attrs.append("hx-include='this'")
+                htmx = self._get_event_htmx_attrs('on_change', self.on_change)
+                for hk, hv in htmx.items():
+                    inp_attrs.append(f"{hk}='{escape_html(str(hv))}'")
                 
         inp = f"<input {' '.join(inp_attrs)} />"
         
@@ -326,7 +360,9 @@ class Slider(Component):
         if self.label or self.show_value:
             header = "<div class='pdu-slider-header'>"
             if self.label: header += f"<span class='pdu-slider-label'>{escape_html(self.label)}</span>"
-            if self.show_value: header += f"<span class='pdu-slider-value'>{val}</span>"
+            if self.show_value:
+                val_attr = f" x-text='{escape_html(self.bind.expr)}'" if is_client_bind else ""
+                header += f"<span class='pdu-slider-value'{val_attr}>{val}</span>"
             header += "</div>"
             parts.append(header)
         parts.append(inp)
@@ -335,8 +371,9 @@ class Slider(Component):
 
 class Form(Component):
     tag = 'form'
-    def __init__(self, *children, on_submit=None, method='POST', action=None, **props):
+    def __init__(self, *children, on_submit=None, method='POST', action=None, schema=None, **props):
         super().__init__(*children, **props)
+        self.schema = schema
         self.props['method'] = method
         if action: self.props['action'] = action
         if on_submit:
@@ -346,6 +383,13 @@ class Form(Component):
         return super()._get_classes() + ['pdu-form']
         
     def render(self, state_snapshot: dict) -> str:
+        if self.schema is not None:
+            import json as _json
+            from ..client_runtime import extract_pydantic_client_rules, apply_client_rules_to_components
+            rules = extract_pydantic_client_rules(self.schema)
+            if rules:
+                apply_client_rules_to_components(self.children, rules)
+                self.props.setdefault('data-pdu-schema', _json.dumps(rules, default=str))
         if 'on_submit' in self._event_props:
             htmx = self._get_event_htmx_attrs('on_submit', self._event_props['on_submit'])
             # Override with hx-post for form submissions
@@ -483,3 +527,151 @@ class DatePicker(Input):
             props.setdefault("max", max_date)
         props["type"] = "date"
         super().__init__(*args, value=value, **props)
+
+
+class Combobox(Component):
+    """Zero-round-trip searchable single/multi-select Combobox with optional Alpine ClientState or HTMX binding."""
+
+    tag = "div"
+
+    def __init__(
+        self,
+        options: Optional[List[Any]] = None,
+        value: Any = None,
+        bind: Any = None,
+        multiple: bool = False,
+        searchable: bool = True,
+        placeholder: str = "Select...",
+        name: Optional[str] = None,
+        label: Optional[str] = None,
+        on_change: Any = None,
+        **props,
+    ):
+        from ..client_runtime import _ClientAction, _ClientExpr
+
+        self.options = options or []
+        self.multiple = bool(multiple)
+        self.searchable = bool(searchable)
+        self.placeholder = str(placeholder)
+        self.label = label
+        self.bind = bind
+        self._store_path: Optional[str] = None
+
+        if self.bind is not None:
+            if isinstance(self.bind, StateVarRef):
+                if name is None:
+                    name = self.bind.field_name
+                if value is None:
+                    value = self.bind
+            elif isinstance(self.bind, _ClientExpr):
+                if self.bind._store_key and self.bind._field_name:
+                    self._store_path = f"{self.bind._store_key}.{self.bind._field_name}"
+                elif self.bind._field_name:
+                    self._store_path = self.bind._field_name
+                if name is None and self.bind._field_name:
+                    name = self.bind._field_name
+                if value is None and self.bind._default is not None:
+                    value = self.bind._default
+
+        if name is None and label:
+            name = str(label).lower().strip().replace(" ", "_")
+
+        self.field_name = name or props.pop("id", None) or "combobox"
+        self.initial_value = value
+        self._client_on_change = on_change.js if isinstance(on_change, _ClientAction) else None
+
+        super().__init__(**props)
+        self.props["data-pdu-combobox"] = "true"
+        self.props["data-pdu-cb-multiple"] = "true" if self.multiple else "false"
+        self.props["data-pdu-cb-placeholder"] = self.placeholder
+        if self._store_path:
+            self.props["data-pdu-store-path"] = self._store_path
+
+        if on_change and not isinstance(on_change, _ClientAction):
+            self._event_props["on_change"] = on_change
+            self.props["hx-trigger"] = self.props.get("hx-trigger", "change")
+            self.props["hx-include"] = self.props.get("hx-include", "find [data-pdu-cb-value]")
+
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + ["pdu-combobox", "relative", "w-full"]
+
+    @staticmethod
+    def _normalize_options(opts: Any) -> List[tuple[str, str]]:
+        out: List[tuple[str, str]] = []
+        if not opts:
+            return out
+        for item in opts:
+            if isinstance(item, dict):
+                val = str(item.get("value", item.get("label", "")))
+                lbl = str(item.get("label", val))
+                out.append((val, lbl))
+            elif isinstance(item, (list, tuple)) and len(item) >= 2:
+                out.append((str(item[0]), str(item[1])))
+            else:
+                s = str(item)
+                out.append((s, s))
+        return out
+
+    def render(self, state_snapshot: Optional[dict] = None) -> str:
+        import json as _json
+
+        snap = state_snapshot or {}
+        attrs = self._build_attrs(snap)
+        resolved_val = self._resolve_value(self.initial_value, snap) if self.initial_value is not None else ([] if self.multiple else "")
+
+        if self.multiple:
+            if isinstance(resolved_val, (list, tuple)):
+                sel_list = [str(x) for x in resolved_val]
+            elif resolved_val:
+                sel_list = [str(resolved_val)]
+            else:
+                sel_list = []
+            hidden_val = _json.dumps(sel_list)
+            trigger_text = f"{len(sel_list)} selected" if sel_list else self.placeholder
+        else:
+            sel_str = str(resolved_val) if resolved_val is not None else ""
+            hidden_val = sel_str
+            trigger_text = sel_str if sel_str else self.placeholder
+
+        x_change_attr = f" x-on:change=\"{escape_html(self._client_on_change)}\"" if self._client_on_change else ""
+        label_html = (
+            f"<label class='block text-sm font-medium text-foreground mb-1.5'>{escape_html(str(self.label))}</label>"
+            if self.label
+            else ""
+        )
+        hidden_html = (
+            f"<input type='hidden' data-pdu-cb-value='true' name='{escape_html(self.field_name)}' "
+            f"value='{escape_html(hidden_val)}'{x_change_attr} />"
+        )
+        trigger_html = (
+            "<button type='button' data-pdu-cb-trigger='true' "
+            "class='w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg border border-border bg-background text-foreground hover:bg-muted/40 transition-colors cursor-pointer'>"
+            f"<span data-pdu-cb-label='true' class='truncate text-left'>{escape_html(trigger_text)}</span>"
+            "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='opacity-60 shrink-0'><path d='m6 9 6 6 6-6'/></svg>"
+            "</button>"
+        )
+        chips_html = "<div data-pdu-cb-chips='true' class='flex flex-wrap gap-1.5 mt-1.5'></div>" if self.multiple else ""
+
+        norm_opts = self._normalize_options(self._resolve_value(self.options, snap))
+        search_html = (
+            "<div class='p-1 border-b border-border mb-1'>"
+            "<input type='text' data-pdu-cb-search='true' placeholder='Search options...' "
+            "class='w-full px-2.5 py-1.5 text-xs rounded-md border border-border bg-background text-foreground focus:outline-none' />"
+            "</div>"
+            if self.searchable
+            else ""
+        )
+        opts_html = "".join(
+            f"<button type='button' data-pdu-cb-option='{escape_html(val)}' aria-selected='false' "
+            "class='w-full text-left px-2.5 py-1.5 text-sm rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer flex items-center justify-between'>"
+            f"<span>{escape_html(lbl)}</span>"
+            "</button>"
+            for val, lbl in norm_opts
+        )
+        menu_html = (
+            "<div data-pdu-cb-menu='true' "
+            "class='pdu-combobox-menu hidden mt-1 w-full rounded-lg border border-border bg-card text-foreground shadow-lg p-1.5 z-50'>"
+            f"{search_html}<div class='max-h-56 overflow-y-auto space-y-0.5'>{opts_html}</div>"
+            "</div>"
+        )
+        return f"<{self.tag} {attrs}>{label_html}{hidden_html}{trigger_html}{chips_html}{menu_html}</{self.tag}>"

@@ -98,11 +98,32 @@ Seven production capabilities landed together, still with **zero Node.js, zero R
 
 Forget the rigid or dated look of traditional prototyping tools. PyDataUI gives you **production-grade Shadcn & Tailwind aesthetics** on day one. Switch between themes in 1 line of Python:
 
+![Claude Editorial & 10 Curated Studio Themes](assets/themes/theme_editorial_collage.png)
+
+<div align="center">
+
+| Theme Preset | Character & Palette | Ideal For | Activate with 1 Line |
+| :--- | :--- | :--- | :--- |
+| **`claude`** *(Warm Classical)* | Warm Parchment `#FAF9F5` + Terracotta Coral `#D97757` + Serif Headings | Editorial AI Copilots, Knowledge Studios, Reading Tools | `pdu.set_page_config(theme="claude")` / `App(theme="claude")` |
+| **`claude_retro`** *(Retro Study)* | Antique Vellum `#F5EFE4` + Sienna `#C85A32` + Library Sage `#4E6E58` | Timeless Web Journals, Research Notes, Classic Docs | `pdu.set_page_config(theme="claude_retro")` |
+| **`paperback`** *(Literary Print)* | Warm Ivory `#FAF7F0` + Oxblood Crimson `#8E2937` + Brass | Long-Form Readers, Academic & Legal Workbenches | `pdu.set_page_config(theme="paperback")` |
+| **`matcha`** *(Kyoto Washi)* | Washi Rice Paper `#F6F8F3` + Ceremonial Matcha `#3D6E4C` | Calm Analytical Workspaces, Health & Sustainability Apps | `pdu.set_page_config(theme="matcha")` |
+| **`espresso`** *(Coffee House)* | Warm Oat `#F8F4EE` + Mahogany `#A3582B` + Crema Gold | Notebooks, Prompt Engineering Studios, Indie SaaS | `pdu.set_page_config(theme="espresso")` |
+| **`nordic`** *(Modern Fjord)* | Gallery Mist `#F4F7FA` + Fjord Cobalt `#2B5B84` + Clean Sans | Scandinavian Enterprise Analytics & B2B Dashboards | `pdu.set_page_config(theme="nordic")` |
+| **`lavender`** *(Atelier Iris)* | Soft Alabaster `#F9F8FD` + Soft Iris `#6A57CE` | Modern AI Workspaces, Design Systems & Product Ops | `pdu.set_page_config(theme="lavender")` |
+| **`bauhaus`** *(Swiss Poster)* | Warm Chalk `#F7F6F1` + Signal Vermilion `#D64531` + Cobalt | Architectural Tools, High-Contrast Product Consoles | `pdu.set_page_config(theme="bauhaus")` |
+| **`sunset_retro`** *(70s Analog)* | Apricot Cream `#FDF6EE` + Persimmon `#D65D3B` + Mustard Gold | Creative Studios, Media Workflows & Warm Retro Dashboards | `pdu.set_page_config(theme="sunset_retro")` |
+| **`midnight_ink`** *(Dark Atelier)* | Nocturne Ink `#111318` + Copper Amber `#D97E38` + Teal Slate | Low-Glare Developer Consoles, Late-Night Monitoring | `pdu.set_page_config(theme="midnight_ink")` |
+
+</div>
+
+> Every curated theme includes both a hand-tuned **Light Mode** and **Dark Mode** (toggleable live via `pdu.theme_toggle()`), plus the 20 standard Tailwind palettes (`zinc`, `violet`, `emerald`, etc.). Inspect full screenshots and custom tokens in [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
+
 ![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
 
 <div align="center">
 
-| Theme Preset | Ideal For | Activate with 1 Line |
+| Classic Tailwind Preset | Ideal For | Activate with 1 Line |
 | :--- | :--- | :--- |
 | **Violet** (`theme="violet"`) | AI Agent Copilots, LLM Workbenches, Chatbots | `pdu.set_page_config(theme="violet")` |
 | **Emerald** (`theme="emerald"`) | FinTech, Executive SaaS, Billing & MRR KPIs | `pdu.set_page_config(theme="emerald")` |

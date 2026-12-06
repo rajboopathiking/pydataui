@@ -1,3 +1,4 @@
+import gzip
 import os
 import sys
 import json
@@ -25,7 +26,16 @@ from .routing import PageRouter, fs_path_to_route, fs_path_to_routes
 from .compiler.renderer import Renderer
 from .session import SessionManager, Session
 from .api import APIGenerator
-from .state import StateMeta, _current_session, _current_snapshot, _current_root_path
+from .state import (
+    StateMeta,
+    StateVarRef,
+    _current_session,
+    _current_snapshot,
+    _current_root_path,
+    _emit_partial_binds,
+    _structural_state_vars,
+    _partial_bind_seq,
+)
 from .components.base import Component
 from .exceptions import AuthenticationThrottledError
 from .channels import default_hub, ChannelHub
@@ -42,7 +52,7 @@ class App:
         description: str = '',
         version: Optional[str] = None,
         debug: bool = False,
-        theme: str = 'light',
+        theme: Optional[str] = None,
         palette: str = 'zinc',
         tailwind_config: Optional[Dict[str, Any]] = None,
         custom_css: Optional[str] = None,
@@ -61,6 +71,19 @@ class App:
         **kwargs
     ):
         from . import __version__
+        from .compiler.templates import PALETTES
+        from .styling.theme import CURATED_THEMES
+
+        if theme is None:
+            _p_norm = str(palette or 'zinc').strip().lower()
+            theme = CURATED_THEMES[_p_norm].get('default_mode', 'light') if _p_norm in CURATED_THEMES else 'light'
+        elif isinstance(theme, str):
+            _t_norm = theme.strip().lower()
+            if _t_norm not in ('light', 'dark', 'auto', 'system') and _t_norm in PALETTES:
+                if palette == 'zinc':
+                    palette = _t_norm
+                theme = CURATED_THEMES[_t_norm].get('default_mode', 'light') if _t_norm in CURATED_THEMES else 'light'
+
         effective_backend = (backend or os.environ.get("PYDATAUI_BACKEND", "fastapi")).lower()
         self.config = AppConfig(
             title=title,
@@ -164,6 +187,8 @@ class App:
         self._image_cache: Dict[Tuple[str, Optional[int], int], Tuple[bytes, str, str]] = {}
         self._admin_models: List[Any] = []
         self._ai_streams: Dict[str, Any] = {}
+        self._fragment_handlers: Dict[str, Callable] = {}
+        self._static_gzip_cache: Dict[str, bytes] = {}
         self._cron_scheduler: Optional[Any] = None
         self._cron_hooks_installed: bool = False
         self._request_traces: deque = deque(maxlen=50)
@@ -303,6 +328,29 @@ class App:
             register_ai_stream(self, path=path, handler=fn, public=public, roles=roles)
             return fn
 
+        return _decorator
+
+    def fragment(
+        self,
+        name: Optional[Union[str, Callable[..., Any]]] = None,
+        *,
+        id: Optional[str] = None,
+    ) -> Callable[..., Any]:
+        """Register an isolated Track 2 fragment handler bypassed during full-page rebuilds."""
+        def _decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+            fid = id or (name if isinstance(name, str) else None) or fn.__name__
+
+            def _wrapped(*args: Any, **kwargs: Any) -> Any:
+                res = fn(*args, **kwargs)
+                if isinstance(res, Component) and (id or isinstance(name, str)):
+                    res.id = fid
+                return res
+
+            self._fragment_handlers[fid] = _wrapped
+            return _wrapped
+
+        if callable(name):
+            return _decorator(name)
         return _decorator
 
     def _get_cron_scheduler(self) -> Any:
@@ -2093,17 +2141,29 @@ class App:
             '.html': 'text/html; charset=utf-8',
         }
 
-        def serve_file(target_path: str, ext: str, immutable: bool = False):
+        _COMPRESSIBLE_EXTS = {'.js', '.css', '.svg', '.html', '.json'}
+
+        def serve_file(target_path: str, ext: str, immutable: bool = False, accept_encoding: str = ''):
             media_type = MIME_TYPES.get(ext) or 'application/octet-stream'
             try:
                 with open(target_path, 'rb') as f:
                     content = f.read()
                 cache_val = "public, max-age=31536000, immutable" if immutable else "public, max-age=3600"
+                headers = {"Cache-Control": cache_val}
+                if 'gzip' in accept_encoding and ext in _COMPRESSIBLE_EXTS and len(content) > 512:
+                    gz = self._static_gzip_cache.get(target_path)
+                    if gz is None:
+                        gz = gzip.compress(content, compresslevel=6)
+                        if len(self._static_gzip_cache) < 256:
+                            self._static_gzip_cache[target_path] = gz
+                    content = gz
+                    headers["Content-Encoding"] = "gzip"
+                    headers["Vary"] = "Accept-Encoding"
                 return Response(
                     content=content,
                     status_code=200,
                     media_type=media_type,
-                    headers={"Cache-Control": cache_val}
+                    headers=headers,
                 )
             except FileNotFoundError:
                 return PlainTextResponse("Not found", status_code=404)
@@ -2122,24 +2182,26 @@ class App:
                 return PlainTextResponse("Forbidden", status_code=403)
             ext = os.path.splitext(clean)[1].lower()
             is_versioned = bool(getattr(request, 'query_params', {}).get('v'))
+            req_hdrs = getattr(request, 'headers', {}) or {}
+            accept_enc = str(req_hdrs.get('accept-encoding') or req_hdrs.get('Accept-Encoding') or '').lower()
 
             # 1. Check custom static_dir override if configured
             if self.config.static_dir and os.path.isdir(self.config.static_dir):
                 found = _safe_join(self.config.static_dir, clean)
                 if found:
-                    return serve_file(found, ext, immutable=is_versioned)
+                    return serve_file(found, ext, immutable=is_versioned, accept_encoding=accept_enc)
 
             # 2. Check pydataui/styling directory (exact nested path or root .css/.js alias)
             static_base = os.path.join(os.path.dirname(__file__), 'styling')
             found = _safe_join(static_base, clean)
             if found:
-                return serve_file(found, ext, immutable=True)
+                return serve_file(found, ext, immutable=True, accept_encoding=accept_enc)
             if '/' not in clean:
                 sub = 'css' if ext == '.css' else ('js' if ext == '.js' else None)
                 if sub:
                     found = _safe_join(os.path.join(static_base, sub), clean)
                     if found:
-                        return serve_file(found, ext, immutable=True)
+                        return serve_file(found, ext, immutable=True, accept_encoding=accept_enc)
             if clean == 'plotly.min.js':
                 try:
                     import plotly.offline as _po
@@ -3165,6 +3227,8 @@ self.addEventListener('fetch', (event) => {{
                                        state_instance.get_input_fields())
             if forbidden:
                 return JSONResponse({'error': 'Read-only input field'}, status_code=422)
+            if hasattr(state_instance, '_dirty_fields') and isinstance(state_instance._dirty_fields, set):
+                state_instance._dirty_fields.clear()
             try:
                 state_instance.from_dict(inputs)
             except ValueError:
@@ -3176,6 +3240,8 @@ self.addEventListener('fetch', (event) => {{
             for k, v in kwargs.items():
                 if not k.startswith('_') and k != 'csrf_token':
                     session.data['dx_session_state'][k] = v
+            from .session import _fast_clone
+            dx_snapshot_before = _fast_clone(session.data.get('dx_session_state', {}))
 
             handler_error = None
             res = None
@@ -3268,9 +3334,23 @@ self.addEventListener('fetch', (event) => {{
             snapshot = self._build_state_snapshot(session)
             token_snap = _current_snapshot.set(snapshot)
             target_page = self._page_router.get_page(page_path) or page
+            headers_req = getattr(request, 'headers', {})
+            target_header = (headers_req.get('hx-target') or headers_req.get('HX-Target') or '').strip()
+            clean_target = target_header.lstrip('#')
+            hx_req = str((headers_req.get('hx-request') or headers_req.get('HX-Request') or '')).lower() == 'true'
+            use_partial = bool(getattr(self.config, 'partial_re_render', False))
+            struct_vars: set = set()
+            tok_partial = _emit_partial_binds.set(use_partial)
+            tok_struct = _structural_state_vars.set(struct_vars)
+            tok_seq = _partial_bind_seq.set({} if use_partial else None)
+            oob_reswap = False
             try:
-                res = (target_page.handler(request=request) if 'request' in inspect.signature(target_page.handler).parameters
-                       else target_page.handler())
+                if clean_target and clean_target in self._fragment_handlers:
+                    frag_fn = self._fragment_handlers[clean_target]
+                    res = (frag_fn(request=request) if 'request' in inspect.signature(frag_fn).parameters else frag_fn())
+                else:
+                    res = (target_page.handler(request=request) if 'request' in inspect.signature(target_page.handler).parameters
+                           else target_page.handler())
                 if inspect.isawaitable(res):
                     import asyncio
                     try:
@@ -3288,7 +3368,6 @@ self.addEventListener('fetch', (event) => {{
                                           RedirectResponse, JSONResponse, StreamingResponse)):
                     return component
 
-                target_header = (headers_req.get('hx-target') or headers_req.get('HX-Target') or '').strip()
                 target_comp = None
                 if target_header and target_header not in ('pdu-root', '#pdu-root'):
                     from .components.base import find_component_by_id
@@ -3298,7 +3377,52 @@ self.addEventListener('fetch', (event) => {{
                     # Targeted partial re-render: render only the modified component subtree
                     content = target_comp.render(snapshot)
                 else:
-                    content = self._renderer.render_fragment(lambda: component, snapshot)
+                    oob_content = None
+                    if (
+                        use_partial
+                        and hx_req
+                        and not handler_error
+                        and isinstance(component, Component)
+                        and dx_snapshot_before == session.data.get('dx_session_state', {})
+                        and hasattr(state_instance, 'get_dirty_fields')
+                    ):
+                        dirty_fields = set(state_instance.get_dirty_fields() or ())
+                        if dirty_fields and all((state_name, df) not in struct_vars for df in dirty_fields):
+                            matched_nodes: List[Tuple[str, Any]] = []
+                            seen_fields: set = set()
+
+                            def _walk_oob(node: Any) -> None:
+                                if node is None:
+                                    return
+                                ch = getattr(node, 'children', None)
+                                if isinstance(ch, list) and len(ch) == 1 and isinstance(ch[0], StateVarRef):
+                                    ref = ch[0]
+                                    if ref.state_cls_name == state_name and ref.field_name in dirty_fields:
+                                        matched_nodes.append((ref.field_name, node))
+                                        seen_fields.add(ref.field_name)
+                                        return
+                                for attr_name in ('children_list', 'children', 'cols'):
+                                    nested = getattr(node, attr_name, None)
+                                    if isinstance(nested, (list, tuple)):
+                                        for item in nested:
+                                            _walk_oob(item)
+
+                            _walk_oob(component)
+                            if matched_nodes and dirty_fields.issubset(seen_fields):
+                                rendered_parts = []
+                                for _, node in matched_nodes:
+                                    node.props['hx-swap-oob'] = 'outerHTML'
+                                    try:
+                                        rendered_parts.append(node.render(snapshot))
+                                    finally:
+                                        node.props.pop('hx-swap-oob', None)
+                                oob_content = "".join(rendered_parts)
+                                oob_reswap = True
+
+                    if oob_content is not None:
+                        content = oob_content
+                    else:
+                        content = self._renderer.render_fragment(lambda: component, snapshot)
             except Exception as e:
                 import traceback
                 print(f"\n[PyDataUI Render Error] While re-rendering page fragment '{page_path}': {e}")
@@ -3313,6 +3437,9 @@ self.addEventListener('fetch', (event) => {{
                     f'</div>'
                 )
             finally:
+                _partial_bind_seq.reset(tok_seq)
+                _structural_state_vars.reset(tok_struct)
+                _emit_partial_binds.reset(tok_partial)
                 _current_snapshot.reset(token_snap)
             
             # Prepend toast/alert banner if handler raised an exception
@@ -3329,6 +3456,8 @@ self.addEventListener('fetch', (event) => {{
                 content = error_toast + content
 
             resp_headers = {"Set-Cookie": self._session_cookie(session), "Cache-Control": "no-store"}
+            if oob_reswap:
+                resp_headers["HX-Reswap"] = "none"
             push_url = session.data.pop('_pdu_push_url', None)
             if push_url:
                 resp_headers['HX-Push-Url'] = push_url
@@ -3337,7 +3466,6 @@ self.addEventListener('fetch', (event) => {{
                 if dirty:
                     resp_headers["X-PDU-Dirty"] = ",".join(sorted(dirty))
             # Progressive Post/Redirect/Get for standard non-JS <form method="POST"> submissions
-            hx_req = str((headers_req.get('hx-request') or headers_req.get('HX-Request') or '')).lower() == 'true'
             accept_hdr = str(headers_req.get('accept') or headers_req.get('Accept') or '').lower()
             if not hx_req and 'text/html' in accept_hdr:
                 prg_target = str(kwargs.get('_redirect_after') or page_path or '/')

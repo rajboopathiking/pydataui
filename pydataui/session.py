@@ -12,6 +12,24 @@ if TYPE_CHECKING:
     from .state import State
     from .storage import BaseSessionStore
 
+_IMMUTABLE_TYPES = (int, float, str, bool, bytes, type(None))
+
+
+def _fast_clone(val: Any) -> Any:
+    """Shallow/recursive clone skipping expensive copy.deepcopy overhead on JSON/primitive structures."""
+    if isinstance(val, _IMMUTABLE_TYPES):
+        return val
+    if isinstance(val, dict):
+        return {k: _fast_clone(v) for k, v in val.items()}
+    if isinstance(val, list):
+        return [_fast_clone(x) for x in val]
+    if isinstance(val, tuple):
+        return tuple(_fast_clone(x) for x in val)
+    if isinstance(val, set):
+        return {_fast_clone(x) for x in val}
+    return copy.deepcopy(val)
+
+
 class Session:
     """Represents a user session with optimistic concurrency tracking."""
     def __init__(self, session_id: str, version: int = 1):
@@ -29,11 +47,11 @@ class Session:
     def snapshot_baseline(self) -> None:
         """Capture baseline snapshot of data and reactive State instances for OCC reconciliation."""
         with self.lock:
-            self._initial_data = copy.deepcopy(self.data)
+            self._initial_data = _fast_clone(self.data)
             self._initial_states = {}
             for name, inst in self.state_instances.items():
                 if hasattr(inst, "to_dict"):
-                    self._initial_states[name] = copy.deepcopy(inst.to_dict(include_private=True))
+                    self._initial_states[name] = _fast_clone(inst.to_dict(include_private=True))
 
     def to_dict(self) -> Dict[str, Any]:
         with self.lock:

@@ -572,3 +572,108 @@ class Tooltip(Component):
         }.get(self.position, 'bottom-full left-1/2 -translate-x-1/2 mb-1.5')
         
         return f"<{self.tag} {attrs}>{children}<span class='pdu-tooltip hidden group-hover:block absolute z-50 px-2 py-1 text-[11px] font-medium text-popover-foreground bg-popover border border-border/80 rounded-md shadow-lg pointer-events-none whitespace-normal min-w-[120px] max-w-xs text-center {pos_classes}'>{txt}</span></{self.tag}>"
+
+
+class SortableList(Component):
+    """Zero-round-trip drag-and-drop & accessible Up/Down reorderable list component."""
+
+    tag = "div"
+
+    def __init__(
+        self,
+        items: Optional[List[Any]] = None,
+        bind: Any = None,
+        name: Optional[str] = None,
+        on_reorder: Any = None,
+        render_item: Optional[Any] = None,
+        **props,
+    ):
+        from ..client_runtime import _ClientAction, _ClientExpr
+        from ..state import StateVarRef
+
+        self.items = items or []
+        self.bind = bind
+        self.render_item = render_item
+        self._store_path: Optional[str] = None
+
+        if self.bind is not None:
+            if isinstance(self.bind, StateVarRef):
+                if name is None:
+                    name = self.bind.field_name
+            elif isinstance(self.bind, _ClientExpr):
+                if self.bind._store_key and self.bind._field_name:
+                    self._store_path = f"{self.bind._store_key}.{self.bind._field_name}"
+                elif self.bind._field_name:
+                    self._store_path = self.bind._field_name
+                if name is None and self.bind._field_name:
+                    name = self.bind._field_name
+                if not self.items and isinstance(self.bind._default, list):
+                    self.items = list(self.bind._default)
+
+        self.field_name = name or props.pop("id", None) or "order"
+        self._client_on_reorder = on_reorder.js if isinstance(on_reorder, _ClientAction) else None
+
+        super().__init__(**props)
+        self.props["data-pdu-sortable"] = "true"
+        if self._store_path:
+            self.props["data-pdu-store-path"] = self._store_path
+
+        if on_reorder and not isinstance(on_reorder, _ClientAction):
+            self._event_props["on_reorder"] = on_reorder
+            self.props["hx-trigger"] = self.props.get("hx-trigger", "pdu:reordered")
+            self.props["hx-include"] = self.props.get("hx-include", "find [data-pdu-sort-value]")
+
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + ["pdu-sortable-list", "space-y-2"]
+
+    def render(self, state_snapshot: Optional[dict] = None) -> str:
+        import json as _json
+
+        snap = state_snapshot or {}
+        attrs = self._build_attrs(snap)
+        resolved = self._resolve_value(self.items, snap) or []
+
+        order_vals: List[str] = []
+        row_parts: List[str] = []
+        for idx, item in enumerate(resolved):
+            if isinstance(item, dict):
+                val = str(item.get("value", item.get("id", item.get("label", idx))))
+                lbl_obj = item.get("label", val)
+            elif isinstance(item, (list, tuple)) and len(item) >= 2:
+                val = str(item[0])
+                lbl_obj = item[1]
+            else:
+                val = str(item)
+                lbl_obj = item
+            order_vals.append(val)
+
+            if callable(self.render_item):
+                body = self.render_item(item)
+                inner = body.render(snap) if isinstance(body, Component) else escape_html(str(body))
+            elif isinstance(lbl_obj, Component):
+                inner = lbl_obj.render(snap)
+            else:
+                inner = f"<span class='text-sm font-medium text-foreground'>{escape_html(str(lbl_obj))}</span>"
+
+            row_parts.append(
+                f"<div data-pdu-sort-item='true' draggable='true' data-pdu-sort-val='{escape_html(val)}' "
+                "class='pdu-sortable-item flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border border-border bg-card text-foreground shadow-xs cursor-grab active:cursor-grabbing'>"
+                "<div class='flex items-center gap-2.5 min-w-0'>"
+                "<span class='text-muted-foreground select-none text-xs tracking-tighter' aria-hidden='true'>⋮⋮</span>"
+                f"<div class='truncate'>{inner}</div>"
+                "</div>"
+                "<div class='flex items-center gap-1 shrink-0'>"
+                "<button type='button' data-pdu-sort-up='true' aria-label='Move up' "
+                "class='px-2 py-1 text-xs rounded border border-border hover:bg-muted transition-colors cursor-pointer'>↑</button>"
+                "<button type='button' data-pdu-sort-down='true' aria-label='Move down' "
+                "class='px-2 py-1 text-xs rounded border border-border hover:bg-muted transition-colors cursor-pointer'>↓</button>"
+                "</div>"
+                "</div>"
+            )
+
+        x_reordered = f" x-on:pdu:reordered=\"{escape_html(self._client_on_reorder)}\"" if self._client_on_reorder else ""
+        hidden_html = (
+            f"<input type='hidden' data-pdu-sort-value='true' name='{escape_html(self.field_name)}' "
+            f"value='{escape_html(_json.dumps(order_vals))}' />"
+        )
+        return f"<{self.tag} {attrs}{x_reordered}>{hidden_html}{''.join(row_parts)}</{self.tag}>"

@@ -292,16 +292,39 @@ PALETTES: Dict[str, Dict[str, Dict[str, str]]] = {
 }
 PALETTES['emerald'] = PALETTES['green']
 
+from ..styling.theme import CURATED_THEMES as _CURATED_THEMES, preset_to_shadcn_palette as _preset_to_shadcn
+
+for _t_name, _t_spec in _CURATED_THEMES.items():
+    PALETTES[_t_name] = _preset_to_shadcn(_t_spec)
+
+_EXTRA_TAILWIND_COLORS = {
+    'stone': {'primary': '#1c1917', 'accent': '#78716c', 'light_bg': '#fafaf9', 'dark_bg': '#0c0a09', 'dark_card': '#1c1917'},
+    'neutral': {'primary': '#171717', 'accent': '#737373', 'light_bg': '#fafafa', 'dark_bg': '#0a0a0a', 'dark_card': '#171717'},
+    'gray': {'primary': '#111827', 'accent': '#6b7280', 'light_bg': '#f9fafb', 'dark_bg': '#0d1117', 'dark_card': '#161b22'},
+    'teal': {'primary': '#0d9488', 'accent': '#2dd4bf', 'light_bg': '#f0fdfa', 'dark_bg': '#031716', 'dark_card': '#062b29'},
+    'cyan': {'primary': '#0891b2', 'accent': '#22d3ee', 'light_bg': '#ecfeff', 'dark_bg': '#04161a', 'dark_card': '#082830'},
+    'indigo': {'primary': '#4f46e5', 'accent': '#818cf8', 'light_bg': '#eef2ff', 'dark_bg': '#0b0c1e', 'dark_card': '#141738'},
+    'purple': {'primary': '#9333ea', 'accent': '#c084fc', 'light_bg': '#faf5ff', 'dark_bg': '#0e071c', 'dark_card': '#1a1033'},
+    'fuchsia': {'primary': '#c026d3', 'accent': '#e879f9', 'light_bg': '#fdf4ff', 'dark_bg': '#18071a', 'dark_card': '#2e0e33'},
+    'pink': {'primary': '#db2777', 'accent': '#f472b6', 'light_bg': '#fdf2f8', 'dark_bg': '#1a0712', 'dark_card': '#300e23'},
+    'red': {'primary': '#dc2626', 'accent': '#f87171', 'light_bg': '#fef2f2', 'dark_bg': '#1c0606', 'dark_card': '#300a0a'},
+    'amber': {'primary': '#d97706', 'accent': '#fbbf24', 'light_bg': '#fffbeb', 'dark_bg': '#180e03', 'dark_card': '#291805'},
+    'yellow': {'primary': '#ca8a04', 'accent': '#fde047', 'light_bg': '#fefce8', 'dark_bg': '#171403', 'dark_card': '#2b2505'},
+}
+for _tw_name, _tw_spec in _EXTRA_TAILWIND_COLORS.items():
+    if _tw_name not in PALETTES:
+        PALETTES[_tw_name] = _preset_to_shadcn(_tw_spec)
+
 
 def _build_css_variables(palette_name: str) -> str:
-    palette = PALETTES.get(palette_name.lower(), PALETTES['zinc'])
+    palette = PALETTES.get(str(palette_name or 'zinc').lower(), PALETTES['zinc'])
     light_vars = "\n        ".join(f"{k}: {v};" for k, v in palette['light'].items())
     dark_vars = "\n        ".join(f"{k}: {v};" for k, v in palette['dark'].items())
     return f"""
-        :root {{
+        :root, [data-theme='light'] {{
         {light_vars}
         }}
-        .dark {{
+        .dark, [data-theme='dark'] {{
         {dark_vars}
         }}
     """
@@ -343,6 +366,7 @@ def get_base_html(
     font_head_html: str = '',
     view_transitions: bool = False,
     lang: str = 'en',
+    loading_bar: bool = True,
 ) -> str:
     """Generate the full HTML shell with HTMX, Alpine.js, Tailwind, and theme customization."""
     if bridge_url is None:
@@ -562,6 +586,16 @@ def get_base_html(
         if inline_css_block else f'<link rel="stylesheet" href="{css_url}">'
     )
     safe_lang = ''.join(c for c in str(lang or 'en') if c.isalnum() or c in ('-', '_')) or 'en'
+    loader_css = (
+        '\n        #pdu-top-loader { position: fixed; top: 0; left: 0; width: 0%; height: 3px; z-index: 99999; pointer-events: none; opacity: 0; '
+        'background: linear-gradient(90deg, hsl(var(--primary, 221 83% 53%)), color-mix(in srgb, hsl(var(--primary, 221 83% 53%)) 68%, white), hsl(var(--primary, 221 83% 53%))); '
+        'background-size: 200% 100%; box-shadow: 0 0 8px hsl(var(--primary, 221 83% 53%) / 0.45); '
+        'transition: width 180ms ease-out, opacity 220ms ease-in; animation: pdu-loader-shimmer 1.1s linear infinite; }\n'
+        '        #pdu-top-loader.active { opacity: 1; }\n'
+        '        @keyframes pdu-loader-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }'
+        if loading_bar else ''
+    )
+    loader_div = '<div id="pdu-top-loader" aria-hidden="true"></div>\n    ' if loading_bar else ''
 
     return f'''<!DOCTYPE html>
 <html lang="{safe_lang}" class="{theme_class}">
@@ -574,26 +608,27 @@ def get_base_html(
     {system_theme_script}
 {tailwind_tags}
     {font_head_html}
+    <!-- PyDataUI Base CSS (loaded before theme tokens so custom palettes win cascade) -->
+    {css_link_or_inline}
+    {stylesheets_html}
     <style>
         {css_variables}
         {vt_css}
         * {{ border-color: hsl(var(--border)); }}
-        body {{ background-color: hsl(var(--background)); color: hsl(var(--foreground)); font-family: var(--pdu-font-sans, Inter, ui-sans-serif, system-ui, sans-serif); }}
+        body {{ background-color: hsl(var(--background)); color: hsl(var(--foreground)); font-family: var(--pdu-font-body, var(--pdu-font-sans, Inter, ui-sans-serif, system-ui, sans-serif)); }}
+        h1, h2, h3, .pdu-card-title {{ font-family: var(--pdu-font-heading, inherit); letter-spacing: var(--pdu-heading-tracking, normal); }}
         [x-cloak] {{ display: none !important; }}
         .htmx-indicator {{ opacity: 0; transition: opacity 200ms ease-in; }}
         .htmx-request .htmx-indicator {{ opacity: 1; }}
-        .htmx-request.htmx-indicator {{ opacity: 1; }}
+        .htmx-request.htmx-indicator {{ opacity: 1; }}{loader_css}
         {user_css_block}
     </style>
     <!-- HTMX -->
     <script src="{htmx_url}"{htmx_err}></script>{vt_script}
-{ws_script}{chartjs_script}{plotly_script}    <!-- PyDataUI CSS -->
-    {css_link_or_inline}
-    {stylesheets_html}
-    {extra_head_str}
+{ws_script}{chartjs_script}{plotly_script}    {extra_head_str}
 </head>
 <body class="min-h-screen"{boost_attr} hx-headers='{json.dumps({"X-CSRF-Token": csrf_token})}'>
-    <div id="pdu-root" class="min-h-screen">
+    {loader_div}<div id="pdu-root" class="min-h-screen">
         {content}
     </div>
     {client_seed_tag}

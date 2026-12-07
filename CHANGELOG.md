@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [2.26.1] - 2026-12-07 - Track 1 Live ThemePicker Cascade Fix & `pdu.empty_state()`
+
+- **Track 1 `ThemePicker` `!important` CSS Variable Override (`pdu-bridge.js`)**: Fixed `window.PyDataUI.setPalette()` setting inline CSS custom properties with `'important'` priority so switching presets dynamically on Track 1 (`_resolve_theme_css` `!important` blocks) immediately transforms backgrounds, cards, borders, and primary accents in `0 ms`.
+- **Track 1 `pdu.empty_state()` (`dx.py`, `pydataui/__init__.py`)**: Added `pdu.empty_state(title=..., description=..., preset=...)` cleanly alongside Streamlit's `pdu.empty()` container placeholder and updated the `docs/CUSTOMIZATION.md` example.
+
 ## [2.26.0] - 2026-12-07 - 10 New Modern UI Themes (52 Total), High-Appeal UI Primitives & Visual Polish
 
 - **10 Additional Modern UI Studio Themes (`pydataui/styling/theme.py`, `docs/CUSTOMIZATION.md`)**:

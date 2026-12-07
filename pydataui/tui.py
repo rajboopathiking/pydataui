@@ -39,7 +39,7 @@ def _get_version() -> str:
         from . import __version__
         return str(__version__)
     except Exception:
-        return "2.26.0"
+        return "2.26.1"
 
 
 def _raw_attr(comp: Any, attr: str, default: Any = None) -> Any:

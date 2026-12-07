@@ -2340,7 +2340,7 @@
                 var tokens = isDark ? (info.dark || {}) : (info.light || {});
                 for (var k in tokens) {
                     if (Object.prototype.hasOwnProperty.call(tokens, k)) {
-                        htmlEl.style.setProperty(k, tokens[k]);
+                        htmlEl.style.setProperty(k, tokens[k], 'important');
                     }
                 }
                 var surfName = info.surface_style || 'default';

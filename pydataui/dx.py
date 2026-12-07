@@ -4497,6 +4497,18 @@ def prompt_chips(
     )
 
 
+def empty_state(
+    title: str = "No data",
+    description: Optional[str] = None,
+    preset: Optional[str] = "default",
+    icon: Optional[str] = None,
+    **kwargs,
+):
+    """Add an empty-state panel with built-in SVG presets ('search', 'inbox', 'folder', 'chart')."""
+    from .components.feedback import Empty
+    return _add_component(Empty(title=title, description=description, icon=icon, preset=preset, **kwargs))
+
+
 def spacer(
     size: Optional[Union[int, str]] = None,
     height: Optional[Union[int, str]] = None,

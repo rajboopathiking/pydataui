@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '2.26.0'
+__version__ = '2.26.1'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -164,6 +164,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'bento_card': ('.dx', 'bento_card'),
     'thinking': ('.dx', 'thinking'),
     'prompt_chips': ('.dx', 'prompt_chips'),
+    'empty_state': ('.dx', 'empty_state'),
     'ThinkingBlock': ('.components.advanced', 'ThinkingBlock'),
     'PromptChips': ('.components.advanced', 'PromptChips'),
     'fragment': ('.dx', 'fragment'),
@@ -321,6 +322,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'bento_card': ('.dx', 'bento_card'),
     'thinking': ('.dx', 'thinking'),
     'prompt_chips': ('.dx', 'prompt_chips'),
+    'empty_state': ('.dx', 'empty_state'),
     'ThinkingBlock': ('.components.advanced', 'ThinkingBlock'),
     'PromptChips': ('.components.advanced', 'PromptChips'),
     'card': ('.dx', 'card'),
@@ -584,7 +586,7 @@ if TYPE_CHECKING:
         migrate, admin, ai_stream, stream_chat, cron, enable_oauth, issue_magic_link,
         canvas, offline_banner,
         wizard, model_viewer, client_toggle,
-        set_page_config, theme_toggle, theme_picker, command_palette, bento_grid, bento_card, thinking, prompt_chips, page, page_link, switch_page, rerun,
+        set_page_config, theme_toggle, theme_picker, command_palette, bento_grid, bento_card, thinking, prompt_chips, empty_state, page, page_link, switch_page, rerun,
         form, form_submit_button, dialog, status, empty, cache_data, cache_resource, navigation,
         login, logout, is_authenticated, create_user, run, stop,
         get_app, get_fastapi, get_default_app

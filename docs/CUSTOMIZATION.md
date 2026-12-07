@@ -1223,5 +1223,5 @@ with pdu.bento_grid(columns=3):
         )
         pdu.prompt_chips(["Summarize Q4 anomalies", "Compare APAC vs EU"], fill_only=True)
     with pdu.bento_card(title="Empty Preset", badge="SVG Built-in"):
-        pdu.empty("No matching alerts", preset="search")  # 'search' | 'inbox' | 'folder' | 'chart'
+        pdu.empty_state("No matching alerts", preset="search")  # 'search' | 'inbox' | 'folder' | 'chart'
 ```

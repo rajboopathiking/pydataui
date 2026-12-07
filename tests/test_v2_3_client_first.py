@@ -850,6 +850,7 @@ async def test_phase7_ui_visual_fixes_and_high_appeal_components():
             pdu.thinking(summary="Done", steps=["Loaded metrics"])
             pdu.prompt_chips(["Drill down"])
     with pdu.tabs(["A", "B"], variant="line")[0]:
+        pdu.empty_state("Nothing queued", preset="folder")
         pdu.toast("Ready", variant="success")
 
     t1_app = pdu.get_app()
@@ -863,6 +864,17 @@ async def test_phase7_ui_visual_fixes_and_high_appeal_components():
     assert "data-pdu-command-dialog=\"true\"" in t1_html
     assert "data-pdu-theme-picker='true'" in t1_html
     assert "pdu-bento-grid" in t1_html
+    assert "Nothing queued" in t1_html
     assert "pdu-toast-success" in t1_html
+
+    bridge_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "pydataui",
+        "styling",
+        "js",
+        "pdu-bridge.js",
+    )
+    with open(bridge_path, "r", encoding="utf-8") as bf:
+        assert "setProperty(k, tokens[k], 'important')" in bf.read()
     pdu.reset()
 

@@ -133,7 +133,7 @@ class Modal(Component):
   <div class="pdu-modal-overlay fixed inset-0 transition-opacity" style="position:fixed;inset:0;background-color:rgba(0,0,0,0.5);z-index:1;" {overlay_close_str}></div>
 
   <!-- Dialog content card: positioned strictly above the backdrop overlay (z-index: 10) -->
-  <div class="pdu-modal pdu-modal-content pdu-modal-{self.size} relative z-10 w-full {tailwind_size} rounded-xl border bg-card text-card-foreground shadow-2xl overflow-hidden flex flex-col" style="position:relative;z-index:10;width:100%;max-width:{max_width};max-height:90vh;background-color:var(--pdu-color-bg,#ffffff);border-radius:0.75rem;box-shadow:var(--pdu-shadow-xl,0 20px 25px -5px rgba(0,0,0,0.2));border:1px solid var(--pdu-color-border,#e5e7eb);">
+  <div class="pdu-modal pdu-modal-content pdu-modal-{self.size} relative z-10 w-full {tailwind_size} rounded-xl border bg-card text-card-foreground shadow-2xl overflow-hidden flex flex-col" style="position:relative;z-index:10;width:100%;max-width:{max_width};max-height:90vh;background-color:var(--pdu-color-card,hsl(var(--card,#ffffff)));border-radius:var(--radius,0.75rem);box-shadow:var(--pdu-shadow-card,var(--pdu-shadow-xl,0 20px 25px -5px rgba(0,0,0,0.2)));border:var(--pdu-border-w,1px) solid var(--pdu-color-border,hsl(var(--border,#e5e7eb)));">
     {header_html}
     <div class="pdu-modal-body p-6 overflow-y-auto flex-1">
       {children_html}
@@ -206,7 +206,7 @@ class Drawer(Component):
   <div class="pdu-drawer-overlay fixed inset-0" style="position:fixed;inset:0;background-color:rgba(0,0,0,0.5);z-index:1;" {overlay_close_str}></div>
 
   <!-- Drawer Panel: on top of backdrop -->
-  <div class="pdu-drawer pdu-drawer-{self.position} fixed top-0 bottom-0 z-10 w-80 max-w-full bg-card text-card-foreground shadow-2xl flex flex-col" style="position:fixed;top:0;bottom:0;{pos_style}z-index:10;width:340px;background-color:var(--pdu-color-bg,#ffffff);box-shadow:var(--pdu-shadow-xl);">
+  <div class="pdu-drawer pdu-drawer-{self.position} fixed top-0 bottom-0 z-10 w-80 max-w-full bg-card text-card-foreground shadow-2xl flex flex-col" style="position:fixed;top:0;bottom:0;{pos_style}z-index:10;width:340px;background-color:var(--pdu-color-card,hsl(var(--card,#ffffff)));box-shadow:var(--pdu-shadow-card,var(--pdu-shadow-xl));border:var(--pdu-border-w,1px) solid var(--pdu-color-border,hsl(var(--border,#e5e7eb)));">
     {header_html}
     <div class="pdu-drawer-body p-6 overflow-y-auto flex-1">
       {children_html}

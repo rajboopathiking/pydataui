@@ -929,6 +929,10 @@ class _ProceduralPageLayout(Component):
                 "  window.__pduToggleDxSidebar=function(){"
                 "    var sb=document.getElementById('pdu-dx-sidebar');"
                 "    if(!sb) return;"
+                "    if(window.innerWidth<768){"
+                "      sb.classList.toggle('pdu-mobile-open');"
+                "      return;"
+                "    }"
                 "    var nextHidden=sb.getAttribute('data-hidden')!=='true';"
                 "    applyDxSidebarState(nextHidden);"
                 "    try{localStorage.setItem('pdu-dx-sidebar-hidden', nextHidden?'true':'false');}catch(e){}"
@@ -962,7 +966,13 @@ class _ProceduralPageLayout(Component):
                 "</div>"
             )
             expand_btn_html = (
-                "<div class='px-6 md:px-8 pt-4 pb-0'>"
+                "<div class='px-6 md:px-8 pt-4 pb-0 flex items-center gap-2'>"
+                "<button id='pdu-dx-mobile-open' type='button' onclick='window.__pduToggleDxSidebar()' "
+                "aria-label='Open navigation menu' "
+                "class='pdu-dx-mobile-toggle items-center gap-2 rounded-xl border border-border bg-card/80 px-3 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent cursor-pointer'>"
+                "<svg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+                "<line x1='4' x2='20' y1='6' y2='6'/><line x1='4' x2='20' y1='12' y2='12'/><line x1='4' x2='20' y1='18' y2='18'/></svg>"
+                "<span>Menu</span></button>"
                 "<button id='pdu-dx-sidebar-expand' type='button' onclick='window.__pduToggleDxSidebar()' "
                 "title='Expand sidebar (Ctrl+B / Cmd+B)' aria-label='Expand sidebar' "
                 "class='pdu-sidebar-expand-btn hidden items-center gap-2 rounded-xl border border-border bg-card/80 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground transition-all cursor-pointer'>"
@@ -976,8 +986,8 @@ class _ProceduralPageLayout(Component):
                 f"{theme_html}"
                 f"{restore_theme_script}"
                 f"<div class='pdu-dx-shell flex flex-row min-h-screen w-full bg-background text-foreground' "
-                f"style='display: flex !important; flex-direction: row !important; min-height: 100vh; width: 100%; background-color: var(--pdu-color-bg, hsl(var(--background))); color: var(--pdu-color-text, hsl(var(--foreground)));'>"
-                f"<aside id='pdu-dx-sidebar' data-hidden='false' class='w-72 min-w-[18rem] border-r border-border bg-card/60 backdrop-blur-md p-6 space-y-4 shrink-0 h-screen sticky top-0 overflow-y-auto overflow-x-hidden flex flex-col justify-start z-20 shadow-sm transition-all duration-300 ease-in-out opacity-100' style='background-color: var(--pdu-color-card, var(--pdu-color-bg-secondary, hsl(var(--card))));'>"
+                f"style='min-height: 100vh; width: 100%; background-color: var(--pdu-color-bg, hsl(var(--background))); color: var(--pdu-color-text, hsl(var(--foreground)));'>"
+                f"<aside id='pdu-dx-sidebar' data-hidden='false' class='pdu-dx-sidebar w-72 min-w-[18rem] border-r border-border bg-card/60 backdrop-blur-md p-6 space-y-4 shrink-0 h-screen sticky top-0 overflow-y-auto overflow-x-hidden flex flex-col justify-start z-20 shadow-sm transition-all duration-300 ease-in-out opacity-100' style='background-color: var(--pdu-color-card, var(--pdu-color-bg-secondary, hsl(var(--card))));'>"
                 f"{hide_btn_html}"
                 f"<div class='space-y-6 w-60'>{sidebar_html}</div>"
                 f"</aside>"
@@ -1485,19 +1495,73 @@ def get_value(key: str, default: Any = None) -> Any:
 value = get_value
 
 
-def theme_toggle(**kwargs) -> Component:
-    """One-click modern dark/light theme switch button."""
+def theme_toggle(label: str = "Toggle Theme", **kwargs) -> Component:
+    """One-click crisp SVG Sun/Moon dark/light theme switch button with localStorage sync."""
+    sun_svg = (
+        "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' "
+        "stroke-linecap='round' stroke-linejoin='round' class='hidden dark:inline shrink-0'>"
+        "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/>"
+        "<path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/>"
+        "<path d='M2 12h2'/><path d='M20 12h2'/>"
+        "<path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/></svg>"
+    )
+    moon_svg = (
+        "<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' "
+        "stroke-linecap='round' stroke-linejoin='round' class='dark:hidden shrink-0'>"
+        "<path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/></svg>"
+    )
     return _add_component(RawHtml(
-        "<button type='button' onclick=\"(function(){"
-        "  var html = document.documentElement;"
-        "  var isDark = html.classList.toggle('dark');"
-        "  html.setAttribute('data-theme', isDark ? 'dark' : 'light');"
-        "  try { localStorage.setItem('pdu-theme', isDark ? 'dark' : 'light'); } catch(e){}"
-        "})()\" "
-        "class='p-2 rounded-xl border border-border hover:bg-muted text-foreground transition-all flex items-center gap-2 text-xs font-medium cursor-pointer shadow-sm'>"
-        "<span>🌓</span><span>Toggle Theme</span>"
-        "</button>"
+        f"<button type='button' data-pdu-theme-toggle aria-label='Toggle dark mode' "
+        f"onclick=\"(function(){{"
+        f"  var html = document.documentElement;"
+        f"  var isDark = html.classList.toggle('dark');"
+        f"  html.setAttribute('data-theme', isDark ? 'dark' : 'light');"
+        f"  try {{ localStorage.setItem('pdu-theme', isDark ? 'dark' : 'light'); }} catch(e){{}}"
+        f"  if (window.PyDataUI && window.PyDataUI._reapplySavedPalette) window.PyDataUI._reapplySavedPalette();"
+        f"}})()\" "
+        f"class='pdu-theme-toggle px-3 py-2 rounded-xl border border-border bg-card hover:bg-muted text-foreground transition-all inline-flex items-center gap-2 text-xs font-medium cursor-pointer shadow-xs'>"
+        f"{moon_svg}{sun_svg}<span>{escape_html(label)}</span>"
+        f"</button>"
     ))
+
+
+def theme_picker(
+    presets: Optional[Union[List[str], str]] = None,
+    show_mode_toggle: bool = True,
+    title: Optional[str] = "Theme",
+    **kwargs,
+) -> Component:
+    """Render a 0ms live interactive ThemePicker bar supporting instant preset & dark-mode switching."""
+    from .components.navigation import ThemePicker
+    return _add_component(ThemePicker(presets=presets, show_mode_toggle=show_mode_toggle, title=title, **kwargs))
+
+
+def command_palette(
+    items: Optional[List[Dict[str, str]]] = None,
+    placeholder: str = "Type a command or search...",
+    trigger_label: str = "Quick search...",
+    show_trigger: bool = True,
+    **kwargs,
+) -> Component:
+    """
+    Add a Cmd+K / Ctrl+K Spotlight Command Palette to a Track 1 app with optional click trigger button.
+    """
+    from .components.shadcn import ShadCommandPalette
+    palette = ShadCommandPalette(items=items or [], placeholder=placeholder, **kwargs)
+    if not show_trigger:
+        return _add_component(palette)
+    trigger_html = (
+        f"<button type='button' data-pdu-command-trigger='true' "
+        f"class='pdu-command-trigger inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-border "
+        f"bg-card hover:bg-muted text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer shadow-xs'>"
+        f"<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'>"
+        f"<circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg>"
+        f"<span>{escape_html(trigger_label)}</span>"
+        f"<kbd class='rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground border border-border/60'>⌘K</kbd>"
+        f"</button>"
+    )
+    _add_component(RawHtml(trigger_html))
+    return _add_component(palette)
 
 
 # ============================================================================
@@ -1729,7 +1793,7 @@ class _TabsWrapper(Component):
         if self.variant == "pill":
             nav_bar = f"<div class='pdu-tabs-pill flex gap-1 p-1 bg-muted/30 border-b border-border w-full select-none' {nav_style}>{''.join(headers)}</div>"
         else:
-            nav_bar = f"<div class='flex border-b border-border bg-muted/20 px-2 w-full select-none' {nav_style}>{''.join(headers)}</div>"
+            nav_bar = f"<div class='pdu-tabs-nav flex border-b border-border bg-muted/20 px-2 w-full select-none' {nav_style}>{''.join(headers)}</div>"
 
         headless_cls = "pdu-tabs-headless" if self.hide_tab_buttons else ""
         expand_cls = "pdu-tabs-expand" if self.expand else ""
@@ -2607,11 +2671,28 @@ def error(message: str, icon: str = "✕") -> Component:
     ))
 
 
-def toast(message: str, icon: str = "🔔") -> Component:
-    """Trigger a floating toast banner."""
+def toast(message: str, variant: str = "info", duration: int = 3500, icon: Optional[str] = None) -> Component:
+    """Trigger a themed floating toast notification with dismiss button and optional auto-hide."""
+    dot_colors = {
+        "success": "#10b981",
+        "error": "#ef4444",
+        "danger": "#ef4444",
+        "warning": "#f59e0b",
+        "info": "var(--pdu-color-primary, #3b82f6)",
+    }
+    dot = dot_colors.get(variant, dot_colors["info"])
+    tid = generate_id("toast")
+    prefix = f"<span>{escape_html(icon)}</span>" if icon else f"<span class='inline-block w-2 h-2 rounded-full shrink-0' style='background-color:{dot};'></span>"
+    timer = (
+        f"<script>setTimeout(function(){{ var el=document.getElementById('{tid}'); if(el) el.remove(); }}, {int(duration)});</script>"
+        if duration and duration > 0 else ""
+    )
     return _add_component(RawHtml(
-        f"<div class='pdu-toast fixed bottom-6 right-6 z-50 bg-foreground text-background px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-medium animate-bounce'>"
-        f"<span>{escape_html(icon)}</span><span>{escape_html(message)}</span></div>"
+        f"<div id='{tid}' role='status' aria-live='polite' class='pdu-toast pdu-toast-{escape_html(variant)} pdu-toast-bottom-right'>"
+        f"{prefix}"
+        f"<span class='pdu-toast-message text-sm font-medium'>{escape_html(message)}</span>"
+        f"<button type='button' class='pdu-toast-close' aria-label='Dismiss notification' onclick='var t=this.closest(\".pdu-toast\");if(t)t.remove();'>&times;</button>"
+        f"</div>{timer}"
     ))
 
 
@@ -4343,6 +4424,77 @@ def grid(
         template_rows=template_rows,
         **kwargs
     ))
+
+
+def bento_grid(*children: Component, columns: int = 3, gap: str = "1rem", **kwargs):
+    """Add a responsive Bento Grid container (supports `with pdu.bento_grid():` or direct children)."""
+    from .components.layout import BentoGrid
+    return _add_component(BentoGrid(*children, columns=columns, gap=gap, **kwargs))
+
+
+def bento_card(
+    *children: Component,
+    title: Optional[str] = None,
+    subtitle: Optional[str] = None,
+    badge: Optional[str] = None,
+    icon: Optional[str] = None,
+    col_span: int = 1,
+    row_span: int = 1,
+    href: Optional[str] = None,
+    **kwargs,
+):
+    """Add a Bento Grid tile supporting optional `col_span`, `row_span`, `badge`, and context manager usage."""
+    from .components.layout import BentoCard
+    return _add_component(
+        BentoCard(
+            *children,
+            title=title,
+            subtitle=subtitle,
+            badge=badge,
+            icon=icon,
+            col_span=col_span,
+            row_span=row_span,
+            href=href,
+            **kwargs,
+        )
+    )
+
+
+def thinking(
+    *children: Component,
+    summary: str = "Thinking...",
+    steps: Optional[List[str]] = None,
+    default_open: bool = False,
+    status: str = "done",
+    **kwargs,
+):
+    """Add a collapsible AI reasoning / trace accordion block (inspired by Claude & Perplexity)."""
+    from .components.advanced import ThinkingBlock
+    return _add_component(
+        ThinkingBlock(*children, summary=summary, steps=steps, default_open=default_open, status=status, **kwargs)
+    )
+
+
+def prompt_chips(
+    prompts: List[str],
+    target_input_id: Optional[str] = None,
+    submit_target_id: Optional[str] = None,
+    fill_only: bool = False,
+    on_select: Optional[Any] = None,
+    **kwargs,
+):
+    """Add 0ms clickable AI prompt suggestion chips that populate a target input or chat prompt box."""
+    from .components.advanced import PromptChips
+    return _add_component(
+        PromptChips(
+            prompts=prompts,
+            target_input_id=target_input_id,
+            submit_target_id=submit_target_id,
+            fill_only=fill_only,
+            on_select=on_select,
+            **kwargs,
+        )
+    )
 
 
 def spacer(

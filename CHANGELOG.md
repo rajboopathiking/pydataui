@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [2.26.0] - 2026-12-07 - 10 New Modern UI Themes (52 Total), High-Appeal UI Primitives & Visual Polish
+
+- **10 Additional Modern UI Studio Themes (`pydataui/styling/theme.py`, `docs/CUSTOMIZATION.md`)**:
+  - Added `raycast`, `cursor`, `notion`, `figma`, `openai`, `perplexity`, `arc` (`glass`), `mintlify`, `monokai`, and `cyber_neo` (`brutalist`) — expanding PyDataUI to **32 curated studio themes (`52` built-in themes total)** across Track 1 (`pdu.set_page_config(theme=...)`) & Track 2 (`App(theme=...)` / `App(palette=...)`), with fresh headless Chromium screenshots (`theme_modern_collage.png`, `ui_showcase_components.png`, and individual PNGs).
+- **High-Appeal UI Primitives & 0 ms Live `ThemePicker` (`pydataui/components/`, `dx.py`, `pdu-bridge.js`)**:
+  - Added interactive **`ThemePicker` / `pdu.theme_picker()`** (`window.PyDataUI.setPalette`) for instant `0 ms` client-side theme switching with `localStorage` (`pdu-palette` / `pdu-theme`) persistence and live surface CSS swapping (`brutalist`, `glass`, `elevated`).
+  - Added **`BentoGrid` / `BentoCard`** (`pdu.bento_grid` / `pdu.bento_card`), **`ThinkingBlock`** (`pdu.thinking`), **`PromptChips`** (`pdu.prompt_chips`), Track 1 **`pdu.command_palette()`** (`⌘K` spotlight trigger + dialog), built-in minimalist SVG vector presets for **`Empty(preset="search" | "inbox" | "folder" | "chart")`** (`pydataui/components/feedback.py`), and a theme-aware copyable **`JSONViewer`** (`pydataui/components/data_science.py`).
+  - Replaced emoji `🌓` in **`pdu.theme_toggle()`** with crisp adaptive Sun/Moon inline SVGs and added **`window.PyDataUI.toast()`** stacked notifications.
+- **Visual & Mobile Polish Fixes (`pydataui/styling/css/pydataui.css`, `overlay.py`, `navigation.py`, `dx.py`)**:
+  - Fixed `Breadcrumb` double `/` separator bug by removing the duplicate CSS `::after` rule.
+  - Added active underline rules for `.pdu-tabs-nav` / `.pdu-tab-btn.pdu-tab-active` in `pydataui.css` and wired `.pdu-tabs-nav` on Track 1 `pdu.tabs(variant="line")`.
+  - Fixed `.hidden` display override order in `pydataui.css` so offline modals/dialogs/toggles (`flex ... hidden`) remain hidden until toggled open.
+  - Updated `Modal` & `Drawer` inline styles (`overlay.py`) to inherit `--pdu-color-card`, `--radius`, `--pdu-shadow-card`, and `--pdu-border-w` cleanly.
+  - Added null-safe Toast DOM dismissal and responsive mobile drawer collapse (`pdu-dx-mobile-toggle` + `.pdu-dx-sidebar`) in `_ProceduralPageLayout`.
+
 ## [2.25.0] - 2026-12-07 - Popular Frontend Themes (GitDiagram Neo-Brutalist, SaaS Flagships, Glassmorphism & Surface Profiles)
 
 - **12 Popular Frontend Themes & Surface Style Profiles (`pydataui/styling/theme.py`, `templates.py`, `dx.py`, `docs/CUSTOMIZATION.md`)**:

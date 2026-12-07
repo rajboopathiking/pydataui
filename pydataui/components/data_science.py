@@ -446,10 +446,26 @@ class JSONViewer(Component):
             return f'<div class="text-destructive p-4 border rounded">Error: {escape_html(str(e))}</div>'
 
         safe = escape_html(formatted)
-        return (f'<div id="{self.id}" class="rounded-md bg-zinc-950 overflow-auto" '
-                f'style="max-height:{self.max_height}">'
-                f'<pre class="p-4 text-sm text-zinc-100 leading-relaxed"><code>{safe}</code></pre>'
-                f'</div>')
+        copy_btn = (
+            '<button type="button" onclick="navigator.clipboard.writeText(this.closest(\'.pdu-json-viewer\').querySelector(\'code\').textContent); this.textContent=\'Copied!\'; setTimeout(() => this.textContent=\'Copy\', 2000);" '
+            'class="text-xs px-2.5 py-1 rounded-md border border-border bg-card/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer">Copy</button>'
+        )
+        header_bar = (
+            f'<div class="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/40 text-xs font-mono text-muted-foreground">'
+            f'<span>payload.json</span>'
+            f'<div class="flex items-center gap-2">'
+            f'<span class="text-[11px] font-sans opacity-70">JSON</span>'
+            f'{copy_btn}'
+            f'</div>'
+            f'</div>'
+        )
+        return (
+            f'<div id="{self.id}" class="pdu-json-viewer my-3 rounded-xl border border-border bg-card overflow-hidden shadow-xs font-mono text-sm" '
+            f'style="background-color: var(--pdu-color-input, var(--pdu-color-card, #ffffff));">'
+            f'{header_bar}'
+            f'<pre class="p-4 overflow-auto text-sm leading-relaxed text-foreground" style="max-height:{self.max_height};"><code>{safe}</code></pre>'
+            f'</div>'
+        )
 
 
 class CodeBlock(Component):

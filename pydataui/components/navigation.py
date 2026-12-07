@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional, Union
 from .base import Component
 from ..utils import escape_html
 
@@ -447,3 +447,92 @@ class Accordion(Component):
             "divide-y",
             "divide-border",
         ]
+
+
+_DEFAULT_PICKER_PRESETS = [
+    "claude", "claude_retro", "gitdiagram", "vercel", "linear", "stripe",
+    "raycast", "cursor", "notion", "figma", "openai", "perplexity", "arc",
+    "mintlify", "monokai", "cyber_neo",
+]
+
+
+class ThemePicker(Component):
+    """
+    0ms client-side live theme & dark-mode switcher built from PyDataUI CURATED_THEMES.
+    Persists user choice in localStorage ('pdu-palette' & 'pdu-theme') with zero page reload.
+    """
+    tag = "div"
+
+    def __init__(
+        self,
+        presets: Optional[Union[List[str], str]] = None,
+        show_mode_toggle: bool = True,
+        title: Optional[str] = "Theme",
+        **props,
+    ):
+        super().__init__(**props)
+        self.presets = presets
+        self.show_mode_toggle = bool(show_mode_toggle)
+        self.title = title
+
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + ["pdu-theme-picker"]
+
+    def render(self, state_snapshot: Optional[Dict[str, Any]] = None) -> str:
+        import json as _json
+        from ..styling.theme import CURATED_THEMES, get_theme_picker_payload
+
+        if state_snapshot is None:
+            state_snapshot = {}
+
+        if self.presets == "all":
+            preset_names = list(CURATED_THEMES.keys())
+        elif isinstance(self.presets, (list, tuple)):
+            preset_names = [str(p).strip().lower() for p in self.presets if str(p).strip().lower() in CURATED_THEMES]
+        else:
+            preset_names = [p for p in _DEFAULT_PICKER_PRESETS if p in CURATED_THEMES]
+
+        payload = get_theme_picker_payload(preset_names)
+        themes_meta = payload.get("themes", {})
+
+        attrs = self._build_attrs(state_snapshot)
+        title_html = f"<span class='text-xs font-semibold text-muted-foreground mr-1'>{escape_html(str(self.title))}</span>" if self.title else ""
+
+        buttons = []
+        for slug, info in themes_meta.items():
+            short_label = escape_html(slug.replace("_", " ").title())
+            full_label = escape_html(info.get("label", short_label), )
+            swatch = escape_html(info.get("swatch", "#D97757"))
+            buttons.append(
+                f"<button type='button' class='pdu-swatch-btn' data-pdu-theme-swatch='{escape_html(slug)}' "
+                f"title='{full_label}' aria-label='Switch theme to {full_label}'>"
+                f"<span class='pdu-swatch-dot' style='background-color:{swatch};'></span>"
+                f"<span>{short_label}</span>"
+                f"</button>"
+            )
+
+        mode_btn = ""
+        if self.show_mode_toggle:
+            sun_svg = (
+                "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' "
+                "stroke-linecap='round' stroke-linejoin='round' class='hidden dark:inline'>"
+                "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/>"
+                "<path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/>"
+                "<path d='M2 12h2'/><path d='M20 12h2'/>"
+                "<path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/></svg>"
+            )
+            moon_svg = (
+                "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' "
+                "stroke-linecap='round' stroke-linejoin='round' class='dark:hidden'>"
+                "<path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/></svg>"
+            )
+            mode_btn = (
+                f"<button type='button' data-pdu-theme-toggle aria-label='Toggle dark mode' "
+                f"class='ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium "
+                f"border border-border hover:bg-muted transition-colors cursor-pointer'>"
+                f"{moon_svg}{sun_svg}<span>Mode</span></button>"
+            )
+
+        safe_json = _json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
+        data_script = f"<script type='application/json' id='pdu-theme-picker-data'>{safe_json}</script>"
+        return f"<{self.tag} {attrs} data-pdu-theme-picker='true'>{title_html}{''.join(buttons)}{mode_btn}{data_script}</{self.tag}>"

@@ -727,6 +727,15 @@
                 } else if (e.target.closest('[data-pdu-command-close="true"]')) {
                     e.preventDefault();
                     closeCommand();
+                } else {
+                    var cmdItem = e.target.closest('.pdu-command-item');
+                    if (cmdItem) {
+                        var cmdHref = cmdItem.getAttribute('data-pdu-command-href');
+                        closeCommand();
+                        if (cmdHref) {
+                            window.location.href = cmdHref;
+                        }
+                    }
                 }
             });
 
@@ -2262,8 +2271,147 @@
                         }
                         syncSortableOrder(parentList);
                     }
+                    return;
+                }
+                // PromptChips 0ms fill + optional auto-submit
+                var chipEl = evt.target && evt.target.closest ? evt.target.closest('[data-pdu-prompt-chip]') : null;
+                if (chipEl) {
+                    var chipText = chipEl.getAttribute('data-pdu-prompt-chip') || '';
+                    var targetId = chipEl.getAttribute('data-pdu-chip-target') || '';
+                    var submitId = chipEl.getAttribute('data-pdu-chip-submit') || '';
+                    var autoSub = chipEl.getAttribute('data-pdu-chip-auto-submit') === 'true';
+                    var inpEl = targetId ? document.getElementById(targetId) : null;
+                    if (!inpEl) {
+                        var scopeBox = chipEl.closest('[id^="chat-"], form, .pdu-card, main, body');
+                        if (scopeBox) inpEl = scopeBox.querySelector('.chat-input, textarea, input[type="text"], input:not([type])');
+                    }
+                    if (inpEl) {
+                        inpEl.value = chipText;
+                        inpEl.dispatchEvent(new Event('input', { bubbles: true }));
+                        inpEl.focus();
+                    }
+                    if (autoSub && !chipEl.hasAttribute('hx-post')) {
+                        var subBtn = submitId ? document.getElementById(submitId) : null;
+                        if (!subBtn) {
+                            var scope2 = chipEl.closest('[id^="chat-"], form, main, body');
+                            if (scope2) subBtn = scope2.querySelector('[id$="-send-btn"], button[type="submit"]');
+                        }
+                        if (subBtn) subBtn.click();
+                    }
+                    return;
+                }
+                // Live ThemePicker swatch & Dark-mode button
+                var swatchBtn = evt.target && evt.target.closest ? evt.target.closest('[data-pdu-theme-swatch]') : null;
+                if (swatchBtn && window.PyDataUI && window.PyDataUI.setPalette) {
+                    window.PyDataUI.setPalette(swatchBtn.getAttribute('data-pdu-theme-swatch'));
+                    return;
+                }
+                var modeToggleBtn = evt.target && evt.target.closest ? evt.target.closest('[data-pdu-theme-toggle]') : null;
+                if (modeToggleBtn && !modeToggleBtn.getAttribute('onclick')) {
+                    var htmlRoot = document.documentElement;
+                    var nowDark = htmlRoot.classList.toggle('dark');
+                    htmlRoot.setAttribute('data-theme', nowDark ? 'dark' : 'light');
+                    try { localStorage.setItem('pdu-theme', nowDark ? 'dark' : 'light'); } catch (e) {}
+                    if (window.PyDataUI && window.PyDataUI._reapplySavedPalette) {
+                        window.PyDataUI._reapplySavedPalette();
+                    }
+                    return;
                 }
             });
+
+            // 21. Client-side 0ms Live ThemePicker + Stacked Toast API
+            function readThemePickerData() {
+                var el = document.getElementById('pdu-theme-picker-data');
+                if (!el) return null;
+                try { return JSON.parse(el.textContent || '{}'); } catch (e) { return null; }
+            }
+            function applyThemeVars(paletteName, opts) {
+                var data = readThemePickerData();
+                if (!data || !data.themes || !data.themes[paletteName]) return false;
+                var info = data.themes[paletteName];
+                var htmlEl = document.documentElement;
+                if (!(opts && opts.preserveMode)) {
+                    var wantDark = info.default_mode === 'dark';
+                    htmlEl.classList.toggle('dark', wantDark);
+                    htmlEl.setAttribute('data-theme', wantDark ? 'dark' : 'light');
+                    try { localStorage.setItem('pdu-theme', wantDark ? 'dark' : 'light'); } catch (e) {}
+                }
+                var isDark = htmlEl.classList.contains('dark');
+                var tokens = isDark ? (info.dark || {}) : (info.light || {});
+                for (var k in tokens) {
+                    if (Object.prototype.hasOwnProperty.call(tokens, k)) {
+                        htmlEl.style.setProperty(k, tokens[k]);
+                    }
+                }
+                var surfName = info.surface_style || 'default';
+                var surfCss = (data.surfaces && data.surfaces[surfName]) ? data.surfaces[surfName] : '';
+                var styleTag = document.getElementById('pdu-theme-surface-live');
+                if (!styleTag) {
+                    styleTag = document.createElement('style');
+                    styleTag.id = 'pdu-theme-surface-live';
+                    document.head.appendChild(styleTag);
+                }
+                styleTag.textContent = surfCss;
+                var btns = document.querySelectorAll('[data-pdu-theme-swatch]');
+                for (var b = 0; b < btns.length; b++) {
+                    btns[b].classList.toggle('active', btns[b].getAttribute('data-pdu-theme-swatch') === paletteName);
+                }
+                try { localStorage.setItem('pdu-palette', paletteName); } catch (e) {}
+                window.dispatchEvent(new CustomEvent('pdu:theme-change', { detail: { palette: paletteName, mode: isDark ? 'dark' : 'light' } }));
+                return true;
+            }
+            window.PyDataUI.setPalette = function (name) {
+                return applyThemeVars(String(name || '').trim().toLowerCase(), { preserveMode: false });
+            };
+            window.PyDataUI._reapplySavedPalette = function () {
+                try {
+                    var cur = localStorage.getItem('pdu-palette');
+                    if (cur) applyThemeVars(cur, { preserveMode: true });
+                } catch (e) {}
+            };
+            window.PyDataUI.toast = function (message, opts) {
+                var cfg = opts || {};
+                var variant = cfg.variant || 'info';
+                var duration = typeof cfg.duration === 'number' ? cfg.duration : 3200;
+                var stack = document.getElementById('pdu-toast-stack');
+                if (!stack) {
+                    stack = document.createElement('div');
+                    stack.id = 'pdu-toast-stack';
+                    stack.className = 'pdu-toast-stack';
+                    document.body.appendChild(stack);
+                }
+                var dotColors = { success: '#10b981', error: '#ef4444', warning: '#f59e0b', info: 'var(--pdu-color-primary, #3b82f6)' };
+                var el = document.createElement('div');
+                el.className = 'pdu-toast pdu-toast-' + variant;
+                el.setAttribute('role', 'status');
+                var dot = document.createElement('span');
+                dot.className = 'inline-block w-2 h-2 rounded-full shrink-0';
+                dot.style.backgroundColor = dotColors[variant] || dotColors.info;
+                var txt = document.createElement('div');
+                txt.className = 'pdu-toast-message text-sm font-medium';
+                txt.textContent = String(message || '');
+                var cls = document.createElement('button');
+                cls.type = 'button';
+                cls.className = 'pdu-toast-close';
+                cls.setAttribute('aria-label', 'Dismiss notification');
+                cls.innerHTML = '&times;';
+                cls.onclick = function () { el.remove(); };
+                el.appendChild(dot);
+                el.appendChild(txt);
+                el.appendChild(cls);
+                stack.appendChild(el);
+                if (duration > 0) {
+                    setTimeout(function () { if (el.parentNode) el.remove(); }, duration);
+                }
+                return el;
+            };
+            (function restoreInitialPalette() {
+                if (!document.getElementById('pdu-theme-picker-data')) return;
+                try {
+                    var savedPal = localStorage.getItem('pdu-palette');
+                    if (savedPal) applyThemeVars(savedPal, { preserveMode: true });
+                } catch (e) {}
+            })();
             initRichClientWidgets(document);
 
             function syncActiveNav(activeLink, href) {

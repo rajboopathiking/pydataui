@@ -364,3 +364,141 @@ class Chat(Component):
   setTimeout(scrollChat, 200);
 }})();
 </script>'''
+
+
+class ThinkingBlock(Component):
+    """
+    Collapsible AI reasoning / chain-of-thought block inspired by Claude / Perplexity UI.
+
+    Usage::
+
+        ThinkingBlock(
+            summary="Analyzed 4 tables in 1.2s",
+            steps=["Scanned schema", "Joined transactions", "Verified totals"],
+        )
+    """
+    tag = "details"
+
+    def __init__(
+        self,
+        *children,
+        summary: str = "Thinking...",
+        steps: Optional[List[str]] = None,
+        default_open: bool = False,
+        status: str = "done",
+        **props,
+    ):
+        super().__init__(*children, **props)
+        self.summary = summary
+        self.steps = steps or []
+        self.default_open = bool(default_open)
+        self.status = status
+
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + ["pdu-thinking", "my-3", "text-sm"]
+
+    def render(self, state_snapshot: Optional[Dict[str, Any]] = None) -> str:
+        if state_snapshot is None:
+            state_snapshot = {}
+        if self.default_open:
+            self.props["open"] = True
+        attrs = self._build_attrs(state_snapshot)
+        summary_txt = html.escape(str(self._resolve_value(self.summary, state_snapshot) or "Thinking..."))
+
+        if self.status == "streaming":
+            status_dot = "<span class='inline-block w-2 h-2 rounded-full bg-primary animate-pulse shrink-0'></span>"
+        else:
+            status_dot = (
+                "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' "
+                "class='text-primary shrink-0'><polyline points='20 6 9 17 4 12'/></svg>"
+            )
+        chevron = (
+            "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' "
+            "class='pdu-thinking-chevron ml-auto text-muted-foreground transition-transform shrink-0'><polyline points='9 18 15 12 9 6'/></svg>"
+        )
+
+        steps_html = ""
+        if self.steps:
+            items = "".join(
+                f"<li class='text-xs text-muted-foreground py-0.5 flex items-start gap-2'>"
+                f"<span class='text-primary font-mono'>•</span><span>{html.escape(str(s))}</span></li>"
+                for s in self.steps
+            )
+            steps_html = f"<ul class='list-none m-0 p-0 space-y-1'>{items}</ul>"
+
+        children_html = self._render_children(state_snapshot)
+        body_inner = f"{steps_html}{children_html}"
+
+        return (
+            f"<{self.tag} {attrs}>"
+            f"<summary class='flex items-center gap-2.5 px-3.5 py-2.5 font-medium text-foreground select-none'>"
+            f"{status_dot}<span>{summary_txt}</span>{chevron}"
+            f"</summary>"
+            f"<div class='px-4 pb-3 pt-1 border-t border-border/60 space-y-2 text-xs text-muted-foreground'>{body_inner}</div>"
+            f"</{self.tag}>"
+        )
+
+
+class PromptChips(Component):
+    """
+    Clickable AI suggestion pills that populate a target input/chat field in 0ms.
+
+    Usage::
+
+        PromptChips(
+            ["Summarize Q4 revenue", "Compare top 5 regions", "Flag anomalies"],
+            target_input_id="my-chat-input",
+        )
+    """
+    tag = "div"
+
+    def __init__(
+        self,
+        prompts: List[str],
+        target_input_id: Optional[str] = None,
+        submit_target_id: Optional[str] = None,
+        fill_only: bool = False,
+        on_select: Optional[Any] = None,
+        **props,
+    ):
+        super().__init__(**props)
+        self.prompts = prompts or []
+        self.target_input_id = target_input_id
+        self.submit_target_id = submit_target_id
+        self.fill_only = bool(fill_only)
+        self.on_select = on_select
+
+    def _get_classes(self) -> List[str]:
+        return super()._get_classes() + ["pdu-prompt-chips", "flex", "flex-wrap", "gap-2", "my-2"]
+
+    def render(self, state_snapshot: Optional[Dict[str, Any]] = None) -> str:
+        if state_snapshot is None:
+            state_snapshot = {}
+        attrs = self._build_attrs(state_snapshot)
+        chips: List[str] = []
+        target_js = html.escape(self.target_input_id or "", quote=True)
+        submit_js = html.escape(self.submit_target_id or "", quote=True)
+        auto_submit = "false" if self.fill_only else "true"
+
+        for idx, p in enumerate(self.prompts):
+            txt = str(p)
+            esc_txt = html.escape(txt, quote=True)
+            data_attrs = (
+                f"data-pdu-prompt-chip='{esc_txt}' "
+                f"data-pdu-chip-target='{target_js}' "
+                f"data-pdu-chip-submit='{submit_js}' "
+                f"data-pdu-chip-auto-submit='{auto_submit}'"
+            )
+            ev_attrs = ""
+            if callable(self.on_select):
+                ev_name = f"on_chip_{self.id}_{idx}"
+                if hasattr(self, "_event_props"):
+                    self._event_props[ev_name] = self.on_select
+                ev_attrs = f" hx-post='/_pdu/event/{self.id}/{ev_name}' hx-swap='none' hx-vals='{{\"value\": \"{esc_txt}\"}}'"
+            chips.append(
+                f"<button type='button' class='pdu-chip' {data_attrs}{ev_attrs}>"
+                f"<span class='text-primary' aria-hidden='true'>✦</span>"
+                f"<span>{html.escape(txt)}</span>"
+                f"</button>"
+            )
+        return f"<{self.tag} {attrs}>{''.join(chips)}</{self.tag}>"

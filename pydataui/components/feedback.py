@@ -251,18 +251,44 @@ class Toast(Component):
         attrs = self._build_attrs(state_snapshot)
         msg = escape_html(str(self._resolve_value(self.message, state_snapshot)))
         
-        # Adding a bit of inline script for duration removal is standard if pure CSS is not used
-        script = f"<script>setTimeout(function(){{ document.getElementById('{self.id}').remove(); }}, {self.duration});</script>" if self.duration > 0 else ""
+        dot_colors = {
+            'success': '#10b981',
+            'error': '#ef4444',
+            'danger': '#ef4444',
+            'warning': '#f59e0b',
+            'info': 'var(--pdu-color-primary, #3b82f6)',
+        }
+        dot = dot_colors.get(self.variant, 'var(--pdu-color-primary, #3b82f6)')
+        script = (
+            f"<script>setTimeout(function(){{ var el=document.getElementById('{self.id}'); "
+            f"if(el) el.remove(); }}, {self.duration});</script>"
+        ) if self.duration > 0 else ""
         
-        return f"<{self.tag} {attrs}><div class='pdu-toast-message'>{msg}</div><button class='pdu-toast-close' onclick='this.parentElement.remove()'>&times;</button></{self.tag}>{script}"
+        return (
+            f"<{self.tag} {attrs} role='status' aria-live='polite'>"
+            f"<span class='inline-block w-2 h-2 rounded-full shrink-0' style='background-color:{dot};'></span>"
+            f"<div class='pdu-toast-message text-sm font-medium'>{msg}</div>"
+            f"<button type='button' class='pdu-toast-close' aria-label='Dismiss notification' "
+            f"onclick='var t=this.closest(\".pdu-toast\");if(t)t.remove();'>&times;</button>"
+            f"</{self.tag}>{script}"
+        )
+
+_EMPTY_SVGS = {
+    'search': '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+    'inbox': '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+    'folder': '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
+    'chart': '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>',
+    'default': '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10"/><path d="M7 13h6"/></svg>',
+}
 
 class Empty(Component):
     tag = 'div'
-    def __init__(self, title='No data', description=None, icon=None, *children, **props):
+    def __init__(self, title='No data', description=None, icon=None, preset: Optional[str] = None, *children, **props):
         super().__init__(*children, **props)
         self.title = title
         self.description = description
         self.icon = icon
+        self.preset = preset
         
     def _get_classes(self) -> List[str]:
         return super()._get_classes() + ['pdu-empty']
@@ -274,6 +300,10 @@ class Empty(Component):
         parts = []
         if self.icon:
             parts.append(f"<div class='pdu-empty-icon'>{self.icon}</div>")
+        else:
+            svg_key = str(self.preset or 'default').strip().lower()
+            svg_icon = _EMPTY_SVGS.get(svg_key, _EMPTY_SVGS['default'])
+            parts.append(f"<div class='pdu-empty-icon' aria-hidden='true'>{svg_icon}</div>")
             
         if self.title:
             t = escape_html(str(self._resolve_value(self.title, state_snapshot)))

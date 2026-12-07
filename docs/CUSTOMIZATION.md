@@ -984,7 +984,7 @@ pdu.set_page_config(title="Nocturne Monitor", theme="midnight_ink")
 
 Traditional Python UI tools like **Streamlit** and **Gradio** mostly look flat and repetitive because every theme swaps a single primary hex color without changing **borders, shadows, button physics, surface blur, or typography contrast**.
 
-PyDataUI includes **12 additional modern frontend themes** featuring automatic **structural surface profiles** (`brutalist`, `elevated`, `glass`) across both **Track 1 (`pdu.set_page_config(theme=...)`)** and **Track 2 (`App(theme=...)` / `App(palette=...)`)** — giving Python developers **42 built-in themes total** (`22` curated studios + `20` Tailwind presets) with zero custom CSS required.
+PyDataUI includes **22 additional modern frontend themes** featuring automatic **structural surface profiles** (`brutalist`, `elevated`, `glass`) across both **Track 1 (`pdu.set_page_config(theme=...)`)** and **Track 2 (`App(theme=...)` / `App(palette=...)`)** — giving Python developers **52 built-in themes total** (`32` curated studios + `20` Tailwind presets) with zero custom CSS required.
 
 ![Popular Frontend Themes Overview: GitDiagram, Neo-Brutalist, SaaS Flagships & Glassmorphism](assets/themes/theme_popular_collage.png)
 
@@ -1133,3 +1133,95 @@ pdu.set_page_config(title="AI Workspace", theme="aurora_glass")
 ```
 
 ![Aurora Frosted Glass Theme Screenshot](assets/themes/theme_aurora_glass.png)
+
+---
+
+## 13. Modern AI & Developer Tool Themes + High-Appeal UI Components (`v2.26.0`)
+
+PyDataUI adds **10 more flagship Modern UI themes** tailored for AI apps, developer workspaces, design tools, and cyberpunk neo-brutalist launches — all captured below directly with headless Chromium (`32` curated studio themes, `52` built-in themes total).
+
+![10 New Modern UI Studio Themes Collage](assets/themes/theme_modern_collage.png)
+
+### Modern UI Themes Index
+
+| Theme Name | Inspiration & Surface Profile | Default Mode | Primary Accent | Activate in 1 Line |
+| :--- | :--- | :--- | :--- | :--- |
+| `raycast` | **Raycast** macOS Launcher | Dark | `#FF6363` Coral | `pdu.set_page_config(theme="raycast")` |
+| `cursor` | **Cursor** IDE Slate | Dark | `#60A5FA` Cobalt | `pdu.set_page_config(theme="cursor")` |
+| `notion` | **Notion** Clean Workspace | Light | `#2383E2` Notion Blue | `pdu.set_page_config(theme="notion")` |
+| `figma` | **Figma** Multiplayer Canvas | Light | `#0D99FF` Canvas Blue | `pdu.set_page_config(theme="figma")` |
+| `openai` | **OpenAI** Studio Clean | Light | `#10A37F` Studio Emerald | `pdu.set_page_config(theme="openai")` |
+| `perplexity` | **Perplexity** Answer Teal | Light | `#20808D` Editorial Teal | `pdu.set_page_config(theme="perplexity")` |
+| `arc` | **Arc** Pastel Glass (`glass`) | Light | `#7C3AED` Pastel Iris | `pdu.set_page_config(theme="arc")` |
+| `mintlify` | **Mintlify** Docs Emerald | Light | `#0D9373` Emerald Mint | `pdu.set_page_config(theme="mintlify")` |
+| `monokai` | **Monokai Pro** Retro Studio | Dark | `#FFD866` Amber Gold | `pdu.set_page_config(theme="monokai")` |
+| `cyber_neo` | **Cyber Yellow** Brutalist (`brutalist`) | Light | `#FACC15` Voltage Yellow | `pdu.set_page_config(theme="cyber_neo")` |
+
+### Individual Screenshots (Modern AI & Dev Flagships)
+
+#### 23. `raycast` — Raycast Obsidian Launcher
+
+![Raycast Obsidian Theme Screenshot](assets/themes/theme_raycast.png)
+
+#### 24. `cursor` — Cursor IDE Slate
+
+![Cursor IDE Slate Theme Screenshot](assets/themes/theme_cursor.png)
+
+#### 25. `notion` — Notion Clean Workspace
+
+![Notion Clean Workspace Theme Screenshot](assets/themes/theme_notion.png)
+
+#### 26. `figma` — Figma Multiplayer Canvas
+
+![Figma Multiplayer Theme Screenshot](assets/themes/theme_figma.png)
+
+#### 27. `openai` — OpenAI Studio
+
+![OpenAI Studio Theme Screenshot](assets/themes/theme_openai.png)
+
+#### 28. `perplexity` — Perplexity Answer Teal
+
+![Perplexity Answer Teal Theme Screenshot](assets/themes/theme_perplexity.png)
+
+#### 29. `arc` — Arc Pastel Frosted Glass
+
+![Arc Pastel Glass Theme Screenshot](assets/themes/theme_arc.png)
+
+#### 30. `mintlify` — Mintlify Docs Emerald
+
+![Mintlify Docs Emerald Theme Screenshot](assets/themes/theme_mintlify.png)
+
+#### 31. `monokai` — Monokai Pro Studio
+
+![Monokai Pro Studio Theme Screenshot](assets/themes/theme_monokai.png)
+
+#### 32. `cyber_neo` — Cyber Yellow Brutalist
+
+![Cyber Yellow Brutalist Theme Screenshot](assets/themes/theme_cyber_neo.png)
+
+---
+
+### High-Appeal UI Primitives & 0 ms Live `ThemePicker` (`v2.26.0`)
+
+Beyond color themes, PyDataUI ships **zero-round-trip interactive UI building blocks** that work identically in Track 1 (`pdu.*`) and Track 2 (`App`):
+
+![Modern UI Primitives + Live ThemePicker Screenshot](assets/themes/ui_showcase_components.png)
+
+```python
+import pydataui as pdu
+
+pdu.set_page_config(title="AI Workbench", theme="claude")
+pdu.theme_picker()  # 0 ms instant live palette switcher (persists localStorage 'pdu-palette')
+pdu.command_palette(items=[{"label": "Switch to Raycast", "shortcut": "G R"}])  # ⌘K trigger + modal
+
+with pdu.bento_grid(columns=3):
+    with pdu.bento_card(title="AI Reasoning", badge="AI Native", col_span=2):
+        pdu.thinking(
+            summary="Reasoned across 3 tables in 0.9s",
+            steps=["Scanned Parquet schema", "Verified aggregations"],
+            default_open=True,
+        )
+        pdu.prompt_chips(["Summarize Q4 anomalies", "Compare APAC vs EU"], fill_only=True)
+    with pdu.bento_card(title="Empty Preset", badge="SVG Built-in"):
+        pdu.empty("No matching alerts", preset="search")  # 'search' | 'inbox' | 'folder' | 'chart'
+```

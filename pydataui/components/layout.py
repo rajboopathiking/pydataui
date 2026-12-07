@@ -371,3 +371,100 @@ class Wrap(Flex):
     """Flexbox with wrap."""
     def __init__(self, *children, gap='md', **props):
         super().__init__(*children, wrap='wrap', gap=gap, **props)
+
+
+class BentoGrid(Component):
+    """Responsive Bento showcase grid container supporting spanned BentoCard tiles."""
+    tag = 'div'
+
+    def __init__(self, *children, columns: int = 3, gap: str = '1rem', **props):
+        super().__init__(*children, **props)
+        try:
+            cols = max(1, min(4, int(columns)))
+        except (TypeError, ValueError):
+            cols = 3
+        self.columns = cols
+        self.gap = gap
+
+    def _get_classes(self) -> List[str]:
+        col_cls = {
+            1: 'md:grid-cols-1',
+            2: 'md:grid-cols-2',
+            3: 'md:grid-cols-3',
+            4: 'md:grid-cols-4',
+        }.get(self.columns, 'md:grid-cols-3')
+        return super()._get_classes() + ['pdu-bento-grid', 'grid', 'grid-cols-1', col_cls]
+
+    def _get_style_string(self) -> str:
+        s = super()._get_style_string()
+        return f"{s} gap: {self.gap};".strip()
+
+
+class BentoCard(Component):
+    """Feature / metric card sized cleanly inside BentoGrid with optional col/row span."""
+    tag = 'div'
+
+    def __init__(
+        self,
+        *children,
+        title: Optional[str] = None,
+        subtitle: Optional[str] = None,
+        badge: Optional[str] = None,
+        icon: Optional[str] = None,
+        col_span: int = 1,
+        row_span: int = 1,
+        href: Optional[str] = None,
+        **props,
+    ):
+        super().__init__(*children, **props)
+        self.title = title
+        self.subtitle = subtitle
+        self.badge = badge
+        self.icon = icon
+        self.col_span = col_span
+        self.row_span = row_span
+        self.href = href
+        if self.href:
+            self.tag = 'a'
+            self.props.setdefault('href', self.href)
+
+    def _get_classes(self) -> List[str]:
+        classes = super()._get_classes() + ['pdu-bento-card', 'p-5', 'flex', 'flex-col', 'justify-between', 'gap-3']
+        if self.col_span == 2:
+            classes.append('md:col-span-2')
+        elif self.col_span >= 3:
+            classes.append('md:col-span-3')
+        if self.row_span >= 2:
+            classes.append('md:row-span-2')
+        if self.href:
+            classes.append('no-underline')
+        return classes
+
+    def render(self, state_snapshot: Optional[Any] = None) -> str:
+        if self.hidden:
+            return ''
+        if state_snapshot is None:
+            state_snapshot = {}
+        attrs = self._build_attrs(state_snapshot)
+        children_html = self._render_children(state_snapshot)
+
+        header_bits = []
+        if self.icon or self.badge:
+            icon_h = f"<span class='text-lg leading-none'>{escape_html(str(self.icon))}</span>" if self.icon else ""
+            badge_h = (
+                f"<span class='inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium "
+                f"bg-primary/10 text-primary border border-border'>{escape_html(str(self.badge))}</span>"
+            ) if self.badge else ""
+            header_bits.append(f"<div class='flex items-center justify-between gap-2'>{icon_h}{badge_h}</div>")
+        if self.title:
+            header_bits.append(
+                f"<h3 class='font-semibold text-base tracking-tight text-foreground'>{escape_html(str(self._resolve_value(self.title, state_snapshot)))}</h3>"
+            )
+        if self.subtitle:
+            header_bits.append(
+                f"<p class='text-xs text-muted-foreground leading-relaxed'>{escape_html(str(self._resolve_value(self.subtitle, state_snapshot)))}</p>"
+            )
+
+        header_html = f"<div class='flex flex-col gap-1.5'>{''.join(header_bits)}</div>" if header_bits else ""
+        body_html = f"<div class='pdu-bento-body'>{children_html}</div>" if children_html else ""
+        return f"<{self.tag} {attrs}>{header_html}{body_html}</{self.tag}>"

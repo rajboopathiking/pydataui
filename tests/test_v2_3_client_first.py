@@ -658,9 +658,19 @@ async def test_phase6_claude_and_curated_editorial_themes():
         "tokyo_night",
         "dracula",
         "aurora_glass",
+        "raycast",
+        "cursor",
+        "notion",
+        "figma",
+        "openai",
+        "perplexity",
+        "arc",
+        "mintlify",
+        "monokai",
+        "cyber_neo",
     ]
     themes_meta = list_themes()
-    assert len(themes_meta) == 22
+    assert len(themes_meta) == 32
     for name in expected_curated:
         assert name in CURATED_THEMES
         assert name in themes_meta
@@ -722,5 +732,137 @@ async def test_phase6_claude_and_curated_editorial_themes():
     pdu.set_page_config(title="T1 Claude Dark", theme="claude", dark_mode=True)
     assert pdu.get_app().config.palette == "claude"
     assert pdu.get_app().config.theme == "dark"
+    pdu.reset()
+
+    # v2.26.0 Modern UI themes: Raycast dark default, Arc glassmorphism, Cyber Neo brutalist
+    app_ray = App(title="Raycast Mode", theme="raycast", auto_discover=False)
+    assert app_ray.config.theme == "dark"
+    assert "#FF6363" in _resolve_theme_css("raycast")
+    assert "backdrop-filter: blur" in _resolve_theme_css("arc")
+    assert "6px 6px 0px 0px #09090B" in _resolve_theme_css("cyber_neo")
+    pdu.set_page_config(title="T1 Cyber", theme="cyber_neo")
+    assert pdu.get_app().config.palette == "cyber_neo"
+    pdu.reset()
+
+
+@pytest.mark.anyio
+async def test_phase7_ui_visual_fixes_and_high_appeal_components():
+    import os
+    import json as _json
+    from pydataui import (
+        BentoCard,
+        BentoGrid,
+        Breadcrumb,
+        Drawer,
+        Empty,
+        JSONViewer,
+        Modal,
+        PromptChips,
+        Tab,
+        Tabs,
+        Text,
+        ThemePicker,
+        ThinkingBlock,
+        Toast,
+    )
+
+    css_path = os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "pydataui",
+        "styling",
+        "css",
+        "pydataui.css",
+    )
+    with open(css_path, "r", encoding="utf-8") as f:
+        css_text = f.read()
+
+    # 1. Breadcrumb must not double-inject '/' via CSS ::after
+    assert ".pdu-breadcrumb-item::after { content: '/';" not in css_text
+    bc_html = Breadcrumb(items=[{"label": "Home", "href": "/"}, {"label": "Docs"}]).render({})
+    assert "pdu-breadcrumb-separator" in bc_html
+
+    # 2. Offline .hidden rule must override .flex/.grid display rules, and line Tabs have underline styles
+    assert css_text.index(".grid { display: grid; }") < css_text.index(".hidden { display: none; }")
+    assert ".pdu-tabs-nav" in css_text
+    assert ".pdu-tab-btn.pdu-tab-active" in css_text
+    t_html = Tabs(Tab("One", Text("A")), Tab("Two", Text("B")), variant="line").render({})
+    assert "pdu-tabs-nav" in t_html
+    assert "pdu-tab-active" in t_html
+
+    # 3. Modal & Drawer inherit theme surface custom properties
+    m_html = Modal(Text("Hi"), title="Modal", is_open=True).render({})
+    d_html = Drawer(Text("Hi"), title="Drawer", is_open=True).render({})
+    assert "var(--pdu-color-card" in m_html
+    assert "var(--radius" in m_html
+    assert "var(--pdu-shadow-card" in m_html
+    assert "var(--pdu-color-card" in d_html
+
+    # 4. Toast uses null-safe remove and SVG ThemeToggle renders without emoji
+    toast_html = Toast("Saved", duration=2000).render({})
+    assert "if(el) el.remove()" in toast_html
+
+    # 5. Empty SVG presets + JSONViewer theme-aware copy bar
+    empty_html = Empty("Nothing found", preset="search").render({})
+    assert "<svg" in empty_html and "pdu-empty-icon" in empty_html
+    jv_html = JSONViewer({"status": "ok"}).render({})
+    assert "pdu-json-viewer" in jv_html and "Copy" in jv_html and "var(--pdu-color-input" in jv_html
+
+    # 6. ThemePicker emits 0ms JSON token payload ONLY when used
+    app_plain = App(title="Plain", auto_discover=False)
+
+    @app_plain.page("/")
+    def plain_home():
+        return Text("No picker here")
+
+    _, plain_html, _ = await app_plain._engine.dispatch_request("GET", "/", "", {}, "")
+    assert "pdu-theme-picker-data" not in plain_html
+
+    tp_html = ThemePicker(presets=["claude", "raycast", "arc", "cyber_neo"]).render({})
+    assert "data-pdu-theme-picker='true'" in tp_html
+    assert "pdu-theme-picker-data" in tp_html
+    json_slice = tp_html.split("id='pdu-theme-picker-data'>", 1)[1].split("</script>", 1)[0]
+    parsed = _json.loads(json_slice)
+    assert set(parsed["themes"].keys()) == {"claude", "raycast", "arc", "cyber_neo"}
+    assert "brutalist" in parsed["surfaces"] and "glass" in parsed["surfaces"]
+
+    # 7. BentoGrid, ThinkingBlock, PromptChips & Track 1 wrappers (including responsive sidebar & SVG toggle)
+    bento_html = BentoGrid(
+        BentoCard(
+            ThinkingBlock(summary="Checked 2 tables", steps=["Step A", "Step B"]),
+            PromptChips(["Summarize", "Export"], fill_only=True),
+            title="Tile 1",
+            badge="Beta",
+            col_span=2,
+        ),
+        columns=3,
+    ).render({})
+    assert "pdu-bento-grid" in bento_html and "md:col-span-2" in bento_html
+    assert "pdu-thinking" in bento_html and "data-pdu-prompt-chip=" in bento_html
+
+    pdu.reset()
+    pdu.set_page_config(title="T1 Showcase", theme="raycast")
+    with pdu.sidebar():
+        pdu.theme_toggle()
+        pdu.theme_picker(presets=["raycast", "claude"])
+    pdu.command_palette(items=[{"label": "Go Home", "href": "/", "shortcut": "G H"}])
+    with pdu.bento_grid(columns=2):
+        with pdu.bento_card(title="Trace", col_span=2):
+            pdu.thinking(summary="Done", steps=["Loaded metrics"])
+            pdu.prompt_chips(["Drill down"])
+    with pdu.tabs(["A", "B"], variant="line")[0]:
+        pdu.toast("Ready", variant="success")
+
+    t1_app = pdu.get_app()
+    s1, t1_html, _ = await t1_app._engine.dispatch_request("GET", "/", "", {}, "")
+    assert s1 == 200
+    assert "🌓" not in t1_html
+    assert "pdu-dx-mobile-toggle" in t1_html
+    assert "flex-direction: row !important" not in t1_html
+    assert "pdu-tabs-nav" in t1_html
+    assert "data-pdu-command-trigger='true'" in t1_html
+    assert "data-pdu-command-dialog=\"true\"" in t1_html
+    assert "data-pdu-theme-picker='true'" in t1_html
+    assert "pdu-bento-grid" in t1_html
+    assert "pdu-toast-success" in t1_html
     pdu.reset()
 

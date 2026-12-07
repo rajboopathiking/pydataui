@@ -3,7 +3,7 @@ import importlib
 import sys
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__version__ = '2.25.0'
+__version__ = '2.26.0'
 
 # Mapping of exported symbol names to (submodule_relative_path, attribute_name).
 # If attribute_name is None, the submodule itself is returned.
@@ -28,6 +28,8 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'Spacer': ('.components.layout', 'Spacer'),
     'Container': ('.components.layout', 'Container'),
     'Box': ('.components.layout', 'Box'),
+    'BentoGrid': ('.components.layout', 'BentoGrid'),
+    'BentoCard': ('.components.layout', 'BentoCard'),
     'Stack': ('.components.layout', 'Stack'),
     'Center': ('.components.layout', 'Center'),
     'HStack': ('.components.layout', 'HStack'),
@@ -133,6 +135,7 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'Breadcrumb': ('.components.navigation', 'Breadcrumb'),
     'Tabs': ('.components.navigation', 'Tabs'),
     'Tab': ('.components.navigation', 'Tab'),
+    'ThemePicker': ('.components.navigation', 'ThemePicker'),
     'Pagination': ('.components.navigation', 'Pagination'),
     'Menu': ('.components.navigation', 'Menu'),
 
@@ -155,6 +158,14 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'breadcrumb': ('.dx', 'breadcrumb'),
     'hero': ('.dx', 'hero'),
     'marquee': ('.dx', 'marquee'),
+    'theme_picker': ('.dx', 'theme_picker'),
+    'command_palette': ('.dx', 'command_palette'),
+    'bento_grid': ('.dx', 'bento_grid'),
+    'bento_card': ('.dx', 'bento_card'),
+    'thinking': ('.dx', 'thinking'),
+    'prompt_chips': ('.dx', 'prompt_chips'),
+    'ThinkingBlock': ('.components.advanced', 'ThinkingBlock'),
+    'PromptChips': ('.components.advanced', 'PromptChips'),
     'fragment': ('.dx', 'fragment'),
     'suspense': ('.dx', 'suspense'),
     'live_channel': ('.dx', 'live_channel'),
@@ -304,6 +315,14 @@ _LAZY_IMPORTS: Dict[str, Tuple[str, str | None]] = {
     'chat': ('.dx', 'chat'),
     'hero': ('.dx', 'hero'),
     'marquee': ('.dx', 'marquee'),
+    'theme_picker': ('.dx', 'theme_picker'),
+    'command_palette': ('.dx', 'command_palette'),
+    'bento_grid': ('.dx', 'bento_grid'),
+    'bento_card': ('.dx', 'bento_card'),
+    'thinking': ('.dx', 'thinking'),
+    'prompt_chips': ('.dx', 'prompt_chips'),
+    'ThinkingBlock': ('.components.advanced', 'ThinkingBlock'),
+    'PromptChips': ('.components.advanced', 'PromptChips'),
     'card': ('.dx', 'card'),
     'row': ('.dx', 'row'),
     'column': ('.dx', 'column'),
@@ -532,13 +551,13 @@ if TYPE_CHECKING:
         create_session_store, create_auth_store
     )
     from .components.base import Component, RawHtml, Html
-    from .components.advanced import Markdown, CodeEditor, Chat
-    from .components.layout import Row, Col, Grid, Spacer, Container, Box, HStack, VStack, Card, Divider, Flex
+    from .components.advanced import Markdown, CodeEditor, Chat, ThinkingBlock, PromptChips
+    from .components.layout import Row, Col, Grid, Spacer, Container, Box, BentoGrid, BentoCard, HStack, VStack, Card, Divider, Flex
     from .components.typography import Heading, Text, Paragraph, Link, Code, Blockquote, Label
     from .components.forms import Button, Input, TextArea, Select, Checkbox, Combobox, Radio, RadioGroup, Switch, Slider, Form, FileUpload
     from .components.data_display import DataTable, Table, Badge, Tag, Stat, KeyValue, Avatar, Tooltip, List, ListItem, SortableList, DescriptionList
     from .components.feedback import Alert, Progress, Spinner, Loader, Skeleton, Toast, Empty
-    from .components.navigation import Accordion, AccordionItem, Navbar, NavLink, Breadcrumb, Tabs, Tab, Pagination, Menu
+    from .components.navigation import Accordion, AccordionItem, Navbar, NavLink, Breadcrumb, Tabs, Tab, ThemePicker, Pagination, Menu
     from .components.overlay import Modal, Drawer, Popover, Dropdown
     from .mount import mount
     from .shell import init_tauri, init_capacitor, open_desktop_window, get_preview_html
@@ -565,7 +584,7 @@ if TYPE_CHECKING:
         migrate, admin, ai_stream, stream_chat, cron, enable_oauth, issue_magic_link,
         canvas, offline_banner,
         wizard, model_viewer, client_toggle,
-        set_page_config, theme_toggle, page, page_link, switch_page, rerun,
+        set_page_config, theme_toggle, theme_picker, command_palette, bento_grid, bento_card, thinking, prompt_chips, page, page_link, switch_page, rerun,
         form, form_submit_button, dialog, status, empty, cache_data, cache_resource, navigation,
         login, logout, is_authenticated, create_user, run, stop,
         get_app, get_fastapi, get_default_app

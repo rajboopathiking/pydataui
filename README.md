@@ -96,11 +96,15 @@ Seven production capabilities landed together, still with **zero Node.js, zero R
 
 ## 🎨 Visual Theme Showcase: One-Line Enterprise Aesthetics
 
-Forget the flat, rigid look of Streamlit and Gradio apps. PyDataUI ships **42 built-in themes (22 curated studios + 20 Tailwind presets)** — including **structural surface profiles** (bold neo-brutalist ink borders & offset block shadows inspired by GitDiagram, VisionOS frosted glassmorphism, Vercel/Linear dark precision, Stripe elevation, and Claude warm classical editorial) in 1 line of Python:
+Forget the flat, rigid look of Streamlit and Gradio apps. PyDataUI ships **52 built-in themes (32 curated studios + 20 Tailwind presets)** — including **structural surface profiles** (bold neo-brutalist ink borders & offset block shadows inspired by GitDiagram & Cyber Yellow, VisionOS/Arc frosted glassmorphism, Raycast/Cursor/Vercel/Linear dark precision, Stripe elevation, Notion/OpenAI/Perplexity/Mintlify clarity, and Claude warm classical editorial) plus a **0 ms live `ThemePicker` (`pdu.theme_picker()`)** in 1 line of Python:
+
+![10 New Modern UI Studio Themes Collage](assets/themes/theme_modern_collage.png)
 
 ![GitDiagram Neo-Brutalist, Silicon Valley & Glassmorphism Themes](assets/themes/theme_popular_collage.png)
 
 ![Claude Editorial & 10 Curated Studio Themes](assets/themes/theme_editorial_collage.png)
+
+![Modern UI Primitives + Live ThemePicker](assets/themes/ui_showcase_components.png)
 
 <div align="center">
 
@@ -116,6 +120,9 @@ Forget the flat, rigid look of Streamlit and Gradio apps. PyDataUI ships **42 bu
 | **`supabase`** *(Emerald Studio)* | Matte Charcoal `#121212` + Signature Emerald `#3ECF8E` | Database Explorers, Auth & API Consoles | `pdu.set_page_config(theme="supabase")` |
 | **`catppuccin` / `tokyo_night` / `dracula`** | Beloved Pastel Mocha (`#CBA6F7`), Storm Blue (`#7AA2F7`), Vampire Orchid (`#BD93F9`) | Code Playgrounds, IDE Tools & Model Evaluators | `pdu.set_page_config(theme="catppuccin")` |
 | **`aurora_glass`** *(Frosted Glass)* | Mesh Gradient Canvas + Frosted `backdrop-filter: blur(18px)` Cards + `#5B5FE8` | VisionOS / Arc-Style AI Workspaces & Consumer Apps | `pdu.set_page_config(theme="aurora_glass")` |
+| **`raycast` / `cursor` / `monokai`** | Raycast Obsidian Coral (`#FF6363`), Cursor Cobalt Slate (`#60A5FA`), Monokai Gold (`#FFD866`) | Command Launchers, IDEs, Code Reviewers | `pdu.set_page_config(theme="raycast")` |
+| **`notion` / `figma` / `openai` / `perplexity` / `mintlify`** | Notion Warm Stone (`#2383E2`), Figma Canvas (`#0D99FF`), OpenAI Emerald (`#10A37F`), Perplexity Teal (`#20808D`), Mintlify Docs (`#0D9373`) | AI Copilots, Knowledge Hubs, Developer Docs | `pdu.set_page_config(theme="perplexity")` |
+| **`arc`** *(Pastel Glass)* & **`cyber_neo`** *(Voltage Brutalist)* | Arc Pastel Iris Glass (`#7C3AED`), High-Voltage Cyber Yellow (`#FACC15` + 6px ink shadow) | Spatial Glass Apps & Bold Hacker Launches | `pdu.set_page_config(theme="cyber_neo")` |
 | **`claude`** *(Warm Classical)* | Warm Parchment `#FAF9F5` + Terracotta Coral `#D97757` + Serif Headings | Editorial AI Copilots, Knowledge Studios, Reading Tools | `pdu.set_page_config(theme="claude")` / `App(theme="claude")` |
 | **`claude_retro`** *(Retro Study)* | Antique Vellum `#F5EFE4` + Sienna `#C85A32` + Library Sage `#4E6E58` | Timeless Web Journals, Research Notes, Classic Docs | `pdu.set_page_config(theme="claude_retro")` |
 | **`paperback` / `matcha` / `espresso`** | Literary Oxblood, Kyoto Washi Matcha (`#3D6E4C`), Cozy Espresso Copper | Long-Form Notebooks, Analytical Studios | `pdu.set_page_config(theme="matcha")` |
@@ -123,7 +130,7 @@ Forget the flat, rigid look of Streamlit and Gradio apps. PyDataUI ships **42 bu
 
 </div>
 
-> Every curated theme includes both a hand-tuned **Light Mode** and **Dark Mode** (toggleable live via `pdu.theme_toggle()`), plus the 20 standard Tailwind palettes (`zinc`, `violet`, `emerald`, etc.). Inspect all 23 real Chromium screenshots in [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
+> Every curated theme includes both a hand-tuned **Light Mode** and **Dark Mode** (switchable in `0 ms` with `pdu.theme_toggle()` or live `pdu.theme_picker()`), plus the 20 standard Tailwind palettes (`zinc`, `violet`, `emerald`, etc.). Inspect all 33 real Chromium screenshots in [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
 
 ![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
 

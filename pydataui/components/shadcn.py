@@ -1450,9 +1450,11 @@ class ShadCommandPalette(Component):
             label = escape_html(it.get('label', ''))
             category = escape_html(it.get('category', 'Actions'))
             shortcut = escape_html(it.get('shortcut', ''))
+            href = escape_html(str(it.get('href', '') or ''))
+            href_attr = f' data-pdu-command-href="{href}"' if href else ''
             sc_badge = f'<kbd class="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">{shortcut}</kbd>' if shortcut else ''
             items_html.append(
-                f'<div class="pdu-command-item relative flex cursor-pointer select-none items-center gap-3 rounded-sm px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground" data-value="{label.lower()}">'
+                f'<div class="pdu-command-item relative flex cursor-pointer select-none items-center gap-3 rounded-sm px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground" data-value="{label.lower()}"{href_attr}>'
                 f'{icon}<span>{label}</span>'
                 f'<span class="ml-auto text-xs text-muted-foreground">{category}</span>{sc_badge}'
                 f'</div>'

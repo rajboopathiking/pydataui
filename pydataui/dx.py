@@ -422,13 +422,26 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
             l_input = preset.get("light_input", "#ffffff")
 
             p_fg = preset.get("primary_fg", "#ffffff")
+            dp = preset.get("dark_primary", p)
+            dph = preset.get("dark_primary_hover", ph)
+            dp_fg = preset.get("dark_primary_fg", p_fg)
             radius_val = preset.get("radius", "0.5rem")
             font_body = preset.get("font_body", "ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif")
             font_heading = preset.get("font_heading", "inherit")
             heading_track = preset.get("heading_tracking", "normal")
+            border_w = preset.get("border_width", "1px")
+            l_sh_card = preset.get("shadow_card", "0 1px 3px 0 rgb(0 0 0 / 0.06)")
+            l_sh_btn = preset.get("shadow_btn", "none")
+            d_sh_card = preset.get("dark_shadow_card", l_sh_card)
+            d_sh_btn = preset.get("dark_shadow_btn", l_sh_btn)
+
+            from .styling.theme import build_surface_style_css as _build_surface_css
+            surface_css = _build_surface_css(theme_clean, preset)
 
             hsl_p = _hex_to_hsl_str(p)
             hsl_p_fg = _hex_to_hsl_str(p_fg)
+            hsl_dp = _hex_to_hsl_str(dp)
+            hsl_dp_fg = _hex_to_hsl_str(dp_fg)
             hsl_a = _hex_to_hsl_str(a)
             hsl_d_bg = _hex_to_hsl_str(d_bg)
             hsl_d_card = _hex_to_hsl_str(d_card)
@@ -463,6 +476,9 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
                 f"  --pdu-font-body: {font_body};\n"
                 f"  --pdu-font-heading: {font_heading};\n"
                 f"  --pdu-heading-tracking: {heading_track};\n"
+                f"  --pdu-border-w: {border_w};\n"
+                f"  --pdu-shadow-card: {l_sh_card};\n"
+                f"  --pdu-shadow-btn: {l_sh_btn};\n"
                 f"  --pdu-color-primary: {p} !important;\n"
                 f"  --pdu-color-primary-hover: {ph} !important;\n"
                 f"  --pdu-color-accent: {a} !important;\n"
@@ -476,9 +492,9 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
                 f"  --pdu-color-input: {l_input} !important;\n"
                 f"}}\n\n"
                 f".dark, [data-theme='dark'] {{\n"
-                f"  --primary: {hsl_p} !important;\n"
-                f"  --primary-foreground: {hsl_p_fg} !important;\n"
-                f"  --ring: {hsl_p} !important;\n"
+                f"  --primary: {hsl_dp} !important;\n"
+                f"  --primary-foreground: {hsl_dp_fg} !important;\n"
+                f"  --ring: {hsl_dp} !important;\n"
                 f"  --accent: {hsl_a} !important;\n"
                 f"  --background: {hsl_d_bg} !important;\n"
                 f"  --card: {hsl_d_card} !important;\n"
@@ -492,8 +508,11 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
                 f"  --pdu-font-body: {font_body};\n"
                 f"  --pdu-font-heading: {font_heading};\n"
                 f"  --pdu-heading-tracking: {heading_track};\n"
-                f"  --pdu-color-primary: {p} !important;\n"
-                f"  --pdu-color-primary-hover: {ph} !important;\n"
+                f"  --pdu-border-w: {border_w};\n"
+                f"  --pdu-shadow-card: {d_sh_card};\n"
+                f"  --pdu-shadow-btn: {d_sh_btn};\n"
+                f"  --pdu-color-primary: {dp} !important;\n"
+                f"  --pdu-color-primary-hover: {dph} !important;\n"
                 f"  --pdu-color-accent: {a} !important;\n"
                 f"  --pdu-color-bg: {d_bg} !important;\n"
                 f"  --pdu-color-bg-secondary: {d_sec} !important;\n"
@@ -544,6 +563,7 @@ def _resolve_theme_css(theme: Union[str, Dict[str, str], Any]) -> str:
                 f"  border-color: var(--pdu-color-border) !important;\n"
                 f"  color: var(--pdu-color-text) !important;\n"
                 f"}}\n"
+                f"{surface_css}\n"
                 f"</style>"
             )
         elif theme.startswith("#"):

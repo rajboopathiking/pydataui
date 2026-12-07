@@ -292,7 +292,11 @@ PALETTES: Dict[str, Dict[str, Dict[str, str]]] = {
 }
 PALETTES['emerald'] = PALETTES['green']
 
-from ..styling.theme import CURATED_THEMES as _CURATED_THEMES, preset_to_shadcn_palette as _preset_to_shadcn
+from ..styling.theme import (
+    CURATED_THEMES as _CURATED_THEMES,
+    preset_to_shadcn_palette as _preset_to_shadcn,
+    build_surface_style_css as _build_surface_style_css,
+)
 
 for _t_name, _t_spec in _CURATED_THEMES.items():
     PALETTES[_t_name] = _preset_to_shadcn(_t_spec)
@@ -317,9 +321,11 @@ for _tw_name, _tw_spec in _EXTRA_TAILWIND_COLORS.items():
 
 
 def _build_css_variables(palette_name: str) -> str:
-    palette = PALETTES.get(str(palette_name or 'zinc').lower(), PALETTES['zinc'])
+    clean_name = str(palette_name or 'zinc').lower()
+    palette = PALETTES.get(clean_name, PALETTES['zinc'])
     light_vars = "\n        ".join(f"{k}: {v};" for k, v in palette['light'].items())
     dark_vars = "\n        ".join(f"{k}: {v};" for k, v in palette['dark'].items())
+    surface_css = _build_surface_style_css(clean_name)
     return f"""
         :root, [data-theme='light'] {{
         {light_vars}
@@ -327,6 +333,7 @@ def _build_css_variables(palette_name: str) -> str:
         .dark, [data-theme='dark'] {{
         {dark_vars}
         }}
+        {surface_css}
     """
 
 

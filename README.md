@@ -96,28 +96,34 @@ Seven production capabilities landed together, still with **zero Node.js, zero R
 
 ## 🎨 Visual Theme Showcase: One-Line Enterprise Aesthetics
 
-Forget the rigid or dated look of traditional prototyping tools. PyDataUI gives you **production-grade Shadcn & Tailwind aesthetics** on day one. Switch between themes in 1 line of Python:
+Forget the flat, rigid look of Streamlit and Gradio apps. PyDataUI ships **42 built-in themes (22 curated studios + 20 Tailwind presets)** — including **structural surface profiles** (bold neo-brutalist ink borders & offset block shadows inspired by GitDiagram, VisionOS frosted glassmorphism, Vercel/Linear dark precision, Stripe elevation, and Claude warm classical editorial) in 1 line of Python:
+
+![GitDiagram Neo-Brutalist, Silicon Valley & Glassmorphism Themes](assets/themes/theme_popular_collage.png)
 
 ![Claude Editorial & 10 Curated Studio Themes](assets/themes/theme_editorial_collage.png)
 
 <div align="center">
 
-| Theme Preset | Character & Palette | Ideal For | Activate with 1 Line |
+| Popular Theme Preset | Design System & Surface Profile | Ideal For | Activate with 1 Line |
 | :--- | :--- | :--- | :--- |
+| **`gitdiagram`** *(Neo-Brutalist)* | Pastel Lilac `#F2E6FF` + Electric Orchid `#BF81FD` + `2.5px` Ink & `6px` Offset Shadows | Code Visualizers, AI Dev Tools, Interactive Launches | `pdu.set_page_config(theme="gitdiagram")` |
+| **`neo_lime`** *(Acid Brutalist)* | Raw Chalk `#FAF9F0` + Electric Lime `#B8F227` + Hard Ink Block Shadows | Creator Stores, CLI Showcase Apps, Hacker Launches | `pdu.set_page_config(theme="neo_lime")` |
+| **`neo_amber`** *(Retro Putty Pop)* | Warm Putty `#FFF6E5` + Signal Tangerine `#FF6B35` + Brutalist Ink Frames | Hardware/Audio UIs, Retro Dashboards | `pdu.set_page_config(theme="neo_amber")` |
+| **`neo_sky`** *(Blueprint Sky)* | Ice Paper `#EFF6FF` + Cyan Spark `#38BDF8` + Architectural Frames | Architecture Maps, Whiteboard & Diagram Tools | `pdu.set_page_config(theme="neo_sky")` |
+| **`vercel`** *(Monochrome Edge)* | Pure Black `#000000` / `#FAFAFA` + High-Contrast Stark CTAs | Cloud Edge Consoles, Deployment Dashboards | `pdu.set_page_config(theme="vercel")` |
+| **`linear`** *(Precision Dark)* | Steel Obsidian `#0B0C10` + Linear Indigo `#5E6AD2` + Hairline Surfaces | Issue Trackers, Engineering & AI Triage Portals | `pdu.set_page_config(theme="linear")` |
+| **`stripe`** *(Fintech Velvet)* | Layered Velvet `#F6F9FC` + Blurple `#635BFF` + Multi-Stop Elevation | Billing Portals, SaaS Checkout & Analytics | `pdu.set_page_config(theme="stripe")` |
+| **`supabase`** *(Emerald Studio)* | Matte Charcoal `#121212` + Signature Emerald `#3ECF8E` | Database Explorers, Auth & API Consoles | `pdu.set_page_config(theme="supabase")` |
+| **`catppuccin` / `tokyo_night` / `dracula`** | Beloved Pastel Mocha (`#CBA6F7`), Storm Blue (`#7AA2F7`), Vampire Orchid (`#BD93F9`) | Code Playgrounds, IDE Tools & Model Evaluators | `pdu.set_page_config(theme="catppuccin")` |
+| **`aurora_glass`** *(Frosted Glass)* | Mesh Gradient Canvas + Frosted `backdrop-filter: blur(18px)` Cards + `#5B5FE8` | VisionOS / Arc-Style AI Workspaces & Consumer Apps | `pdu.set_page_config(theme="aurora_glass")` |
 | **`claude`** *(Warm Classical)* | Warm Parchment `#FAF9F5` + Terracotta Coral `#D97757` + Serif Headings | Editorial AI Copilots, Knowledge Studios, Reading Tools | `pdu.set_page_config(theme="claude")` / `App(theme="claude")` |
 | **`claude_retro`** *(Retro Study)* | Antique Vellum `#F5EFE4` + Sienna `#C85A32` + Library Sage `#4E6E58` | Timeless Web Journals, Research Notes, Classic Docs | `pdu.set_page_config(theme="claude_retro")` |
-| **`paperback`** *(Literary Print)* | Warm Ivory `#FAF7F0` + Oxblood Crimson `#8E2937` + Brass | Long-Form Readers, Academic & Legal Workbenches | `pdu.set_page_config(theme="paperback")` |
-| **`matcha`** *(Kyoto Washi)* | Washi Rice Paper `#F6F8F3` + Ceremonial Matcha `#3D6E4C` | Calm Analytical Workspaces, Health & Sustainability Apps | `pdu.set_page_config(theme="matcha")` |
-| **`espresso`** *(Coffee House)* | Warm Oat `#F8F4EE` + Mahogany `#A3582B` + Crema Gold | Notebooks, Prompt Engineering Studios, Indie SaaS | `pdu.set_page_config(theme="espresso")` |
-| **`nordic`** *(Modern Fjord)* | Gallery Mist `#F4F7FA` + Fjord Cobalt `#2B5B84` + Clean Sans | Scandinavian Enterprise Analytics & B2B Dashboards | `pdu.set_page_config(theme="nordic")` |
-| **`lavender`** *(Atelier Iris)* | Soft Alabaster `#F9F8FD` + Soft Iris `#6A57CE` | Modern AI Workspaces, Design Systems & Product Ops | `pdu.set_page_config(theme="lavender")` |
-| **`bauhaus`** *(Swiss Poster)* | Warm Chalk `#F7F6F1` + Signal Vermilion `#D64531` + Cobalt | Architectural Tools, High-Contrast Product Consoles | `pdu.set_page_config(theme="bauhaus")` |
-| **`sunset_retro`** *(70s Analog)* | Apricot Cream `#FDF6EE` + Persimmon `#D65D3B` + Mustard Gold | Creative Studios, Media Workflows & Warm Retro Dashboards | `pdu.set_page_config(theme="sunset_retro")` |
-| **`midnight_ink`** *(Dark Atelier)* | Nocturne Ink `#111318` + Copper Amber `#D97E38` + Teal Slate | Low-Glare Developer Consoles, Late-Night Monitoring | `pdu.set_page_config(theme="midnight_ink")` |
+| **`paperback` / `matcha` / `espresso`** | Literary Oxblood, Kyoto Washi Matcha (`#3D6E4C`), Cozy Espresso Copper | Long-Form Notebooks, Analytical Studios | `pdu.set_page_config(theme="matcha")` |
+| **`nordic` / `lavender` / `bauhaus` / `sunset_retro` / `midnight_ink`** | Arctic Fjord, Soft Iris, Swiss Poster Vermilion, 70s Analog, Nocturne Ink | Modern SaaS Consoles & Creative Studios | `pdu.set_page_config(theme="nordic")` |
 
 </div>
 
-> Every curated theme includes both a hand-tuned **Light Mode** and **Dark Mode** (toggleable live via `pdu.theme_toggle()`), plus the 20 standard Tailwind palettes (`zinc`, `violet`, `emerald`, etc.). Inspect full screenshots and custom tokens in [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
+> Every curated theme includes both a hand-tuned **Light Mode** and **Dark Mode** (toggleable live via `pdu.theme_toggle()`), plus the 20 standard Tailwind palettes (`zinc`, `violet`, `emerald`, etc.). Inspect all 23 real Chromium screenshots in [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
 
 ![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
 

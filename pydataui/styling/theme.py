@@ -480,6 +480,409 @@ CURATED_THEMES: Dict[str, Dict[str, Any]] = {
         "dark_muted": "#96A0B0",
         "dark_input": "#181C23",
     },
+    # --- Neo-Brutalist & GitDiagram-Inspired Pop Themes ---
+    "gitdiagram": {
+        "label": "GitDiagram Lilac (Neo-Brutalist)",
+        "category": "brutalist",
+        "surface_style": "brutalist",
+        "description": "Inspired by gitdiagram.com: pastel lilac canvas (#F2E6FF), electric orchid (#BF81FD) CTAs, crisp 2.5px ink borders, and hard offset block shadows.",
+        "default_mode": "light",
+        "radius": "0.625rem",
+        "heading_tracking": "-0.025em",
+        "font_heading": _SWISS_SANS,
+        "font_body": _HUMANIST_SANS,
+        "border_width": "2.5px",
+        "shadow_card": "6px 6px 0px 0px #000000",
+        "shadow_btn": "3px 3px 0px 0px #000000",
+        "dark_shadow_card": "6px 6px 0px 0px #000000",
+        "dark_shadow_btn": "3px 3px 0px 0px #000000",
+        "primary": "#BF81FD",
+        "primary_hover": "#AD65F9",
+        "primary_fg": "#0A0A0A",
+        "accent": "#8B5CF6",
+        "light_bg": "#F2E6FF",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#EAD8FE",
+        "light_secondary": "#E5D0FD",
+        "light_border": "#0A0A0A",
+        "light_text": "#0A0A0A",
+        "light_muted": "#4C3B63",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#150E20",
+        "dark_card": "#211631",
+        "dark_sidebar": "#1B1228",
+        "dark_secondary": "#2E2044",
+        "dark_border": "#C084FC",
+        "dark_text": "#F5EEFF",
+        "dark_muted": "#BFA8E2",
+        "dark_input": "#211631",
+    },
+    "neo_lime": {
+        "label": "Acid Lime Brutalist",
+        "category": "brutalist",
+        "surface_style": "brutalist",
+        "description": "Gumroad / acid brutalism: raw chalk paper (#FAF9F0), electric lime (#B8F227) CTAs, bold ink frames, and hard drop shadows.",
+        "default_mode": "light",
+        "radius": "0.375rem",
+        "heading_tracking": "-0.025em",
+        "font_heading": _SWISS_SANS,
+        "font_body": _HUMANIST_SANS,
+        "border_width": "2.5px",
+        "shadow_card": "6px 6px 0px 0px #09090B",
+        "shadow_btn": "3px 3px 0px 0px #09090B",
+        "dark_shadow_card": "6px 6px 0px 0px #000000",
+        "dark_shadow_btn": "3px 3px 0px 0px #000000",
+        "primary": "#B8F227",
+        "primary_hover": "#A3DC14",
+        "primary_fg": "#09090B",
+        "accent": "#FACC15",
+        "light_bg": "#FAF9F0",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#F1F0E1",
+        "light_secondary": "#E8F5B5",
+        "light_border": "#09090B",
+        "light_text": "#09090B",
+        "light_muted": "#4B4B45",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#121310",
+        "dark_card": "#1B1D17",
+        "dark_sidebar": "#161813",
+        "dark_secondary": "#272B20",
+        "dark_border": "#B8F227",
+        "dark_text": "#F6F7F0",
+        "dark_muted": "#A9B09A",
+        "dark_input": "#1B1D17",
+    },
+    "neo_amber": {
+        "label": "Retro Putty & Tangerine",
+        "category": "brutalist",
+        "surface_style": "brutalist",
+        "description": "Teenage Engineering / retro Mac pop: warm putty canvas (#FFF6E5), bold tangerine (#FF6B35) buttons, and inked offset panels.",
+        "default_mode": "light",
+        "radius": "0.5rem",
+        "heading_tracking": "-0.02em",
+        "font_heading": _SWISS_SANS,
+        "font_body": _HUMANIST_SANS,
+        "border_width": "2.5px",
+        "shadow_card": "6px 6px 0px 0px #18120B",
+        "shadow_btn": "3px 3px 0px 0px #18120B",
+        "dark_shadow_card": "6px 6px 0px 0px #000000",
+        "dark_shadow_btn": "3px 3px 0px 0px #000000",
+        "primary": "#FF6B35",
+        "primary_hover": "#EA5824",
+        "primary_fg": "#18120B",
+        "accent": "#FFD166",
+        "light_bg": "#FFF6E5",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#FDEBD0",
+        "light_secondary": "#FFE3B8",
+        "light_border": "#18120B",
+        "light_text": "#18120B",
+        "light_muted": "#614A38",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#1B140E",
+        "dark_card": "#261C14",
+        "dark_sidebar": "#201710",
+        "dark_secondary": "#34261B",
+        "dark_border": "#FF8C5A",
+        "dark_text": "#FFF4E3",
+        "dark_muted": "#C7AE98",
+        "dark_input": "#261C14",
+    },
+    "neo_sky": {
+        "label": "Blueprint Sky Brutalist",
+        "category": "brutalist",
+        "surface_style": "brutalist",
+        "description": "Excalidraw / blueprint pop: cool ice sky canvas (#ECFEFF), cyan spark (#22D3EE) triggers, and architectural black frames.",
+        "default_mode": "light",
+        "radius": "0.5rem",
+        "heading_tracking": "-0.022em",
+        "font_heading": _SWISS_SANS,
+        "font_body": _HUMANIST_SANS,
+        "border_width": "2.5px",
+        "shadow_card": "6px 6px 0px 0px #0F172A",
+        "shadow_btn": "3px 3px 0px 0px #0F172A",
+        "dark_shadow_card": "6px 6px 0px 0px #000000",
+        "dark_shadow_btn": "3px 3px 0px 0px #000000",
+        "primary": "#38BDF8",
+        "primary_hover": "#0EA5E9",
+        "primary_fg": "#082F49",
+        "accent": "#818CF8",
+        "light_bg": "#EFF6FF",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#DBEAFE",
+        "light_secondary": "#D0E8FF",
+        "light_border": "#0F172A",
+        "light_text": "#0F172A",
+        "light_muted": "#475569",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#0B1220",
+        "dark_card": "#121E33",
+        "dark_sidebar": "#0F1829",
+        "dark_secondary": "#1A2B47",
+        "dark_border": "#38BDF8",
+        "dark_text": "#F0F9FF",
+        "dark_muted": "#93C5FD",
+        "dark_input": "#121E33",
+    },
+    # --- Silicon Valley / SaaS / Developer Flagships ---
+    "vercel": {
+        "label": "Vercel Monochrome Edge",
+        "category": "modern",
+        "description": "Ultra-crisp Next.js / Vercel edge aesthetic: pure obsidian black (#000000), hairline #262626 borders, stark contrast CTAs.",
+        "default_mode": "dark",
+        "radius": "0.5rem",
+        "heading_tracking": "-0.03em",
+        "font_heading": _SWISS_SANS,
+        "font_body": _HUMANIST_SANS,
+        "primary": "#171717",
+        "primary_hover": "#262626",
+        "primary_fg": "#FFFFFF",
+        "dark_primary": "#FAFAFA",
+        "dark_primary_hover": "#E5E5E5",
+        "dark_primary_fg": "#09090B",
+        "accent": "#0070F3",
+        "light_bg": "#FAFAFA",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#F4F4F5",
+        "light_secondary": "#EFEFEF",
+        "light_border": "#E4E4E7",
+        "light_text": "#0A0A0A",
+        "light_muted": "#666666",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#000000",
+        "dark_card": "#0A0A0A",
+        "dark_sidebar": "#070707",
+        "dark_secondary": "#171717",
+        "dark_border": "#262626",
+        "dark_text": "#EDEDED",
+        "dark_muted": "#888888",
+        "dark_input": "#0A0A0A",
+    },
+    "linear": {
+        "label": "Linear Precision Dark",
+        "category": "modern",
+        "description": "Signature Linear desktop aesthetic: deep steel obsidian (#0B0C10), translucent hairline surfaces, and crisp #5E6AD2 indigo.",
+        "default_mode": "dark",
+        "radius": "0.5rem",
+        "heading_tracking": "-0.025em",
+        "font_heading": _HUMANIST_SANS,
+        "font_body": _HUMANIST_SANS,
+        "primary": "#5E6AD2",
+        "primary_hover": "#4E5AC2",
+        "primary_fg": "#FFFFFF",
+        "accent": "#26B5CE",
+        "light_bg": "#F7F8FA",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#EEF0F4",
+        "light_secondary": "#E7EAF1",
+        "light_border": "#DCE0E8",
+        "light_text": "#111319",
+        "light_muted": "#5C6374",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#0B0C10",
+        "dark_card": "#13151C",
+        "dark_sidebar": "#0F1016",
+        "dark_secondary": "#1C1F2B",
+        "dark_border": "#252936",
+        "dark_text": "#F2F4F8",
+        "dark_muted": "#8A92A6",
+        "dark_input": "#13151C",
+    },
+    "stripe": {
+        "label": "Stripe Fintech Velvet",
+        "category": "modern",
+        "surface_style": "elevated",
+        "description": "Elevated fintech canvas (#F6F9FC) with multi-stop crisp shadows, Stripe blurple (#635BFF), and fresh mint accents.",
+        "default_mode": "light",
+        "radius": "0.625rem",
+        "heading_tracking": "-0.022em",
+        "font_heading": _HUMANIST_SANS,
+        "font_body": _HUMANIST_SANS,
+        "shadow_card": "0 10px 25px -5px rgba(10, 37, 64, 0.08), 0 4px 10px -4px rgba(10, 37, 64, 0.04)",
+        "shadow_btn": "0 2px 6px rgba(99, 91, 255, 0.28)",
+        "primary": "#635BFF",
+        "primary_hover": "#4F46E5",
+        "primary_fg": "#FFFFFF",
+        "accent": "#00D4B6",
+        "light_bg": "#F6F9FC",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#EDF3F8",
+        "light_secondary": "#E6EEF6",
+        "light_border": "#DCE5F0",
+        "light_text": "#0A2540",
+        "light_muted": "#425466",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#0A1322",
+        "dark_card": "#111D33",
+        "dark_sidebar": "#0D1729",
+        "dark_secondary": "#192946",
+        "dark_border": "#24375A",
+        "dark_text": "#F0F5FA",
+        "dark_muted": "#93A8C4",
+        "dark_input": "#111D33",
+    },
+    "supabase": {
+        "label": "Supabase Emerald Console",
+        "category": "modern",
+        "description": "Developer database & auth studio palette: matte charcoal (#121212), signature Supabase emerald (#3ECF8E), crisp borders.",
+        "default_mode": "dark",
+        "radius": "0.5rem",
+        "heading_tracking": "-0.02em",
+        "font_heading": _HUMANIST_SANS,
+        "font_body": _HUMANIST_SANS,
+        "primary": "#3ECF8E",
+        "primary_hover": "#2EB87B",
+        "primary_fg": "#0B2418",
+        "accent": "#3ECF8E",
+        "light_bg": "#F8FAFC",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#F1F5F9",
+        "light_secondary": "#E6F7F0",
+        "light_border": "#E2E8F0",
+        "light_text": "#11181C",
+        "light_muted": "#5E6D75",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#121212",
+        "dark_card": "#1C1C1C",
+        "dark_sidebar": "#161616",
+        "dark_secondary": "#242424",
+        "dark_border": "#2E2E2E",
+        "dark_text": "#EDEDED",
+        "dark_muted": "#A0A0A0",
+        "dark_input": "#1C1C1C",
+    },
+    # --- Iconic Developer Editor & Atmospheric Themes ---
+    "catppuccin": {
+        "label": "Catppuccin Mocha & Mauve",
+        "category": "modern",
+        "description": "Beloved pastel dark/light theme: Catppuccin Mocha (#1E1E2E) + Mauve (#CBA6F7) dark default, Latte (#EFF1F5) daylight mode.",
+        "default_mode": "dark",
+        "radius": "0.75rem",
+        "heading_tracking": "-0.018em",
+        "font_heading": _HUMANIST_SANS,
+        "font_body": _HUMANIST_SANS,
+        "primary": "#8839EF",
+        "primary_hover": "#7627E0",
+        "primary_fg": "#FFFFFF",
+        "dark_primary": "#CBA6F7",
+        "dark_primary_hover": "#B48CF2",
+        "dark_primary_fg": "#11111B",
+        "accent": "#F5C2E7",
+        "light_bg": "#EFF1F5",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#E6E9EF",
+        "light_secondary": "#DCE0E8",
+        "light_border": "#CCD0DA",
+        "light_text": "#4C4F69",
+        "light_muted": "#6C6F85",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#1E1E2E",
+        "dark_card": "#262637",
+        "dark_sidebar": "#181825",
+        "dark_secondary": "#313244",
+        "dark_border": "#45475A",
+        "dark_text": "#CDD6F4",
+        "dark_muted": "#A6ADC8",
+        "dark_input": "#262637",
+    },
+    "tokyo_night": {
+        "label": "Tokyo Night Storm",
+        "category": "modern",
+        "description": "Neon midnight indigo studio inspired by Tokyo Night: deep storm sky (#1A1B26), electric periwinkle blue (#7AA2F7).",
+        "default_mode": "dark",
+        "radius": "0.625rem",
+        "heading_tracking": "-0.02em",
+        "font_heading": _HUMANIST_SANS,
+        "font_body": _HUMANIST_SANS,
+        "primary": "#3D59A1",
+        "primary_hover": "#2F488A",
+        "primary_fg": "#FFFFFF",
+        "dark_primary": "#7AA2F7",
+        "dark_primary_hover": "#628CF2",
+        "dark_primary_fg": "#0F111A",
+        "accent": "#BB9AF7",
+        "light_bg": "#E6E9F2",
+        "light_card": "#F7F8FC",
+        "light_sidebar": "#DCE1EE",
+        "light_secondary": "#D2D8E8",
+        "light_border": "#BCC4DA",
+        "light_text": "#1A1F36",
+        "light_muted": "#515C7E",
+        "light_input": "#F7F8FC",
+        "dark_bg": "#1A1B26",
+        "dark_card": "#24283B",
+        "dark_sidebar": "#16161E",
+        "dark_secondary": "#2F3549",
+        "dark_border": "#3B4261",
+        "dark_text": "#C0CAF5",
+        "dark_muted": "#828BB8",
+        "dark_input": "#24283B",
+    },
+    "dracula": {
+        "label": "Dracula Twilight",
+        "category": "retro",
+        "description": "Classic vampire dev theme: cool slate twilight (#282A36), vivid orchid purple (#BD93F9), and emerald/pink syntax balance.",
+        "default_mode": "dark",
+        "radius": "0.625rem",
+        "heading_tracking": "-0.018em",
+        "font_heading": _HUMANIST_SANS,
+        "font_body": _HUMANIST_SANS,
+        "primary": "#7C3AED",
+        "primary_hover": "#6D28D9",
+        "primary_fg": "#FFFFFF",
+        "dark_primary": "#BD93F9",
+        "dark_primary_hover": "#A97AF5",
+        "dark_primary_fg": "#191A21",
+        "accent": "#FF79C6",
+        "light_bg": "#F8F8F2",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#EFEFE8",
+        "light_secondary": "#E5E5DC",
+        "light_border": "#D4D4C8",
+        "light_text": "#282A36",
+        "light_muted": "#6272A4",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#282A36",
+        "dark_card": "#313442",
+        "dark_sidebar": "#21222C",
+        "dark_secondary": "#44475A",
+        "dark_border": "#4D5066",
+        "dark_text": "#F8F8F2",
+        "dark_muted": "#A9B4D4",
+        "dark_input": "#313442",
+    },
+    "aurora_glass": {
+        "label": "Aurora Frosted Glass",
+        "category": "glass",
+        "surface_style": "glass",
+        "description": "VisionOS / Arc frosted glass aesthetic: ambient mesh gradient canvas, translucent panels, sapphire iris (#5B5FE8) & cyan aura.",
+        "default_mode": "light",
+        "radius": "0.875rem",
+        "heading_tracking": "-0.022em",
+        "font_heading": _HUMANIST_SANS,
+        "font_body": _HUMANIST_SANS,
+        "primary": "#5B5FE8",
+        "primary_hover": "#494DD6",
+        "primary_fg": "#FFFFFF",
+        "accent": "#06B6D4",
+        "light_bg": "#EEF3FF",
+        "light_card": "#FFFFFF",
+        "light_sidebar": "#E6ECFE",
+        "light_secondary": "#E2E8FD",
+        "light_border": "#CBD6F8",
+        "light_text": "#13172B",
+        "light_muted": "#525C80",
+        "light_input": "#FFFFFF",
+        "dark_bg": "#0B1020",
+        "dark_card": "#141B33",
+        "dark_sidebar": "#0E1428",
+        "dark_secondary": "#1D2647",
+        "dark_border": "#2A3661",
+        "dark_text": "#F2F5FF",
+        "dark_muted": "#9AA7CC",
+        "dark_input": "#141B33",
+    },
 }
 
 
@@ -488,14 +891,25 @@ def preset_to_shadcn_palette(preset: Dict[str, Any]) -> Dict[str, Dict[str, str]
     p = preset["primary"]
     ph = preset.get("primary_hover", p)
     p_fg = preset.get("primary_fg", "#FFFFFF")
+    dp = preset.get("dark_primary", p)
+    dph = preset.get("dark_primary_hover", ph)
+    dp_fg = preset.get("dark_primary_fg", p_fg)
     a = preset.get("accent", p)
     radius = preset.get("radius", "0.5rem")
     font_h = preset.get("font_heading", _HUMANIST_SANS)
     font_b = preset.get("font_body", _HUMANIST_SANS)
     heading_track = preset.get("heading_tracking", "-0.015em")
+    surface_style = preset.get("surface_style", "default")
+    border_w = preset.get("border_width", "1px")
+    l_sh_card = preset.get("shadow_card", "0 1px 3px 0 rgb(0 0 0 / 0.06)")
+    l_sh_btn = preset.get("shadow_btn", "none")
+    d_sh_card = preset.get("dark_shadow_card", l_sh_card)
+    d_sh_btn = preset.get("dark_shadow_btn", l_sh_btn)
 
     hsl_p = hex_to_hsl_str(p)
     hsl_p_fg = hex_to_hsl_str(p_fg)
+    hsl_dp = hex_to_hsl_str(dp)
+    hsl_dp_fg = hex_to_hsl_str(dp_fg)
     hsl_a = hex_to_hsl_str(a)
 
     l_bg = preset.get("light_bg", "#fafafa")
@@ -524,6 +938,8 @@ def preset_to_shadcn_palette(preset: Dict[str, Any]) -> Dict[str, Dict[str, str]
         "--pdu-heading-tracking": heading_track,
         "--pdu-radius-md": f"calc({radius} - 2px)",
         "--pdu-radius-lg": radius,
+        "--pdu-surface-style": surface_style,
+        "--pdu-border-w": border_w,
     }
 
     light = {
@@ -560,6 +976,8 @@ def preset_to_shadcn_palette(preset: Dict[str, Any]) -> Dict[str, Dict[str, str]
         "--pdu-color-text-secondary": l_mut,
         "--pdu-color-text-muted": l_mut,
         "--pdu-color-input": l_inp,
+        "--pdu-shadow-card": l_sh_card,
+        "--pdu-shadow-btn": l_sh_btn,
         **shared_fonts,
     }
 
@@ -570,21 +988,21 @@ def preset_to_shadcn_palette(preset: Dict[str, Any]) -> Dict[str, Dict[str, str]
         "--card-foreground": hex_to_hsl_str(d_txt),
         "--popover": hex_to_hsl_str(d_card),
         "--popover-foreground": hex_to_hsl_str(d_txt),
-        "--primary": hsl_p,
-        "--primary-foreground": hsl_p_fg,
+        "--primary": hsl_dp,
+        "--primary-foreground": hsl_dp_fg,
         "--secondary": hex_to_hsl_str(d_sec),
         "--secondary-foreground": hex_to_hsl_str(d_txt),
         "--muted": hex_to_hsl_str(d_sec),
         "--muted-foreground": hex_to_hsl_str(d_mut),
-        "--accent": hsl_to_dark_accent(d_sec),
+        "--accent": hex_to_hsl_str(d_sec),
         "--accent-foreground": hex_to_hsl_str(d_txt),
         "--destructive": "0 62.8% 36%",
         "--destructive-foreground": "0 0% 98%",
         "--border": hex_to_hsl_str(d_bdr),
         "--input": hex_to_hsl_str(d_bdr),
-        "--ring": hsl_p,
-        "--pdu-color-primary": p,
-        "--pdu-color-primary-hover": ph,
+        "--ring": hsl_dp,
+        "--pdu-color-primary": dp,
+        "--pdu-color-primary-hover": dph,
         "--pdu-color-primary-light": d_sec,
         "--pdu-color-accent": a,
         "--pdu-color-bg": d_bg,
@@ -597,13 +1015,86 @@ def preset_to_shadcn_palette(preset: Dict[str, Any]) -> Dict[str, Dict[str, str]
         "--pdu-color-text-secondary": d_mut,
         "--pdu-color-text-muted": d_mut,
         "--pdu-color-input": d_inp,
+        "--pdu-shadow-card": d_sh_card,
+        "--pdu-shadow-btn": d_sh_btn,
         **shared_fonts,
     }
 
-    # Preserve non-accented accent-hsl alias via --pdu-accent-hsl for decorative accents
     light["--pdu-accent-hsl"] = hsl_a
     dark["--pdu-accent-hsl"] = hsl_a
     return {"light": light, "dark": dark}
+
+
+def build_surface_style_css(palette_name: str, preset: Optional[Dict[str, Any]] = None) -> str:
+    """Return surface-specific CSS rules (brutalist borders/offset shadows, glass blur, or fintech elevation)."""
+    spec = preset if isinstance(preset, dict) else CURATED_THEMES.get(str(palette_name or "").strip().lower(), {})
+    surface = str(spec.get("surface_style", "default") or "default").lower()
+    if surface == "brutalist":
+        return """
+        .pdu-card, .rounded-lg.border.bg-card, .pdu-stat, .pdu-accordion, .pdu-combobox-menu, .pdu-sortable-item, .pdu-modal-content {
+            border-width: var(--pdu-border-w, 2.5px) !important;
+            border-style: solid !important;
+            border-color: var(--pdu-color-border, #000000) !important;
+            box-shadow: var(--pdu-shadow-card, 6px 6px 0px 0px #000000) !important;
+        }
+        aside, .pdu-sidebar, .showcase-sidebar {
+            border-right-width: var(--pdu-border-w, 2.5px) !important;
+            border-right-color: var(--pdu-color-border, #000000) !important;
+        }
+        nav.pdu-navbar {
+            border-bottom-width: var(--pdu-border-w, 2.5px) !important;
+            border-bottom-color: var(--pdu-color-border, #000000) !important;
+        }
+        .pdu-btn, button.inline-flex, [data-pdu-cb-trigger], .pdu-sortable-item button {
+            border-width: 2px !important;
+            border-style: solid !important;
+            border-color: var(--pdu-color-border, #000000) !important;
+            box-shadow: var(--pdu-shadow-btn, 3px 3px 0px 0px #000000) !important;
+            font-weight: 700 !important;
+            transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+        }
+        .pdu-btn:hover, button.inline-flex:hover, [data-pdu-cb-trigger]:hover {
+            transform: translate(-1px, -1px);
+        }
+        .pdu-btn:active, button.inline-flex:active {
+            transform: translate(2px, 2px);
+            box-shadow: none !important;
+        }
+        input, textarea, select, [data-pdu-cb-trigger] {
+            border-width: 2px !important;
+            border-color: var(--pdu-color-border, #000000) !important;
+        }
+        .demo-nav-item.active {
+            border-width: 2px !important;
+            border-color: var(--pdu-color-border, #000000) !important;
+            box-shadow: 3px 3px 0px 0px var(--pdu-color-border, #000000) !important;
+        }
+        """
+    if surface == "elevated":
+        return """
+        .pdu-card, .rounded-lg.border.bg-card, .pdu-stat, .pdu-accordion {
+            box-shadow: var(--pdu-shadow-card, 0 10px 25px -5px rgba(10, 37, 64, 0.08)) !important;
+        }
+        .pdu-btn-primary, button.bg-primary {
+            box-shadow: var(--pdu-shadow-btn, 0 2px 6px rgba(99, 91, 255, 0.25)) !important;
+        }
+        """
+    if surface == "glass":
+        return """
+        body, .pdu-dx-shell, .showcase-shell {
+            background-image:
+                radial-gradient(at 14% 12%, hsl(var(--primary) / 0.15), transparent 52%),
+                radial-gradient(at 88% 86%, hsl(var(--pdu-accent-hsl, 190 90% 50%) / 0.14), transparent 50%) !important;
+            background-attachment: fixed;
+        }
+        .pdu-card, .rounded-lg.border.bg-card, .pdu-stat, .pdu-accordion, aside, .pdu-sidebar, .showcase-sidebar {
+            background-color: hsl(var(--card) / 0.72) !important;
+            backdrop-filter: blur(18px) saturate(150%) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+            box-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+        }
+        """
+    return ""
 
 
 def hsl_to_dark_accent(d_sec: str) -> str:
@@ -611,5 +1102,5 @@ def hsl_to_dark_accent(d_sec: str) -> str:
 
 
 def list_themes() -> Dict[str, Dict[str, Any]]:
-    """Return metadata for all curated Claude/Editorial/Retro/Modern theme presets."""
+    """Return metadata for all curated Claude, Neo-Brutalist, Editorial, and Modern theme presets."""
     return {k: dict(v) for k, v in CURATED_THEMES.items()}

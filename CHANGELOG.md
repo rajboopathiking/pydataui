@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [2.25.0] - 2026-12-07 - Popular Frontend Themes (GitDiagram Neo-Brutalist, SaaS Flagships, Glassmorphism & Surface Profiles)
+
+- **12 Popular Frontend Themes & Surface Style Profiles (`pydataui/styling/theme.py`, `templates.py`, `dx.py`, `docs/CUSTOMIZATION.md`)**:
+  - Added **GitDiagram-inspired Neo-Brutalist themes** (`gitdiagram`, `neo_lime`, `neo_amber`, `neo_sky`), **Silicon Valley SaaS flagships** (`vercel`, `linear`, `stripe`, `supabase`), **classic developer themes** (`catppuccin`, `tokyo_night`, `dracula`), and **VisionOS-style frosted glass** (`aurora_glass`) — expanding PyDataUI to **22 curated studio themes (42 built-in themes total)** across Track 1 & Track 2.
+  - Added structural **surface profiles** (`brutalist` with `2.5px` ink borders + `6px 6px 0` offset shadows & press animations, `elevated` multi-stop fintech shadows, and `glass` with mesh backdrop + `backdrop-filter: blur(18px)`), plus adaptive `dark_primary` / `dark_primary_fg` tokens for monochrome and bright pastel CTAs.
+  - Added full real headless Chromium screenshot documentation in `docs/CUSTOMIZATION.md` (`docs/assets/themes/theme_popular_collage.png` + individual theme screenshots).
+
 ## [2.24.0] - 2026-12-06 - Instant Prefetched Navigation & Client Inspector
 
 - **Instant Prefetched Navigation (`pydataui/config.py`, `compiler/renderer.py`, `dx.py`, `pdu-bridge.js`)**:

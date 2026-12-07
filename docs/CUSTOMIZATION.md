@@ -977,3 +977,159 @@ pdu.set_page_config(title="Nocturne Monitor", theme="midnight_ink")
 ```
 
 ![Midnight Ink Dark Theme Screenshot](assets/themes/theme_midnight_ink.png)
+
+---
+
+## 12. Popular Frontend Themes: GitDiagram Neo-Brutalist, SaaS Flagships & Glassmorphism (With Real Screenshots)
+
+Traditional Python UI tools like **Streamlit** and **Gradio** mostly look flat and repetitive because every theme swaps a single primary hex color without changing **borders, shadows, button physics, surface blur, or typography contrast**.
+
+PyDataUI includes **12 additional modern frontend themes** featuring automatic **structural surface profiles** (`brutalist`, `elevated`, `glass`) across both **Track 1 (`pdu.set_page_config(theme=...)`)** and **Track 2 (`App(theme=...)` / `App(palette=...)`)** — giving Python developers **42 built-in themes total** (`22` curated studios + `20` Tailwind presets) with zero custom CSS required.
+
+![Popular Frontend Themes Overview: GitDiagram, Neo-Brutalist, SaaS Flagships & Glassmorphism](assets/themes/theme_popular_collage.png)
+
+### Popular Themes Index
+
+| Theme Name | Inspiration & Surface Profile | Default Mode | Primary Accent | Key Frontend Distinction |
+| :--- | :--- | :--- | :--- | :--- |
+| `gitdiagram` | **GitDiagram** Neo-Brutalist (`brutalist`) | Light | `#BF81FD` Electric Orchid | `2.5px` solid ink borders + `6px 6px 0 #000` offset panel shadows on `#F2E6FF` pastel lilac |
+| `neo_lime` | Gumroad / Acid Brutalist (`brutalist`) | Light | `#B8F227` Electric Lime | High-energy chalk canvas `#FAF9F0` + hard ink offset cards & tactile buttons |
+| `neo_amber` | Retro Mac / Teenage Engineering (`brutalist`) | Light | `#FF6B35` Signal Tangerine | Warm putty cream `#FFF6E5` + marigold highlights & inked panels |
+| `neo_sky` | Excalidraw / Blueprint Pop (`brutalist`) | Light | `#38BDF8` Cyan Spark | Crisp blueprint canvas `#EFF6FF` + architectural dark-slate frames |
+| `vercel` | **Vercel / Next.js** Monochrome Edge | Dark | `#FAFAFA` / `#171717` | Stark pure obsidian `#000000`, crisp hairline `#262626` borders, adaptive light/dark CTAs |
+| `linear` | **Linear** App Precision Dark | Dark | `#5E6AD2` Linear Indigo | Deep steel obsidian `#0B0C10` + high-legibility dark surfaces |
+| `stripe` | **Stripe** Fintech Velvet (`elevated`) | Light | `#635BFF` Stripe Blurple | Velvet ivory `#F6F9FC` + multi-stop ambient depth shadows & mint accents |
+| `supabase` | **Supabase** Emerald Console | Dark | `#3ECF8E` Emerald | Matte charcoal `#121212` + vivid emerald contrast CTAs |
+| `catppuccin` | **Catppuccin** Mocha & Mauve | Dark | `#CBA6F7` Pastel Mauve | Pastel Latte light + Mocha dark with balanced ink contrast |
+| `tokyo_night` | **Tokyo Night** Storm Indigo | Dark | `#7AA2F7` Storm Blue | Midnight indigo `#1A1B26` + luminous periwinkle controls |
+| `dracula` | **Dracula** Vampire Twilight | Dark | `#BD93F9` Orchid | Iconic slate twilight `#282A36` + purple/emerald/pink accents |
+| `aurora_glass` | VisionOS / Arc Frosted Glass (`glass`) | Light | `#5B5FE8` Sapphire Iris | Mesh gradient backdrop + translucent `backdrop-filter: blur(18px)` cards |
+
+---
+
+### Individual Screenshots & Quick-Start Snippets
+
+#### 11. `gitdiagram` — Lilac Neo-Brutalist (Inspired by gitdiagram.com)
+
+Combines GitDiagram's signature soft lilac canvas (`#F2E6FF`), vibrant orchid CTAs (`#BF81FD`), `2.5px` solid ink borders, and hard `6px 6px 0` offset shadows across every `Card`, `Button`, `Combobox`, `Accordion`, and `SortableList`.
+
+```python
+pdu.set_page_config(title="Repo Explainer", theme="gitdiagram")
+# Or Track 2: App(title="Repo Explainer", theme="gitdiagram")
+```
+
+![GitDiagram Lilac Neo-Brutalist Theme Screenshot](assets/themes/theme_gitdiagram.png)
+
+---
+
+#### 12. `neo_lime` — Gumroad Acid Lime Brutalist
+
+```python
+pdu.set_page_config(title="Creator Telemetry", theme="neo_lime")
+```
+
+![Acid Lime Brutalist Theme Screenshot](assets/themes/theme_neo_lime.png)
+
+---
+
+#### 13. `neo_amber` — Retro Putty & Signal Tangerine Brutalist
+
+```python
+pdu.set_page_config(title="Hardware Console", theme="neo_amber")
+```
+
+![Retro Putty Tangerine Brutalist Theme Screenshot](assets/themes/theme_neo_amber.png)
+
+---
+
+#### 14. `neo_sky` — Blueprint Sky Brutalist
+
+```python
+pdu.set_page_config(title="System Blueprints", theme="neo_sky")
+```
+
+![Blueprint Sky Brutalist Theme Screenshot](assets/themes/theme_neo_sky.png)
+
+---
+
+#### 15. `vercel` — Vercel Monochrome Edge
+
+Automatically switches primary ink between `#171717` (Light) and `#FAFAFA` (Dark) with crisp monochrome borders.
+
+```python
+pdu.set_page_config(title="Edge Deployments", theme="vercel")
+```
+
+![Vercel Monochrome Edge Theme Screenshot](assets/themes/theme_vercel.png)
+
+---
+
+#### 16. `linear` — Linear Precision Dark
+
+```python
+pdu.set_page_config(title="Issue Triage", theme="linear")
+```
+
+![Linear Precision Dark Theme Screenshot](assets/themes/theme_linear.png)
+
+---
+
+#### 17. `stripe` — Stripe Fintech Velvet (Elevated)
+
+```python
+pdu.set_page_config(title="Billing & Revenue", theme="stripe")
+```
+
+![Stripe Fintech Velvet Theme Screenshot](assets/themes/theme_stripe.png)
+
+---
+
+#### 18. `supabase` — Supabase Emerald Console
+
+```python
+pdu.set_page_config(title="Database Studio", theme="supabase")
+```
+
+![Supabase Emerald Console Theme Screenshot](assets/themes/theme_supabase.png)
+
+---
+
+#### 19. `catppuccin` — Catppuccin Mocha & Latte
+
+```python
+pdu.set_page_config(title="Prompt Workbench", theme="catppuccin")
+```
+
+![Catppuccin Mocha Theme Screenshot](assets/themes/theme_catppuccin.png)
+
+---
+
+#### 20. `tokyo_night` — Tokyo Night Storm Indigo
+
+```python
+pdu.set_page_config(title="Cluster Inspector", theme="tokyo_night")
+```
+
+![Tokyo Night Storm Theme Screenshot](assets/themes/theme_tokyo_night.png)
+
+---
+
+#### 21. `dracula` — Dracula Vampire Twilight
+
+```python
+pdu.set_page_config(title="SQL Explorer", theme="dracula")
+```
+
+![Dracula Twilight Theme Screenshot](assets/themes/theme_dracula.png)
+
+---
+
+#### 22. `aurora_glass` — VisionOS / Arc Frosted Glass
+
+Adds a subtle mesh background gradient and translucent `backdrop-filter: blur(18px)` frosted cards automatically in both Light and Dark mode.
+
+```python
+pdu.set_page_config(title="AI Workspace", theme="aurora_glass")
+```
+
+![Aurora Frosted Glass Theme Screenshot](assets/themes/theme_aurora_glass.png)

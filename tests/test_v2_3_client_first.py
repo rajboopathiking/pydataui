@@ -646,9 +646,21 @@ async def test_phase6_claude_and_curated_editorial_themes():
         "bauhaus",
         "sunset_retro",
         "midnight_ink",
+        "gitdiagram",
+        "neo_lime",
+        "neo_amber",
+        "neo_sky",
+        "vercel",
+        "linear",
+        "stripe",
+        "supabase",
+        "catppuccin",
+        "tokyo_night",
+        "dracula",
+        "aurora_glass",
     ]
     themes_meta = list_themes()
-    assert len(themes_meta) == 10
+    assert len(themes_meta) == 22
     for name in expected_curated:
         assert name in CURATED_THEMES
         assert name in themes_meta
@@ -657,6 +669,29 @@ async def test_phase6_claude_and_curated_editorial_themes():
         css_vars = _resolve_theme_css(name)
         assert CURATED_THEMES[name]["primary"] in css_vars
         assert "--pdu-font-heading" in css_vars
+
+    # GitDiagram-inspired neo-brutalist theme applies bold borders & hard offset shadows in Track 2 & Track 1
+    app_gd = App(title="GitDiagram Style", theme="gitdiagram", auto_discover=False)
+
+    @app_gd.page("/")
+    def gd_home():
+        return Heading("Repos, explained fast")
+
+    s_gd, html_gd, _ = await app_gd._engine.dispatch_request("GET", "/", "", {}, "")
+    assert s_gd == 200
+    assert app_gd.config.palette == "gitdiagram"
+    assert app_gd.config.theme == "light"
+    assert "#F2E6FF" in html_gd
+    assert "#BF81FD" in html_gd
+    assert "6px 6px 0px 0px #000000" in html_gd
+
+    # Track 1 brutalist + glass surface styles
+    pdu.reset()
+    pdu.set_page_config(title="T1 Glass", theme="aurora_glass")
+    assert pdu.get_app().config.palette == "aurora_glass"
+    assert "backdrop-filter: blur" in _resolve_theme_css("aurora_glass")
+    assert "6px 6px 0px 0px #000000" in _resolve_theme_css("gitdiagram")
+    pdu.reset()
 
     # Track 2 App(theme="claude") defaults to warm parchment light mode + terracotta coral
     app_claude = App(title="Claude Studio", theme="claude", auto_discover=False)

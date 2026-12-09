@@ -1,11 +1,5 @@
 # PyDataUI Documentation
 
-<div align="center">
-
-![PyDataUI Hero Banner](assets/pydataui_banner.svg)
-
-</div>
-
 > **The Embedded Streamlit-Like Python Web Framework Built Natively Into FastAPI.**  
 > Write familiar procedural Python (`pdu.*`) directly inside your FastAPI backend — with 0 script re-runs, Hide/Expand sidebar (`⌘B`), OpenAPI `/docs`, Tailwind/shadcn themes, and optional TUI / Desktop / Mobile surfaces.
 

@@ -1,6 +1,10 @@
 # PyDataUI Documentation
 
+PyDataUI ships with **52 built-in themes** — warm editorial serif layouts plus 10 curated studio presets, each with hand-tuned light and dark modes and a live `pdu.theme_picker()`.
+
 ![Claude Editorial & 10 Curated Studio Themes](assets/themes/theme_editorial_collage.png)
+
+Modern structural surface profiles are included out of the box: GitDiagram-inspired neo-brutalist ink borders with offset shadows, Silicon Valley minimalism, and VisionOS/Arc frosted glassmorphism.
 
 ![GitDiagram Neo-Brutalist, Silicon Valley & Glassmorphism Themes](assets/themes/theme_popular_collage.png)
 

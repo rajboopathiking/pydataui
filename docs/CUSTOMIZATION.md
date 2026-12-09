@@ -784,8 +784,6 @@ PyDataUI ships with **20 official out-of-the-box color presets** matching all st
 
 ![20 Color Presets](assets/theme_swatches_palette.svg)
 
-![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
-
 ### High-Fidelity UI Gallery
 
 #### 🔮 1. AI Copilot & Agent Playground (`theme="violet"`)

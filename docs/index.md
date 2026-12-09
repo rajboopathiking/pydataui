@@ -1,10 +1,5 @@
 # PyDataUI Documentation
 
-> **The Embedded Streamlit-Like Python Web Framework Built Natively Into FastAPI.**  
-> Write familiar procedural Python (`pdu.*`) directly inside your FastAPI backend — with 0 script re-runs, Hide/Expand sidebar (`⌘B`), OpenAPI `/docs`, Tailwind/shadcn themes, and optional TUI / Desktop / Mobile surfaces.
-
-![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
-
 ![Claude Editorial & 10 Curated Studio Themes](assets/themes/theme_editorial_collage.png)
 
 ![GitDiagram Neo-Brutalist, Silicon Valley & Glassmorphism Themes](assets/themes/theme_popular_collage.png)

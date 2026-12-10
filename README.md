@@ -130,8 +130,6 @@ Forget the flat, rigid look of Streamlit and Gradio apps. PyDataUI ships **52 bu
 
 > Every curated theme includes both a hand-tuned **Light Mode** and **Dark Mode** (switchable in `0 ms` with `pdu.theme_toggle()` or live `pdu.theme_picker()`), plus the 20 standard Tailwind palettes (`zinc`, `violet`, `emerald`, etc.). Inspect all 33 real Chromium screenshots in [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
 
-![Theme Gallery Showcase](assets/theme_gallery_showcase.svg)
-
 <div align="center">
 
 | Classic Tailwind Preset | Ideal For | Activate with 1 Line |

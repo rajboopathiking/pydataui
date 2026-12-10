@@ -1,13 +1,13 @@
-# PyDataUI Capabilities, Tradeoffs & Architectural Limits (v2.22.2)
+# PyDataUI Capabilities, Tradeoffs & Architectural Limits (v2.26.1)
 
 This engineering reference documents **three things candidly**:
-1. What PyDataUI **implements and verifies** today (including all v2.2.0–v2.22.2 platform and DX capabilities),
+1. What PyDataUI **implements and verifies** today (including all v2.2.0–v2.26.1 platform and DX capabilities),
 2. What is **partial, conditional, or requires configuration/tradeoffs** ("what's not" out-of-the-box), and
 3. What is **architecturally not possible at all** under an HTTP + CPython HTML-over-the-wire runtime — along with concrete solutions for each case.
 
 ---
 
-## 1. What Is Implemented & Ready (v2.2.0 – v2.22.2)
+## 1. What Is Implemented & Ready (v2.2.0 – v2.26.1)
 
 ### Six Platform Pillars
 1. **Declarative Schema Models, Additive Migrations & Auto-Admin (`pydataui/db.py`, `pydataui db migrate`)**
@@ -58,7 +58,7 @@ This engineering reference documents **three things candidly**:
 | **CPython GIL & Long-Running Background Jobs** | `asyncio.to_thread` frees the event loop for I/O waits, while heavy CPU Python loops still hold the GIL in that worker process. Built-in `@pdu.background` runs inside local `ThreadPoolExecutor` / `ProcessPoolExecutor` and does not survive worker crashes or restarts. | Use `@pdu.background(..., mode="process")` for short per-request CPU bursts, deploy multiple Uvicorn/Granian workers (`--workers N`), and use Celery/ARQ/RQ over Redis for durable cross-restart retries. |
 | **React / TypeScript Dev Workflow in Islands** | Writing third-party React/TS npm widgets inside `islands/*.jsx` re-introduces Node/Vite into your project, lacks unified hot-module replacement inside `pydataui run --reload`, and does not auto-generate Pydantic schemas from `.tsx`. | Use built-in pure-Python components and `@pdu.island(inline_js=...)` first; only reach for Vite `islands/` when wrapping high-value npm widgets (`react-flow`, `tiptap`, `@tanstack/react-table`). |
 | **Synthetic Reference Benchmarks (`BENCHMARKS.md`)** | [BENCHMARKS.md](BENCHMARKS.md) reports microbenchmarks (`ab` / `wrk` on minimal handlers), not your app's DB queries, auth checks, HTML size, or `Session.snapshot_baseline` cloning / JSON serialization cost when storing large session dicts. | Always benchmark your real app under realistic session sizes using `pydataui bench app.py -n 200 -c 25` plus k6/Locust multi-step user journeys; keep large DataFrames in `app.db` / `RedisSharedCache`, not `session_state`. |
-| **Ecosystem Scale vs. React** | PyDataUI (`v2.22.2`) is much younger than React with fewer community third-party plugins, fewer IDE JSX affordances, and fewer long-term production case studies. | Rely on standard FastAPI routers (`app.fastapi`), Pydantic V2 models, Postgres/Redis, and Playwright E2E tests in your repo; wrap proven npm libraries cleanly behind `@pdu.island`. |
+| **Ecosystem Scale vs. React** | PyDataUI (`v2.26.1`) is much younger than React with fewer community third-party plugins, fewer IDE JSX affordances, and fewer long-term production case studies. | Rely on standard FastAPI routers (`app.fastapi`), Pydantic V2 models, Postgres/Redis, and Playwright E2E tests in your repo; wrap proven npm libraries cleanly behind `@pdu.island`. |
 
 ---
 
@@ -77,9 +77,9 @@ These constraints follow directly from CPython + ASGI + browser physics and cann
 
 ---
 
-## 4. Verification Scope & Test Details (`v2.22.2`)
+## 4. Verification Scope & Test Details (`v2.26.1`)
 
-Before tagging or publishing `v2.22.2`, tests explicitly verify:
+Before tagging or publishing `v2.26.1`, tests explicitly verify:
 - **Live local ASGI + SQLite + FastAPI `TestClient` tests** ([test_v2_2_0_platform_features.py](https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_platform_features.py), [test_v2_2_0_dx_resilience.py](https://github.com/rajboopathiking/pydataui/blob/main/tests/test_v2_2_0_dx_resilience.py)):
   - Pillar 1 SQLite DDL + `ALTER TABLE` default decoding + `/admin` RBAC/CSRF CRUD + CLI `pydataui db migrate`
   - Pillar 2 OAuth state check + session rotation + single-use magic links + `LoginPage` social links *(with mocked async `exchange_code` rather than live GitHub/Google OAuth servers)*
@@ -89,4 +89,6 @@ Before tagging or publishing `v2.22.2`, tests explicitly verify:
   - Pillar 6 `CronScheduler` UTC parsing + execution/error isolation + production `404` / dev `200` `/_pdu/inspector` + `slow_handler` / `large_session` warnings
   - Runtime hardening: `SessionManager` cross-session non-blocking test under simulated slow I/O, async `event_handler` non-blocking `/_pdu/health` concurrency race, `offline_queue=True` meta/SW/JS queue hooks + `pdu.offline_banner()`, and `pydataui bench` concurrency/latency/isolation checks
   - Client-first layer (`tests/test_v2_3_client_first.py`): Pydantic constraint extraction + HTML5/`data-pdu-schema` wiring across `pdu.form`, Track 2 `Form`, and `/admin`; `ClientState` + `client_when` + client `Tabs`/`Modal`/`Drawer` + `client_first=True`; `@app.fragment` fast-path + `partial_re_render=True` OOB micro-patches & structural fallback + `_fast_clone` isolation; `tailwind_cdn=False` and static gzip negotiation
+  - Modern UI layer (`tests/test_v2_3_client_first.py`): 52-theme catalog + `raycast` dark default, `arc` glass blur and `cyber_neo` brutalist surfaces; `ThemePicker` 0 ms token payload, `BentoGrid`/`BentoCard`, `PromptChips`, `ThinkingBlock`, SVG `Empty` presets, copyable `JSONViewer`, and Breadcrumb/Tabs/Modal/Drawer/Toast fixes
+  - Instant navigation & client inspector (`tests/test_v2_23_1_client_nav_inspector.py`): prefetch cache, `aria-current` state, and `$store.pdu` inspector meta defaults/opt-in/opt-out
 - **CI test suite scope:** Runs `pytest tests/ -q --ignore=tests/test_browser_security.py` and `mkdocs build --strict`. Note that Playwright real-browser DOM E2E execution for `offline_queue` localStorage replay, `pdu-bridge.js` client schema rejection before network POST, and live pointer drawing is outside the headless unit test run unless Playwright tests are executed separately.

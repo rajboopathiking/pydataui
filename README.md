@@ -5,7 +5,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/pydataui.svg?color=6366f1&label=PyPI%20Version)](https://pypi.org/project/pydataui/)
 [![PyPI Downloads](https://img.shields.io/pypi/dm/pydataui?color=blue&label=Downloads)](https://pypi.org/project/pydataui/)
 [![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://pypi.org/project/pydataui/)
-[![Tests](https://img.shields.io/badge/tests-315%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
+[![Tests](https://img.shields.io/badge/tests-371%20passed%20(100%25)-emerald.svg)](https://github.com/rajboopathiking/pydataui/actions)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-indigo.svg)](https://rajboopathiking.github.io/pydataui/)
 
@@ -37,7 +37,13 @@ Developers love Streamlit's 10-second procedural syntax (`st.title`, `st.metric`
 
 ---
 
-## 🆕 What's New in PyDataUI v2 (v2.22.2) — Full-Stack Models/Admin, OAuth2/Magic Links, AI Agent Streaming, Redis, JS Islands, Offline Queue & Self-Bench CLI
+## 🆕 What's New in PyDataUI v2 (v2.26.1) — 52 Studio Themes, 0 ms ThemePicker, Instant Navigation & Client-First UI
+
+**v2.23 – v2.26 Client-First UX, Modern Themes & Visual Polish:**
+- **52 Curated Studio Themes & 0 ms `ThemePicker`**: Added 10 modern AI/dev themes (`raycast`, `cursor`, `notion`, `figma`, `openai`, `perplexity`, `arc`, `mintlify`, `monokai`, `cyber_neo`) plus Claude editorial, neo-brutalist, glassmorphism, and Tailwind presets, with live `pdu.theme_picker()` switching and light/dark toggle.
+- **High-Appeal UI Primitives**: `BentoGrid`/`BentoCard`, AI `ThinkingBlock`, 0 ms `PromptChips`, Track 1 `pdu.command_palette()`, SVG `Empty(preset=...)`, theme-aware copyable `JSONViewer`, and fixes for Breadcrumb separators, `Tabs(variant="line")`, Modal/Drawer surfaces, Toast dismiss, and mobile sidebar collapse.
+- **Instant Prefetched Navigation & Client Inspector**: `pdu.page_link()` / `pdu.outlet_link()` swap a 30 s prefetched HTML cache with history/`aria-current`, while `App(client_inspector=True)` mounts a live `$store.pdu` JSON snapshot and event inspector.
+- **Client-First 0 ms Interactions**: Pydantic → HTML5 client form validation, `ClientState` list mutations + `@client_computed`, unified `Tabs`/`Accordion`/`Combobox`/`SortableList`, client `Modal`/`Drawer`, focus-preserving DOM morphing, top loading bar, and `@app.fragment` / `partial_re_render` micro-swaps.
 
 **v2.2.2 Platform, DX & Concurrency Additions:**
 - **Non-Blocking Runtime & Guardrails (`pydataui/session.py`, `pydataui/app.py`, `pydataui bench`)**: Per-session locking in `SessionManager` (no cross-user store I/O blocking), `asyncio.to_thread` offloading on HTMX events, Inspector `slow_handler` / `large_session` warnings, and built-in `pydataui bench` concurrency/latency/session-isolation CLI.

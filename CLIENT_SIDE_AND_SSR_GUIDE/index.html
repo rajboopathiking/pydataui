@@ -18,14 +18,14 @@
         <link rel="prev" href="../FASTAPI_INTEGRATION_GUIDE/">
       
       
-        <link rel="next" href="../STREAMLIT_TO_PYDATAUI_COOKBOOK/">
+        <link rel="next" href="../MODULAR_ARCHITECTURE_AND_ORGANIZATION_GUIDE/">
       
       
         
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -250,35 +250,13 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE/" class="md-tabs__link">
+        <a href="../QUICKREF/" class="md-tabs__link">
           
   
   
     
   
-  Main Track (Streamlit DX on FastAPI)
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../PYDATAUI_VS_REFLEX/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Declarative Scale (Reflex Track)
+  Declarative Apps
 
         </a>
       </li>
@@ -513,6 +491,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -539,7 +521,7 @@
   <span class="md-ellipsis">
     
   
-    Main Track (Streamlit DX on FastAPI)
+    Declarative Apps
   
 
     
@@ -555,7 +537,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Main Track (Streamlit DX on FastAPI)
+    Declarative Apps
   
 
           </label>
@@ -568,14 +550,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../STREAMLIT_MIGRATION_AND_RAPID_PROTOTYPING_GUIDE/" class="md-nav__link">
+      <a href="../QUICKREF/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    10-Second Quickstart & Cheat Sheet
+    Quick Reference
   
 
     
@@ -773,22 +755,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-client-islands-with-alpinejs" class="md-nav__link">
+  <a href="#3-client-islands-with-clientstate-alpinejs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Client Islands with Alpine.js
+        3. Client Islands with ClientState &amp; Alpine.js
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Client Islands with Alpine.js">
+    <nav class="md-nav" aria-label="3. Client Islands with ClientState &amp; Alpine.js">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#31-seeding-client-state" class="md-nav__link">
+  <a href="#31-declaring-a-clientstate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.1 Seeding client state
+        3.1 Declaring a ClientState
       
     </span>
   </a>
@@ -796,10 +778,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-clienttrue-widgets-0-network-round-trips" class="md-nav__link">
+  <a href="#32-computed-values-client-lists" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 client=True widgets (0 network round-trips)
+        3.2 Computed values &amp; client lists
       
     </span>
   </a>
@@ -807,10 +789,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#33-sync-local-first-server-after-debounce" class="md-nav__link">
+  <a href="#33-alpine-directives-on-any-component" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.3 sync= — local first, server after debounce
+        3.3 Alpine directives on any component
       
     </span>
   </a>
@@ -818,10 +800,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#34-alpine-directives-on-any-component" class="md-nav__link">
+  <a href="#34-client-first-navigation-zero-script-chrome" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.4 Alpine directives on any component
+        3.4 Client-first navigation &amp; zero-script chrome
       
     </span>
   </a>
@@ -829,21 +811,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#35-instant-prefetched-navigation-nextjs-link-parity" class="md-nav__link">
+  <a href="#35-client-inspector" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.5 Instant prefetched navigation (Next.js &lt;Link&gt; parity)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#36-client-inspector-time-travel" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.6 Client inspector &amp; time travel
+        3.5 Client inspector
       
     </span>
   </a>
@@ -856,22 +827,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-zero-latency-data-client-datasets" class="md-nav__link">
+  <a href="#4-server-backed-data-charts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Zero-Latency Data: Client Datasets
+        4. Server-Backed Data &amp; Charts
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Zero-Latency Data: Client Datasets">
+    <nav class="md-nav" aria-label="4. Server-Backed Data &amp; Charts">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#41-embed-once" class="md-nav__link">
+  <a href="#41-data-endpoints-with-appapi" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.1 Embed once
+        4.1 Data endpoints with @app.api
       
     </span>
   </a>
@@ -879,10 +850,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#42-live-kpi-metrics" class="md-nav__link">
+  <a href="#42-rendering-data-tables-and-charts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.2 Live KPI metrics
+        4.2 Rendering data tables and charts
       
     </span>
   </a>
@@ -890,43 +861,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#43-live-tables" class="md-nav__link">
+  <a href="#43-how-big-should-embedded-data-be" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.3 Live tables
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#44-live-plotly-charts-plotlyreact" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4.4 Live Plotly charts (Plotly.react)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#45-filter-specification-semantics" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4.5 Filter specification semantics
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#46-how-big-should-the-embedded-dataset-be" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4.6 How big should the embedded dataset be?
+        4.3 How big should embedded data be?
       
     </span>
   </a>
@@ -939,26 +877,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-server-backed-json-deltas-data_url-watch_keys" class="md-nav__link">
+  <a href="#5-fully-offline-mode-static-assets" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Server-Backed JSON Deltas (data_url + watch_keys)
+        5. Fully Offline Mode &amp; Static Assets
       
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-fully-offline-mode-static-assets" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Fully Offline Mode &amp; Static Assets
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="6. Fully Offline Mode &amp; Static Assets">
+    <nav class="md-nav" aria-label="5. Fully Offline Mode &amp; Static Assets">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -989,10 +916,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-choosing-the-right-layer" class="md-nav__link">
+  <a href="#6-choosing-the-right-layer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Choosing the Right Layer
+        6. Choosing the Right Layer
       
     </span>
   </a>
@@ -1000,10 +927,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#8-security-notes" class="md-nav__link">
+  <a href="#7-security-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. Security Notes
+        7. Security Notes
       
     </span>
   </a>
@@ -1011,10 +938,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#9-gotchas-limits" class="md-nav__link">
+  <a href="#8-gotchas-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. Gotchas &amp; Limits
+        8. Gotchas &amp; Limits
       
     </span>
   </a>
@@ -1022,10 +949,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-complete-worked-example" class="md-nav__link">
+  <a href="#9-complete-worked-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Complete Worked Example
+        9. Complete Worked Example
       
     </span>
   </a>
@@ -1033,10 +960,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#11-verifying-these-patterns" class="md-nav__link">
+  <a href="#10-verifying-these-patterns" class="md-nav__link">
     <span class="md-ellipsis">
       
-        11. Verifying These Patterns
+        10. Verifying These Patterns
       
     </span>
   </a>
@@ -1047,193 +974,6 @@
   
 </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../STREAMLIT_TO_PYDATAUI_COOKBOOK/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Streamlit to PyDataUI Cookbook
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../PYDATAUI_VS_REACT_AND_STREAMLIT/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    PyDataUI vs. Streamlit & React
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../QUICKREF/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Quick Reference
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Declarative Scale (Reflex Track)
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Declarative Scale (Reflex Track)
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../PYDATAUI_VS_REFLEX/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    PyDataUI vs. Reflex Deep Dive
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -1330,34 +1070,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../FASTAPI_INTEGRATION_GUIDE/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    FastAPI + PyDataUI Complete Guide
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../FASTAPI_AND_INTERNAL_TOOLING_GUIDE/" class="md-nav__link">
         
   
@@ -1365,7 +1077,7 @@
   <span class="md-ellipsis">
     
   
-    FastAPI & REST Integration (Track 2)
+    FastAPI & REST Integration
   
 
     
@@ -1450,10 +1162,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
             
   
   
@@ -1471,8 +1183,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1711,10 +1423,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
             
   
   
@@ -1732,8 +1444,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1834,10 +1546,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
             
   
   
@@ -1855,8 +1567,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1987,10 +1699,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -2008,8 +1720,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2174,10 +1886,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -2195,8 +1907,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2449,10 +2161,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
             
   
   
@@ -2470,8 +2182,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2856,22 +2568,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-client-islands-with-alpinejs" class="md-nav__link">
+  <a href="#3-client-islands-with-clientstate-alpinejs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Client Islands with Alpine.js
+        3. Client Islands with ClientState &amp; Alpine.js
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="3. Client Islands with Alpine.js">
+    <nav class="md-nav" aria-label="3. Client Islands with ClientState &amp; Alpine.js">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#31-seeding-client-state" class="md-nav__link">
+  <a href="#31-declaring-a-clientstate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.1 Seeding client state
+        3.1 Declaring a ClientState
       
     </span>
   </a>
@@ -2879,10 +2591,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#32-clienttrue-widgets-0-network-round-trips" class="md-nav__link">
+  <a href="#32-computed-values-client-lists" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.2 client=True widgets (0 network round-trips)
+        3.2 Computed values &amp; client lists
       
     </span>
   </a>
@@ -2890,10 +2602,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#33-sync-local-first-server-after-debounce" class="md-nav__link">
+  <a href="#33-alpine-directives-on-any-component" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.3 sync= — local first, server after debounce
+        3.3 Alpine directives on any component
       
     </span>
   </a>
@@ -2901,10 +2613,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#34-alpine-directives-on-any-component" class="md-nav__link">
+  <a href="#34-client-first-navigation-zero-script-chrome" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.4 Alpine directives on any component
+        3.4 Client-first navigation &amp; zero-script chrome
       
     </span>
   </a>
@@ -2912,21 +2624,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#35-instant-prefetched-navigation-nextjs-link-parity" class="md-nav__link">
+  <a href="#35-client-inspector" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3.5 Instant prefetched navigation (Next.js &lt;Link&gt; parity)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#36-client-inspector-time-travel" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        3.6 Client inspector &amp; time travel
+        3.5 Client inspector
       
     </span>
   </a>
@@ -2939,22 +2640,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#4-zero-latency-data-client-datasets" class="md-nav__link">
+  <a href="#4-server-backed-data-charts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4. Zero-Latency Data: Client Datasets
+        4. Server-Backed Data &amp; Charts
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4. Zero-Latency Data: Client Datasets">
+    <nav class="md-nav" aria-label="4. Server-Backed Data &amp; Charts">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#41-embed-once" class="md-nav__link">
+  <a href="#41-data-endpoints-with-appapi" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.1 Embed once
+        4.1 Data endpoints with @app.api
       
     </span>
   </a>
@@ -2962,10 +2663,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#42-live-kpi-metrics" class="md-nav__link">
+  <a href="#42-rendering-data-tables-and-charts" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.2 Live KPI metrics
+        4.2 Rendering data tables and charts
       
     </span>
   </a>
@@ -2973,43 +2674,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#43-live-tables" class="md-nav__link">
+  <a href="#43-how-big-should-embedded-data-be" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.3 Live tables
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#44-live-plotly-charts-plotlyreact" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4.4 Live Plotly charts (Plotly.react)
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#45-filter-specification-semantics" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4.5 Filter specification semantics
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#46-how-big-should-the-embedded-dataset-be" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        4.6 How big should the embedded dataset be?
+        4.3 How big should embedded data be?
       
     </span>
   </a>
@@ -3022,26 +2690,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#5-server-backed-json-deltas-data_url-watch_keys" class="md-nav__link">
+  <a href="#5-fully-offline-mode-static-assets" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. Server-Backed JSON Deltas (data_url + watch_keys)
+        5. Fully Offline Mode &amp; Static Assets
       
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#6-fully-offline-mode-static-assets" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        6. Fully Offline Mode &amp; Static Assets
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="6. Fully Offline Mode &amp; Static Assets">
+    <nav class="md-nav" aria-label="5. Fully Offline Mode &amp; Static Assets">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3072,10 +2729,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#7-choosing-the-right-layer" class="md-nav__link">
+  <a href="#6-choosing-the-right-layer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7. Choosing the Right Layer
+        6. Choosing the Right Layer
       
     </span>
   </a>
@@ -3083,10 +2740,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#8-security-notes" class="md-nav__link">
+  <a href="#7-security-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8. Security Notes
+        7. Security Notes
       
     </span>
   </a>
@@ -3094,10 +2751,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#9-gotchas-limits" class="md-nav__link">
+  <a href="#8-gotchas-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
-        9. Gotchas &amp; Limits
+        8. Gotchas &amp; Limits
       
     </span>
   </a>
@@ -3105,10 +2762,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#10-complete-worked-example" class="md-nav__link">
+  <a href="#9-complete-worked-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        10. Complete Worked Example
+        9. Complete Worked Example
       
     </span>
   </a>
@@ -3116,10 +2773,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#11-verifying-these-patterns" class="md-nav__link">
+  <a href="#10-verifying-these-patterns" class="md-nav__link">
     <span class="md-ellipsis">
       
-        11. Verifying These Patterns
+        10. Verifying These Patterns
       
     </span>
   </a>
@@ -3149,9 +2806,9 @@
 <h1 id="client-side-reactivity-server-side-rendering-ssr-guide">Client-Side Reactivity &amp; Server-Side Rendering (SSR) Guide</h1>
 <blockquote>
 <p><strong>SSR by default, client islands on demand.</strong>
-PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire / Hotwire-style), then adds zero-latency browser islands exactly where you need them — without a bundler, <code>node_modules</code>, or a React toolchain.</p>
+PyDataUI renders HTML on the server (Python) and streams it over HTMX, then adds zero-latency browser islands with Alpine.js exactly where you need them — without a bundler, <code>node_modules</code>, or a separate frontend runtime.</p>
 </blockquote>
-<p>This guide explains the three rendering layers PyDataUI gives you, how they interact, and runnable recipes for each:</p>
+<p>This guide explains the rendering layers PyDataUI gives you, how they interact, and runnable recipes for each:</p>
 <table>
 <thead>
 <tr>
@@ -3169,38 +2826,37 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 <td>Data queries, auth, layout, SEO, everything by default</td>
 </tr>
 <tr>
-<td><strong>Alpine client islands</strong></td>
+<td><strong><code>ClientState</code> islands</strong></td>
 <td>Browser (<code>$store.pdu</code>)</td>
-<td>None (optional debounced sync)</td>
+<td>None</td>
 <td>Instant widget state, toggles, show/hide, optimistic UI</td>
 </tr>
 <tr>
-<td><strong>Client datasets &amp; JSON deltas</strong></td>
-<td>Browser (<code>PyDataUI.*</code> bridge)</td>
-<td>Embedded JSON once, or <code>fetch()</code> deltas</td>
-<td>0ms KPI/table/Plotly filtering over already-loaded data</td>
+<td><strong>Server-backed JSON APIs</strong></td>
+<td>Python (FastAPI process)</td>
+<td><code>fetch()</code> / HTMX partial</td>
+<td>Large datasets, live queries, Plotly figure specs</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h2 id="1-the-rendering-model">1. The Rendering Model</h2>
 <pre class="mermaid"><code>flowchart LR
-    A[Browser request] --&gt; B["@pdu.page / @app.page&lt;br/&gt;Python executes on the server"]
+    A[Browser request] --&gt; B["@app.page&lt;br/&gt;Python executes on the server"]
     B --&gt; C["Full HTML shell&lt;br/&gt;#pdu-root + client seed + local Alpine"]
     C --&gt; D{User interaction}
-    D --&gt;|"on_change= handler&lt;br/&gt;(server action)"| E["HTMX POST /_pdu/event/...&lt;br/&gt;server re-renders target"]
-    D --&gt;|"client=True widget"| F["Alpine updates $store.pdu&lt;br/&gt;0 network round-trips"]
-    D --&gt;|"dataset= / filters="| G["PyDataUI.updateClient*&lt;br/&gt;recomputes from embedded JSON"]
-    D --&gt;|"data_url= + watch_keys="| H["fetch JSON figure spec&lt;br/&gt;Plotly.react in place"]
+    D --&gt;|"State action / method&lt;br/&gt;(server action)"| E["HTMX POST /_pdu/event/...&lt;br/&gt;server re-renders target or fragment"]
+    D --&gt;|"ClientState action"| F["Alpine updates $store.pdu&lt;br/&gt;0 network round-trips"]
+    D --&gt;|"fetch / @app.api"| G["FastAPI JSON endpoint&lt;br/&gt;updates DOM in place"]
     E --&gt; C</code></pre>
 <p>Three facts make the model predictable in production:</p>
 <ol>
 <li><strong>The server is always the source of truth.</strong> Every page is generated by a Python function on each full request.</li>
-<li><strong>HTMX swaps HTML, not JSON.</strong> Interactive widgets post to <code>/_pdu/event/...</code> and replace only the target element.</li>
-<li><strong>Alpine only manages local client state.</strong> It never owns data fetching or auth; those stay on FastAPI.</li>
+<li><strong>HTMX swaps HTML, not JSON.</strong> Server actions post to <code>/_pdu/event/...</code> and replace only the target or fragment.</li>
+<li><strong>Alpine only manages <code>ClientState</code> islands.</strong> It never owns data fetching or auth; those stay on FastAPI.</li>
 </ol>
 <blockquote>
-<p><strong>Scope note:</strong> this is server-rendered HTML with client islands — not a Next.js clone. There is no file-system router, bundler, or React Server Components; routes are decorator-based (<code>@pdu.page</code> / <code>@app.page</code>) and components render to HTML in Python.</p>
+<p><strong>Scope note:</strong> this is server-rendered HTML with client islands — not a single-page app framework. There is no file-system bundler or client-side router; routes are decorator-based (<code>@app.page</code>) and components render to HTML in Python.</p>
 </blockquote>
 <h3 id="what-runs-where">What runs where</h3>
 <table>
@@ -3214,153 +2870,207 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 </thead>
 <tbody>
 <tr>
-<td><code>@pdu.page</code> initial load</td>
+<td><code>@app.page</code> initial load</td>
 <td>Yes (document)</td>
 <td>Yes</td>
 <td>Full HTML shell</td>
 </tr>
 <tr>
-<td>Widget with <code>on_change=</code> (keyed widget in a page)</td>
+<td>State action / method event</td>
 <td>Yes (HTMX POST)</td>
-<td>Yes (page or fragment)</td>
+<td>Targeted state handler only</td>
 <td>Target element swap</td>
 </tr>
 <tr>
-<td><code>@pdu.fragment</code> widget/event</td>
+<td><code>@app.fragment</code> handler</td>
 <td>Yes (HTMX POST)</td>
 <td>Only the fragment</td>
 <td>Fragment container swap</td>
 </tr>
 <tr>
-<td><code>client=True</code> widget</td>
+<td><code>ClientState</code> action (<code>toggle()</code>, <code>set()</code>, <code>.inc()</code>)</td>
 <td><strong>No</strong></td>
 <td>No</td>
-<td>Alpine <code>x-model</code> locally</td>
+<td>Alpine <code>$store.pdu</code> binding</td>
 </tr>
 <tr>
-<td><code>client=True, sync="400ms"</code></td>
-<td>After debounce</td>
+<td><code>@client_computed</code> / <code>client_when()</code> / <code>client_list()</code></td>
+<td><strong>No</strong></td>
+<td>No</td>
+<td>Alpine reactive DOM</td>
+</tr>
+<tr>
+<td><code>fetch</code> against <code>@app.api</code></td>
 <td>Yes</td>
-<td>Local first, then server swap</td>
-</tr>
-<tr>
-<td><code>dataset=</code> / <code>filters=</code> bindings</td>
-<td><strong>No</strong></td>
-<td>No</td>
-<td><code>PyDataUI.updateClientMetric/Table/Plotly</code></td>
-</tr>
-<tr>
-<td><code>data_url=</code> + <code>watch_keys=</code></td>
-<td>Yes (<code>fetch</code>)</td>
-<td>No (your JSON endpoint)</td>
-<td><code>Plotly.react()</code> in place</td>
+<td>Endpoint only</td>
+<td>JavaScript updates DOM in place</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h2 id="2-server-side-rendering-ssr">2. Server-Side Rendering (SSR)</h2>
 <h3 id="21-pages">2.1 Pages</h3>
-<p>Track 1 (procedural, Streamlit-style — the default app):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops Dashboard"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"zinc"</span><span class="p">)</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">with</span> <span class="n">pdu</span><span class="o">.</span><span class="n">sidebar</span><span class="p">():</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Region"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"APAC"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"region"</span><span class="p">)</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Ops Dashboard"</span><span class="p">)</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Active nodes"</span><span class="p">,</span> <span class="s2">"16 / 16"</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="s2">"+2"</span><span class="p">)</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">load_nodes</span><span class="p">())</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">State</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Card</span><span class="p">,</span> <span class="n">Container</span><span class="p">,</span> <span class="n">Heading</span><span class="p">,</span> <span class="n">Table</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">OpsState</span><span class="p">(</span><span class="n">State</span><span class="p">):</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">region</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"All"</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">nodes</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"worker-01"</span><span class="p">,</span> <span class="s2">"region"</span><span class="p">:</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"HEALTHY"</span><span class="p">},</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"worker-02"</span><span class="p">,</span> <span class="s2">"region"</span><span class="p">:</span> <span class="s2">"APAC"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"WARNING"</span><span class="p">},</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="p">]</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops Dashboard"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"zinc"</span><span class="p">)</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="n">OpsState</span><span class="o">.</span><span class="n">nodes</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="k">return</span> <span class="n">Container</span><span class="p">(</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="n">Heading</span><span class="p">(</span><span class="s2">"Ops Dashboard"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="n">Card</span><span class="p">(</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>            <span class="n">title</span><span class="o">=</span><span class="s2">"Active nodes"</span><span class="p">,</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>            <span class="n">children</span><span class="o">=</span><span class="p">[</span><span class="n">Table</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">rows</span><span class="p">)],</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="p">),</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>        <span class="n">max_width</span><span class="o">=</span><span class="s2">"7xl"</span><span class="p">,</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"lg"</span><span class="p">,</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="p">)</span>
 </span></code></pre></div>
-<p>Track 2 (<code>App</code> instances, mounted or standalone):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Text</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Billing"</span><span class="p">)</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/billing"</span><span class="p">)</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">billing</span><span class="p">():</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">return</span> <span class="n">Box</span><span class="p">(</span><span class="n">Text</span><span class="p">(</span><span class="s2">"Invoices"</span><span class="p">))</span>
-</span></code></pre></div>
-<p>Every request runs the page function in the FastAPI process with full access to <code>Depends()</code>, sessions, and your Python data stack. There is no client-side router and no hydration bundle.</p>
+<p>Every request runs the page function in the FastAPI process with full access to sessions, <code>Depends()</code>, and your Python data stack. There is no client-side router and no hydration bundle.</p>
 <h3 id="22-fragments-partial-ssr">2.2 Fragments (partial SSR)</h3>
 <p>A fragment re-executes only its own Python function and swaps only its own container — not the whole page:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">fragment</span><span class="p">(</span><span class="n">run_every</span><span class="o">=</span><span class="s2">"2s"</span><span class="p">)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">live_metrics</span><span class="p">():</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Throughput"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">get_throughput</span><span class="p">()</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> req/s"</span><span class="p">)</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">line_chart</span><span class="p">(</span><span class="n">get_history</span><span class="p">())</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">page</span><span class="p">():</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Live telemetry"</span><span class="p">)</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">live_metrics</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">State</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Card</span><span class="p">,</span> <span class="n">Container</span><span class="p">,</span> <span class="n">Heading</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">MetricState</span><span class="p">(</span><span class="n">State</span><span class="p">):</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">ticks</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">ticks</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Live Ops"</span><span class="p">)</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">fragment</span><span class="p">(</span><span class="s2">"live-card"</span><span class="p">)</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">live_card</span><span class="p">():</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="k">return</span> <span class="n">Card</span><span class="p">(</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="n">Heading</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Refreshes: </span><span class="si">{</span><span class="n">MetricState</span><span class="o">.</span><span class="n">ticks</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="mi">3</span><span class="p">),</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="n">Text</span><span class="p">(</span><span class="s2">"Only this fragment re-renders."</span><span class="p">),</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>        <span class="nb">id</span><span class="o">=</span><span class="s2">"live-card"</span><span class="p">,</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="p">)</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="k">def</span><span class="w"> </span><span class="nf">home</span><span class="p">():</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="k">return</span> <span class="n">Container</span><span class="p">(</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>        <span class="n">Heading</span><span class="p">(</span><span class="s2">"Live telemetry"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>        <span class="n">live_card</span><span class="p">(),</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"Refresh metrics"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">MetricState</span><span class="o">.</span><span class="n">refresh</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"primary"</span><span class="p">),</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>        <span class="n">max_width</span><span class="o">=</span><span class="s2">"3xl"</span><span class="p">,</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"lg"</span><span class="p">,</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>    <span class="p">)</span>
 </span></code></pre></div>
 <ul>
-<li>Widgets inside the fragment re-run <strong>only</strong> the fragment.</li>
-<li><code>run_every="2s"</code> (or <code>run_every=5</code>) adds HTMX polling so the fragment refreshes itself.</li>
-<li>Fragments are the right default for polling dashboards and chat panes: less server work and less DOM churn than a full-page re-render.</li>
+<li>Clicking an action that targets the fragment re-runs <strong>only</strong> the fragment handler; the page handler is bypassed.</li>
+<li>Fragments are the right default for isolating expensive cards and chat panes: less server work and less DOM churn than a full-page re-render.</li>
+<li>Use <code>App(partial_re_render=True)</code> to emit small out-of-band patches for bound leaf updates where possible.</li>
 </ul>
 <h3 id="23-server-actions">2.3 Server actions</h3>
-<p>Track 1 keyed widgets inside a page/fragment auto-wire to the server (no extra code needed):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">():</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"day"</span><span class="p">)</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Selected on the server: </span><span class="si">{</span><span class="n">pdu</span><span class="o">.</span><span class="n">get_value</span><span class="p">(</span><span class="s1">'day'</span><span class="p">,</span><span class="w"> </span><span class="s1">'All'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span></code></pre></div>
-<p>Any explicit handler works too:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">app_page</span><span class="p">():</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">if</span> <span class="n">pdu</span><span class="o">.</span><span class="n">button</span><span class="p">(</span><span class="s2">"Refresh data"</span><span class="p">):</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>        <span class="n">refresh_cache</span><span class="p">()</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">load_rows</span><span class="p">())</span>
+<p>State methods and <code>@s.action</code> / <code>@app.api</code> handlers run on the server and return updated HTML or JSON:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">state</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Card</span><span class="p">,</span> <span class="n">Container</span><span class="p">,</span> <span class="n">Table</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Report"</span><span class="p">)</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">s</span> <span class="o">=</span> <span class="n">state</span><span class="p">(</span><span class="n">rows</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"Idle"</span><span class="p">)</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nd">@s</span><span class="o">.</span><span class="n">action</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_report</span><span class="p">():</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"Loaded"</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">s</span><span class="o">.</span><span class="n">rows</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"region"</span><span class="p">:</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"revenue"</span><span class="p">:</span> <span class="mi">12400</span><span class="p">},</span> <span class="p">{</span><span class="s2">"region"</span><span class="p">:</span> <span class="s2">"APAC"</span><span class="p">,</span> <span class="s2">"revenue"</span><span class="p">:</span> <span class="mi">9800</span><span class="p">}]</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">():</span>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    <span class="k">return</span> <span class="n">Container</span><span class="p">(</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"Refresh data"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">load_report</span><span class="p">,</span> <span class="n">variant</span><span class="o">=</span><span class="s2">"primary"</span><span class="p">),</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>        <span class="n">Text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Status: </span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">status</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>        <span class="n">Card</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Revenue"</span><span class="p">,</span> <span class="n">children</span><span class="o">=</span><span class="p">[</span><span class="n">Table</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">s</span><span class="o">.</span><span class="n">rows</span> <span class="ow">or</span> <span class="p">[])]),</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="p">)</span>
 </span></code></pre></div>
 <h3 id="24-json-apis-next-to-your-pages">2.4 JSON APIs next to your pages</h3>
 <p>Server endpoints live on the same FastAPI app and are documented at <code>/docs</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">api</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nd">@api</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/nodes"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">nodes</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"nodes"</span><span class="p">:</span> <span class="n">query_nodes</span><span class="p">()}</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Or the full FastAPI surface:</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nd">@api</span><span class="o">.</span><span class="n">get_fastapi</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/ready"</span><span class="p">)</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">ready</span><span class="p">():</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Data Service"</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nd">@app</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/nodes"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">nodes</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"nodes"</span><span class="p">:</span> <span class="n">load_nodes</span><span class="p">()}</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="c1"># Or reach the underlying FastAPI instance directly:</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="nd">@app</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/ready"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">ready</span><span class="p">():</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">}</span>
 </span></code></pre></div>
 <p><code>@app.api</code> handlers inherit session auth/RBAC (pass <code>public=True</code> to opt out) and support both sync and <code>async def</code>.</p>
 <hr />
-<h2 id="3-client-islands-with-alpinejs">3. Client Islands with Alpine.js</h2>
-<p>Alpine.js ships <strong>inside the package</strong> and is served locally on every page (<code>/_pdu/static/js/alpine.min.js</code>), with a CDN fallback only when <code>offline=False</code>.</p>
-<h3 id="31-seeding-client-state">3.1 Seeding client state</h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">client_state</span><span class="p">({</span><span class="s2">"region"</span><span class="p">:</span> <span class="s2">"All"</span><span class="p">,</span> <span class="s2">"min_revenue"</span><span class="p">:</span> <span class="mi">0</span><span class="p">})</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Region"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"APAC"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"region"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">slider</span><span class="p">(</span><span class="s2">"Minimum revenue"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"min_revenue"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<h2 id="3-client-islands-with-clientstate-alpinejs">3. Client Islands with <code>ClientState</code> &amp; Alpine.js</h2>
+<p>Alpine.js ships <strong>inside the package</strong> and is served locally on every page (<code>/_pdu/static/js/alpine.min.js</code>), with a CDN fallback only when <code>offline=True</code> is not set.</p>
+<h3 id="31-declaring-a-clientstate">3.1 Declaring a <code>ClientState</code></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">ClientState</span><span class="p">,</span> <span class="n">client_when</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Badge</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Checkbox</span><span class="p">,</span> <span class="n">Container</span><span class="p">,</span> <span class="n">Input</span><span class="p">,</span> <span class="n">Slider</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">FilterUI</span><span class="p">(</span><span class="n">ClientState</span><span class="p">):</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="nb">open</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">zoom</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">compact</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Client Filters"</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">)</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">index</span><span class="p">():</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="k">return</span> <span class="n">Container</span><span class="p">(</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"Toggle Filters"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">open</span><span class="o">.</span><span class="n">toggle</span><span class="p">()),</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>        <span class="n">Input</span><span class="p">(</span><span class="s2">"Search"</span><span class="p">,</span> <span class="n">bind</span><span class="o">=</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">query</span><span class="p">),</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>        <span class="n">Checkbox</span><span class="p">(</span><span class="s2">"Compact"</span><span class="p">,</span> <span class="n">bind</span><span class="o">=</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">compact</span><span class="p">),</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>        <span class="n">Slider</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">bind</span><span class="o">=</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">zoom</span><span class="p">),</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>        <span class="n">client_when</span><span class="p">(</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">open</span><span class="p">,</span> <span class="n">Text</span><span class="p">(</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">query</span><span class="p">)),</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="n">Badge</span><span class="p">(</span><span class="s2">"Live"</span><span class="p">,</span> <span class="n">show</span><span class="o">=</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">open</span><span class="p">),</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    <span class="p">)</span>
 </span></code></pre></div>
-<p><code>client_state()</code> writes <code>$store.pdu</code> in the browser. The seed is serialized once per page into:</p>
-<div class="language-html highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/json"</span> <span class="na">id</span><span class="o">=</span><span class="s">"pdu-client-seed"</span><span class="p">&gt;{</span><span class="s2">"region"</span><span class="o">:</span><span class="w"> </span><span class="s2">"All"</span><span class="p">,</span><span class="w"> </span><span class="s2">"min_revenue"</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">}&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<p>Every action above is handled entirely in the browser — no HTMX request and no Python re-render. Supported <code>ClientState</code> operations include:</p>
+<ul>
+<li>Scalars: <code>.toggle()</code>, <code>.set(value)</code>, <code>.inc(step)</code>, <code>.dec(step)</code></li>
+<li>Lists: <code>.append(value)</code>, <code>.push(value)</code>, <code>.append_from(source)</code>, <code>.remove(value)</code>, <code>.remove_at(index)</code>, <code>.clear()</code>, <code>.each()</code></li>
+<li>Expressions: arithmetic (<code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>), indexing (<code>[key]</code>), <code>.trim()</code>, <code>.format(...)</code>, <code>.when(true_value, false_value)</code></li>
+</ul>
+<h3 id="32-computed-values-client-lists">3.2 Computed values &amp; client lists</h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">ClientState</span><span class="p">,</span> <span class="n">client_computed</span><span class="p">,</span> <span class="n">client_list</span><span class="p">,</span> <span class="n">state</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Card</span><span class="p">,</span> <span class="n">Container</span><span class="p">,</span> <span class="n">Input</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">TodoClient</span><span class="p">(</span><span class="n">ClientState</span><span class="p">):</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">draft</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">items</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Learn PyDataUI"</span><span class="p">,</span> <span class="s2">"Ship fast"</span><span class="p">]</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="nd">@client_computed</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">remaining</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">length</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Client Todos"</span><span class="p">)</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">todos</span><span class="p">():</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="k">return</span> <span class="n">Container</span><span class="p">(</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>        <span class="n">Input</span><span class="p">(</span><span class="s2">"New todo"</span><span class="p">,</span> <span class="n">bind</span><span class="o">=</span><span class="n">TodoClient</span><span class="o">.</span><span class="n">draft</span><span class="p">),</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"Add"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">TodoClient</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">append_from</span><span class="p">(</span><span class="n">TodoClient</span><span class="o">.</span><span class="n">draft</span><span class="p">,</span> <span class="n">clear</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="n">Text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Remaining: </span><span class="si">{</span><span class="n">TodoClient</span><span class="o">.</span><span class="n">remaining</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>        <span class="n">client_list</span><span class="p">(</span>
+</span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>            <span class="n">TodoClient</span><span class="o">.</span><span class="n">items</span><span class="p">,</span>
+</span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>            <span class="n">render_item</span><span class="o">=</span><span class="k">lambda</span> <span class="n">item</span><span class="p">,</span> <span class="n">idx</span><span class="p">:</span> <span class="n">Card</span><span class="p">(</span>
+</span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>                <span class="n">Text</span><span class="p">(</span><span class="n">item</span><span class="p">),</span>
+</span><span id="__span-5-24"><a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>                <span class="n">Button</span><span class="p">(</span><span class="s2">"Remove"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">TodoClient</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">remove_at</span><span class="p">(</span><span class="n">idx</span><span class="p">)),</span>
+</span><span id="__span-5-25"><a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>            <span class="p">),</span>
+</span><span id="__span-5-26"><a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>        <span class="p">),</span>
+</span><span id="__span-5-27"><a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>    <span class="p">)</span>
 </span></code></pre></div>
-<p>and hydrated by the bridge on <code>alpine:init</code>. The JSON is escaped for <code>&lt;/</code> so data cannot break out of the script tag — but everything in the seed is <strong>public to the browser</strong>. Never put secrets, tokens, or sensitive PII in it.</p>
-<p>Read the current seed on the server with:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">get_client_seed</span><span class="p">()</span>  <span class="c1"># -&gt; {"region": "All", "min_revenue": 0}</span>
-</span></code></pre></div>
-<h3 id="32-clienttrue-widgets-0-network-round-trips">3.2 <code>client=True</code> widgets (0 network round-trips)</h3>
-<p>These widgets accept <code>client=True</code> and a <code>key</code>:</p>
-<p><code>text_input</code>, <code>text_area</code>, <code>number_input</code>, <code>slider</code>, <code>selectbox</code>, <code>multiselect</code>, <code>checkbox</code>, <code>radio</code>, <code>switch</code>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Region"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"EMEA"</span><span class="p">,</span> <span class="s2">"APAC"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"region"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span></code></pre></div>
-<p>renders:</p>
-<div class="language-html highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">&lt;</span><span class="nt">select</span> <span class="na">x-model</span><span class="o">=</span><span class="s">"$store.pdu['region']"</span> <span class="err">...</span><span class="p">&gt;</span>
-</span></code></pre></div>
-<p>Typing/selecting updates <code>$store.pdu.region</code> immediately. No HTMX request, no Python re-run — until something else on the page triggers a server event (or you add <code>sync=</code>).</p>
-<h3 id="33-sync-local-first-server-after-debounce">3.3 <code>sync=</code> — local first, server after debounce</h3>
-<p>Add <code>sync=</code> when the server needs the new value too (for SSR text, queries, validation):</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">text_input</span><span class="p">(</span><span class="s2">"Search"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"q"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sync</span><span class="o">=</span><span class="s2">"400ms"</span><span class="p">)</span>  <span class="c1"># hx-trigger="change 400ms"</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">checkbox</span><span class="p">(</span><span class="s2">"Include archived"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"archived"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sync</span><span class="o">=</span><span class="s2">"eager"</span><span class="p">)</span>  <span class="c1"># immediate</span>
-</span></code></pre></div>
-<p>The widget updates instantly in the browser, then posts to the server after the debounce. The page/fragment re-renders with <code>session_state</code> updated, so downstream SSR output reflects the new value.</p>
-<h3 id="34-alpine-directives-on-any-component">3.4 Alpine directives on any component</h3>
+<h3 id="33-alpine-directives-on-any-component">3.3 Alpine directives on any component</h3>
 <p>All components accept Alpine props via keyword arguments:</p>
 <table>
 <thead>
@@ -3389,7 +3099,7 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 <tr>
 <td><code>x_model="..."</code></td>
 <td><code>x-model="..."</code></td>
-<td>normally set by <code>client=True</code></td>
+<td>normally set by <code>ClientState</code> bindings</td>
 </tr>
 <tr>
 <td><code>x_effect="..."</code></td>
@@ -3413,127 +3123,69 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 </tr>
 </tbody>
 </table>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Text</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">Box</span><span class="p">(</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">Text</span><span class="p">(</span><span class="s2">"Live region"</span><span class="p">,</span> <span class="n">x_text</span><span class="o">=</span><span class="s2">"$store.pdu.region"</span><span class="p">),</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">Button</span><span class="p">(</span><span class="s2">"Toggle"</span><span class="p">,</span> <span class="n">x_on</span><span class="o">=</span><span class="p">{</span><span class="s2">"click"</span><span class="p">:</span> <span class="s2">"open = !open"</span><span class="p">},</span> <span class="n">x_bind</span><span class="o">=</span><span class="p">{</span><span class="s2">"disabled"</span><span class="p">:</span> <span class="s2">"loading"</span><span class="p">}),</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">x_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"open"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"loading"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">x_show</span><span class="o">=</span><span class="s2">"open"</span><span class="p">,</span>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    <span class="n">x_cloak</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Text</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">Box</span><span class="p">(</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">Text</span><span class="p">(</span><span class="s2">"Live region"</span><span class="p">,</span> <span class="n">x_text</span><span class="o">=</span><span class="s2">"$store.pdu.region"</span><span class="p">),</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">Button</span><span class="p">(</span><span class="s2">"Toggle"</span><span class="p">,</span> <span class="n">x_on</span><span class="o">=</span><span class="p">{</span><span class="s2">"click"</span><span class="p">:</span> <span class="s2">"open = !open"</span><span class="p">},</span> <span class="n">x_bind</span><span class="o">=</span><span class="p">{</span><span class="s2">"disabled"</span><span class="p">:</span> <span class="s2">"loading"</span><span class="p">}),</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">x_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"open"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span> <span class="s2">"loading"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">x_show</span><span class="o">=</span><span class="s2">"open"</span><span class="p">,</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">x_cloak</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">)</span>
 </span></code></pre></div>
-<h3 id="35-instant-prefetched-navigation-nextjs-link-parity">3.5 Instant prefetched navigation (Next.js <code>&lt;Link&gt;</code> parity)</h3>
-<p><code>pdu.page_link()</code> and <code>pdu.outlet_link()</code> already emit <code>data-pdu-prefetch="true"</code>. The bridge prefetches those URLs on hover, focus, touch, and idle, then stores the full HTML in memory (30 s TTL, max 40 entries). Because page responses are <code>Cache-Control: no-store</code>, this in-memory cache is what makes prefetch effective.</p>
-<p>On click, a cache hit swaps only the target (<code>#pdu-dx-main</code> or <code>#pdu-outlet-*</code>) with the existing focus/scroll-preserving morph, updates <code>history</code>, <code>document.title</code>, <code>aria-current</code>, and the active/inactive classes of sidebar links, and re-initialises islands, rich widgets, schema forms, and htmx. A cache miss falls through to the normal htmx request. Back/forward uses <code>popstate</code> plus a background fetch.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops"</span><span class="p">,</span> <span class="n">view_transitions</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># wrap instant swaps in View Transitions</span>
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">page_link</span><span class="p">(</span><span class="s2">"/billing"</span><span class="p">,</span> <span class="n">prefetch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>         <span class="c1"># default</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">pdu</span><span class="o">.</span><span class="n">outlet_link</span><span class="p">(</span><span class="s2">"/settings/billing"</span><span class="p">,</span> <span class="n">outlet</span><span class="o">=</span><span class="s2">"settings"</span><span class="p">)</span>
+<h3 id="34-client-first-navigation-zero-script-chrome">3.4 Client-first navigation &amp; zero-script chrome</h3>
+<ul>
+<li><code>Tabs</code> / <code>Accordion</code> / <code>Combobox</code> / <code>SortableList</code> include built-in client behavior; <code>Tabs</code> and <code>Modal</code> / <code>Drawer</code> can also bind to <code>ClientState</code> via <code>active_tab=</code> or <code>is_open=</code>.</li>
+<li><code>App(instant_nav=True)</code> (default) prefetches internal navigation targets on hover/focus and swaps the page shell without a full reload.</li>
+<li><code>App(view_transitions=True)</code> wraps instant swaps in View Transitions.</li>
+<li><code>App(loading_bar=True)</code> (default) shows the top navigation progress bar; opt out with <code>loading_bar=False</code>.</li>
+<li><code>App(dom_morph=True)</code> (default) preserves focus, selection, and scroll position across DOM swaps.</li>
+</ul>
+<h3 id="35-client-inspector">3.5 Client inspector</h3>
+<p>Mount a floating inspector for the Alpine <code>$store.pdu</code> with one flag:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops"</span><span class="p">,</span> <span class="n">client_inspector</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Opt-outs:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">App</span><span class="p">(</span><span class="n">instant_nav</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>                            <span class="c1"># global</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">instant_nav</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>            <span class="c1"># Track 1</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">pdu</span><span class="o">.</span><span class="n">link</span><span class="p">(</span><span class="s2">"Raw link"</span><span class="p">,</span> <span class="s2">"/report"</span><span class="p">,</span> <span class="n">data_pdu_instant_nav</span><span class="o">=</span><span class="s2">"false"</span><span class="p">)</span>  <span class="c1"># per link</span>
-</span></code></pre></div>
-<h3 id="36-client-inspector-time-travel">3.6 Client inspector &amp; time travel</h3>
-<p>Mount a floating inspector for the Alpine <code>$store.pdu</code> with one Python flag:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops"</span><span class="p">,</span> <span class="n">client_inspector</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="c1"># Track 1: pdu.set_page_config(client_inspector=True)</span>
-</span></code></pre></div>
-<p>The panel shows live store JSON, lets you apply JSON edits, keeps up to 50 snapshots with one-click restore/reset, and logs htmx, instant-navigation, and offline-queue events. It is rendered by the bridge, adds no server routes, and is opt-in — keep it off in production.</p>
+<p>The panel shows live store JSON, lets you apply JSON edits, keeps up to 50 snapshots with restore/reset, and logs HTMX navigation events. It adds no server routes and is opt-in — keep it off in production.</p>
 <hr />
-<h2 id="4-zero-latency-data-client-datasets">4. Zero-Latency Data: Client Datasets</h2>
-<p>The pattern: <strong>embed a dataset once during SSR, then filter/recompute in the browser on every interaction</strong> — 0ms, 0 server CPU, no HTML swaps.</p>
-<h3 id="41-embed-once">4.1 Embed once</h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">analytics</span><span class="p">():</span>
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Sales"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
-</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">client_dataset</span><span class="p">(</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>          <span class="c1"># accepts pandas, polars, or list[dict]</span>
-</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>    <span class="o">...</span>
-</span></code></pre></div>
-<p>This emits:</p>
-<div class="language-html highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/json"</span> <span class="na">id</span><span class="o">=</span><span class="s">"pdu-dataset-tips"</span><span class="p">&gt;[{</span><span class="s2">"total_bill"</span><span class="o">:</span><span class="w"> </span><span class="mf">16.99</span><span class="p">,</span><span class="w"> </span><span class="p">...}]&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
-</span></code></pre></div>
-<p>Read it in the browser with <code>PyDataUI.getDataset("tips")</code>.</p>
-<h3 id="42-live-kpi-metrics">4.2 Live KPI metrics</h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">,</span> <span class="s2">"Thur"</span><span class="p">,</span> <span class="s2">"Fri"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"day_filter"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">pdu</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>    <span class="s2">"Total Revenue"</span><span class="p">,</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="sa">f</span><span class="s2">"$</span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s1">'total_bill'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">,.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>   <span class="c1"># SSR value on first paint</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>    <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span>                      <span class="c1"># dataset name from client_dataset()</span>
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>    <span class="n">col</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span>
-</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>    <span class="n">agg</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">,</span>                           <span class="c1"># sum | mean/avg | min | max | count</span>
-</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>    <span class="n">fmt</span><span class="o">=</span><span class="s2">"$</span><span class="si">{:,.2f}</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span>       <span class="c1"># column -&gt; $store.pdu key</span>
-</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="p">)</span>
-</span></code></pre></div>
-<p>The SSR value is the first paint. On load and on every filter change, <code>PyDataUI.updateClientMetric()</code> recomputes from the embedded rows.</p>
-<p><code>fmt</code> supports a <code>$</code> prefix, <code>,</code> thousands separators, and <code>.Nf</code> decimals (<code>"{:,}"</code>, <code>.2f</code>, <code>"${:,.2f}"</code>).</p>
-<h3 id="43-live-tables">4.3 Live tables</h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
-</span></code></pre></div>
-<p>The table body rows are re-rendered client-side from the filtered dataset. <code>max_rows</code> is enforced in the browser (the footer note updates to "Showing X of Y rows").</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Client table updates map the <strong>rendered <code>&lt;th&gt;</code> labels</strong> to dataset keys. If your DataFrame has unusual column names or you hide columns, use <code>dataset=</code>/<code>filters=</code> on a plain <code>pdu.dataframe</code> whose headers match the data keys.</p>
-</div>
-<h3 id="44-live-plotly-charts-plotlyreact">4.4 Live Plotly charts (<code>Plotly.react</code>)</h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    <span class="n">fig</span><span class="p">,</span>
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>    <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span>
-</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>    <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span>
-</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"scatter"</span><span class="p">,</span>          <span class="c1"># scatter (default) | bar | pie | heatmap</span>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>    <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>    <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span>
-</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>    <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">,</span>
-</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="p">)</span>
-</span></code></pre></div>
-<p>Supported client-side recompute shapes:</p>
-<table>
-<thead>
-<tr>
-<th><code>kind=</code></th>
-<th>Behavior</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>scatter</code> (default)</td>
-<td>Rebuilds traces grouped by <code>color</code>, preserving the base trace style</td>
-</tr>
-<tr>
-<td><code>bar</code></td>
-<td>Buckets <code>x</code> and aggregates <code>y</code> (<code>agg="sum"</code>/<code>"mean"</code>/<code>"count"</code>)</td>
-</tr>
-<tr>
-<td><code>pie</code></td>
-<td>Counts labels in <code>x</code> (or sums <code>y</code> when provided)</td>
-</tr>
-<tr>
-<td><code>heatmap</code></td>
-<td>Pearson correlation matrix over <code>cols=[...]</code> numbers</td>
-</tr>
-</tbody>
-</table>
-<p>The figure JSON is embedded once in a <code>&lt;script type="application/json"&gt;</code> spec; the bridge calls <code>Plotly.react(target, data, layout, config)</code> so the chart updates in place instead of re-rendering.</p>
-<p>For charts too complex to rebuild from rows (custom traces, annotations, subplots), use <code>data_url</code> below instead of <code>dataset=</code>.</p>
-<h3 id="45-filter-specification-semantics">4.5 Filter specification semantics</h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">}</span>   <span class="c1"># dict: column -&gt; $store.pdu key</span>
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="n">filters</span><span class="o">=</span><span class="p">[</span><span class="s2">"day_filter"</span><span class="p">]</span>          <span class="c1"># list: each key is used as BOTH column and store key</span>
+<h2 id="4-server-backed-data-charts">4. Server-Backed Data &amp; Charts</h2>
+<p>For data-heavy pages, keep computation in Python and send compact JSON or server-rendered fragments to the browser.</p>
+<h3 id="41-data-endpoints-with-appapi">4.1 Data endpoints with <code>@app.api</code></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">Card</span><span class="p">,</span> <span class="n">Container</span><span class="p">,</span> <span class="n">PlotlyChart</span><span class="p">,</span> <span class="n">Select</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Sales Analytics"</span><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">tips_api</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">day</span> <span class="o">=</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"day_filter"</span><span class="p">)</span> <span class="k">if</span> <span class="n">request</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"All"</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="k">if</span> <span class="n">day</span> <span class="o">!=</span> <span class="s2">"All"</span><span class="p">:</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>        <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"day"</span><span class="p">]</span> <span class="o">==</span> <span class="n">day</span><span class="p">]</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>    <span class="k">return</span> <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span><span class="o">.</span><span class="n">to_plotly_json</span><span class="p">()</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">analytics</span><span class="p">():</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">(),</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="k">return</span> <span class="n">Container</span><span class="p">(</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>        <span class="n">Select</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">"Day"</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">,</span> <span class="s2">"Thur"</span><span class="p">,</span> <span class="s2">"Fri"</span><span class="p">],</span> <span class="n">class_name</span><span class="o">=</span><span class="s2">"max-w-xs"</span><span class="p">),</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>        <span class="n">Card</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Bills vs Tips"</span><span class="p">,</span> <span class="n">children</span><span class="o">=</span><span class="p">[</span><span class="n">PlotlyChart</span><span class="p">(</span><span class="n">fig</span><span class="p">)]),</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>        <span class="n">max_width</span><span class="o">=</span><span class="s2">"7xl"</span><span class="p">,</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"lg"</span><span class="p">,</span>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>    <span class="p">)</span>
 </span></code></pre></div>
 <ul>
-<li>Values are compared as strings for equality (<code>String(row[col]) === String(storeValue)</code>).</li>
-<li><code>None</code>, <code>""</code>, and <code>"All"</code> mean <strong>"no filter"</strong> for that key.</li>
-<li>Multiple keys are ANDed.</li>
-<li>Filtering is presentation-only — it is <strong>not</strong> an authorization boundary.</li>
+<li><code>@app.api</code> endpoints inherit auth/RBAC and appear in OpenAPI at <code>/docs</code>.</li>
+<li>For live updates, call the endpoint from a declarative <code>ClientState</code> action or a fragment-targeted handler and let Alpine swap the resulting data.</li>
 </ul>
-<h3 id="46-how-big-should-the-embedded-dataset-be">4.6 How big should the embedded dataset be?</h3>
+<h3 id="42-rendering-data-tables-and-charts">4.2 Rendering data tables and charts</h3>
+<p>Use <code>DataTable</code> for pandas/Polars/DuckDB/Arrow data with built-in search, sort, and pagination:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataTable</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">DataTable</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">df</span><span class="p">,</span> <span class="n">searchable</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">paginated</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">page_size</span><span class="o">=</span><span class="mi">25</span><span class="p">)</span>
+</span></code></pre></div>
+<p>For large data, filter and aggregate on the server in a state action and bind the resulting data or figure spec into <code>Table</code>, <code>DataTable</code>, or <code>PlotlyChart</code>.</p>
+<h3 id="43-how-big-should-embedded-data-be">4.3 How big should embedded data be?</h3>
 <table>
 <thead>
 <tr>
@@ -3544,71 +3196,28 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 <tbody>
 <tr>
 <td>≤ ~5k rows</td>
-<td>Embed with <code>client_dataset()</code> — great UX, simple</td>
+<td>Embed or render directly with <code>DataTable</code></td>
 </tr>
 <tr>
 <td>~5k–50k rows</td>
-<td>Embed only the columns you filter/chart; consider a compact <code>to_dict(orient="records")</code></td>
+<td>Paginate server-side; send only filtered rows to the browser</td>
 </tr>
 <tr>
 <td>Larger / live SQL</td>
-<td>Use <code>data_url=</code> + <code>watch_keys=</code> (JSON deltas) or SSR fragments</td>
+<td>Query inside state actions or <code>@app.api</code> endpoints, or use <code>@app.fragment</code> partial re-renders</td>
 </tr>
 </tbody>
 </table>
-<p>The dataset is inside the HTML document (no gzip-free CDN luck) — if your app is GZip-enabled (it is by default in FastAPI/Starlette setups), large JSON compresses well, but keep the page under a few MB.</p>
 <hr />
-<h2 id="5-server-backed-json-deltas-data_url-watch_keys">5. Server-Backed JSON Deltas (<code>data_url</code> + <code>watch_keys</code>)</h2>
-<p>For large or live data, keep computations on FastAPI and send only compact figure JSON to the browser:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pdu</span>
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="n">api</span> <span class="o">=</span> <span class="n">pdu</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span>
-</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>
-</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a><span class="nd">@api</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
-</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">tips</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>    <span class="n">day</span> <span class="o">=</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"day_filter"</span><span class="p">)</span> <span class="k">if</span> <span class="n">request</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"All"</span>
-</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
-</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>    <span class="k">if</span> <span class="n">day</span> <span class="o">!=</span> <span class="s2">"All"</span><span class="p">:</span>
-</span><span id="__span-22-11"><a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>        <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"day"</span><span class="p">]</span> <span class="o">==</span> <span class="n">day</span><span class="p">]</span>
-</span><span id="__span-22-12"><a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>    <span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">)</span>
-</span><span id="__span-22-13"><a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>    <span class="k">return</span> <span class="n">fig</span><span class="o">.</span><span class="n">to_plotly_json</span><span class="p">()</span>          <span class="c1"># {"data": [...], "layout": {...}}</span>
-</span><span id="__span-22-14"><a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a>
-</span><span id="__span-22-15"><a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-22-16"><a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
-</span><span id="__span-22-17"><a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">],</span> <span class="n">key</span><span class="o">=</span><span class="s2">"day_filter"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-22-18"><a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
-</span><span id="__span-22-19"><a id="__codelineno-22-19" name="__codelineno-22-19" href="#__codelineno-22-19"></a>        <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">(),</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">),</span>
-</span><span id="__span-22-20"><a id="__codelineno-22-20" name="__codelineno-22-20" href="#__codelineno-22-20"></a>        <span class="n">data_url</span><span class="o">=</span><span class="s2">"/api/tips"</span><span class="p">,</span>
-</span><span id="__span-22-21"><a id="__codelineno-22-21" name="__codelineno-22-21" href="#__codelineno-22-21"></a>        <span class="n">watch_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"day_filter"</span><span class="p">],</span>
-</span><span id="__span-22-22"><a id="__codelineno-22-22" name="__codelineno-22-22" href="#__codelineno-22-22"></a>    <span class="p">)</span>
-</span></code></pre></div>
-<p>How it works:</p>
-<ol>
-<li>On Alpine init and whenever a <code>watch_keys</code> store value changes, the bridge calls
-   <code>PyDataUI.fetchPlotly(target, "/api/tips", {day_filter: $store.pdu.day_filter})</code>.</li>
-<li>It performs a same-origin <code>fetch()</code> with the session cookie, so your <code>@app.api</code> auth/RBAC applies.</li>
-<li>The endpoint returns a Plotly figure spec; the bridge calls <code>Plotly.react()</code> — <strong>no HTML swap, no <code>#pdu-root</code> re-render</strong>.</li>
-</ol>
-<p>Notes:</p>
-<ul>
-<li>Without <code>watch_keys</code>, the chart loads once via <code>x-init</code>.</li>
-<li>The endpoint is a normal FastAPI route — query params arrive as strings; validate them server-side.</li>
-<li>This pattern pairs well with <code>client=True</code> widgets (instant UI) while the server does the heavy querying.</li>
-</ul>
-<hr />
-<h2 id="6-fully-offline-mode-static-assets">6. Fully Offline Mode &amp; Static Assets</h2>
-<p><code>offline=True</code> removes <strong>every external CDN dependency</strong> — useful for air-gapped deployments, kiosks, and regulated environments.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># Track 1</span>
-</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="nd">@pdu</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="k">def</span><span class="w"> </span><span class="nf">app_page</span><span class="p">():</span>
-</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>    <span class="n">pdu</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Air-gapped BI"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>
-</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="c1"># Track 2</span>
-</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Air-gapped"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-23-8"><a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>
-</span><span id="__span-23-9"><a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a><span class="c1"># Or globally after import</span>
-</span><span id="__span-23-10"><a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a><span class="n">pdu</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">offline</span> <span class="o">=</span> <span class="kc">True</span>
+<h2 id="5-fully-offline-mode-static-assets">5. Fully Offline Mode &amp; Static Assets</h2>
+<p><code>App(offline=True)</code> removes <strong>every external CDN dependency</strong> — useful for air-gapped deployments, kiosks, and regulated environments.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="n">title</span><span class="o">=</span><span class="s2">"Air-gapped BI"</span><span class="p">,</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="n">include_plotlyjs</span><span class="o">=</span><span class="s2">"local"</span><span class="p">,</span>  <span class="c1"># force local Plotly bundle when charts exist</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="p">)</span>
 </span></code></pre></div>
 <h3 id="what-changes-in-offline-mode">What changes in offline mode</h3>
 <table>
@@ -3652,15 +3261,15 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 </tr>
 </tbody>
 </table>
-<p>* Set <code>App(include_plotlyjs="local")</code> (or <code>True</code> with <code>offline=True</code>) to force the local Plotly bundle in online mode too.</p>
+<p>* Set <code>App(include_plotlyjs="local")</code> (or <code>App(include_plotlyjs=True)</code> with <code>offline=True</code>) to force the local Plotly bundle in online mode too.</p>
 <div class="admonition warning">
 <p class="admonition-title">Tailwind in offline mode</p>
-<p>The Tailwind Play CDN is a JIT compiler. With <code>offline=True</code> there is no JIT, so only the utility subset compiled into <code>pydataui.css</code> (responsive/grid/spacing/flex/dark-mode tokens used by built-in components) is available. Custom arbitrary Tailwind classes (e.g. <code>w-[437px]</code>, one-off shades) will not exist. Use inline <code>style=</code>, <code>pdu.set_page_config</code>-level <code>custom_css</code>/<code>stylesheets</code>, or <code>mount_static()</code> assets for bespoke styling.</p>
+<p>The Tailwind Play CDN is a JIT compiler. With <code>offline=True</code> there is no JIT, so only the utility subset compiled into <code>pydataui.css</code> (responsive/grid/spacing/flex/dark-mode tokens used by built-in components) is available. Custom arbitrary Tailwind classes (e.g. <code>w-[437px]</code>, one-off shades) will not exist. Use inline <code>style=</code>, <code>App(custom_css=...)</code> / <code>stylesheets=[...]</code>, or <code>mount_static()</code> assets for bespoke styling.</p>
 </div>
 <h3 id="serving-your-own-static-files">Serving your own static files</h3>
-<p><code>mount_static()</code> is a thin wrapper around Starlette/FastAPI <code>StaticFiles</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">pdu</span><span class="o">.</span><span class="n">mount_static</span><span class="p">(</span><span class="s2">"/public"</span><span class="p">,</span> <span class="s2">"./public"</span><span class="p">)</span>                  <span class="c1"># http://host/public/... </span>
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="n">pdu</span><span class="o">.</span><span class="n">mount_static</span><span class="p">(</span><span class="s2">"/docs-site"</span><span class="p">,</span> <span class="s2">"./site"</span><span class="p">,</span> <span class="n">html</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>      <span class="c1"># serve index.html for directories</span>
+<p><code>app.mount_static()</code> is a thin wrapper around Starlette/FastAPI <code>StaticFiles</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">app</span><span class="o">.</span><span class="n">mount_static</span><span class="p">(</span><span class="s2">"/public"</span><span class="p">,</span> <span class="s2">"./public"</span><span class="p">)</span>                  <span class="c1"># http://host/public/...</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">app</span><span class="o">.</span><span class="n">mount_static</span><span class="p">(</span><span class="s2">"/docs-site"</span><span class="p">,</span> <span class="s2">"./site"</span><span class="p">,</span> <span class="n">html</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>      <span class="c1"># serve index.html for directories</span>
 </span></code></pre></div>
 <ul>
 <li><code>html=True</code> serves <code>index.html</code> for directory routes (static documentation sites, SPA exports).</li>
@@ -3668,7 +3277,7 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 <li>Under a sub-mounted app (<code>path="/ui"</code>), mounted URLs are automatically prefixed.</li>
 </ul>
 <hr />
-<h2 id="7-choosing-the-right-layer">7. Choosing the Right Layer</h2>
+<h2 id="6-choosing-the-right-layer">6. Choosing the Right Layer</h2>
 <table>
 <thead>
 <tr>
@@ -3679,138 +3288,143 @@ PyDataUI renders HTML on the server (Python) and puts it on the wire (Livewire /
 <tbody>
 <tr>
 <td>Fresh data from SQL/Pandas per request, auth, SEO</td>
-<td>SSR page (<code>@pdu.page</code>)</td>
+<td>SSR page (<code>@app.page</code>)</td>
 </tr>
 <tr>
-<td>Re-render just one panel on a widget change</td>
-<td><code>@pdu.fragment</code></td>
-</tr>
-<tr>
-<td>Live polling telemetry</td>
-<td><code>@pdu.fragment(run_every="2s")</code></td>
+<td>Re-render just one panel</td>
+<td><code>@app.fragment("name")</code></td>
 </tr>
 <tr>
 <td>Instant toggles, show/hide, local validation UI</td>
-<td><code>client=True</code> / Alpine props</td>
+<td><code>ClientState</code> + Alpine props</td>
 </tr>
 <tr>
-<td>Instant UI <strong>and</strong> server needs the value</td>
-<td><code>client=True, sync="400ms"</code></td>
-</tr>
-<tr>
-<td>0ms filtering of data already sent to the browser</td>
-<td><code>client_dataset()</code> + <code>dataset=</code>/<code>filters=</code></td>
+<td>Rich data tables with search/sort/pagination</td>
+<td><code>DataTable</code> / <code>Table</code></td>
 </tr>
 <tr>
 <td>Large datasets or heavy recompute</td>
-<td><code>data_url=</code> + <code>watch_keys=</code></td>
+<td>Server action / <code>@app.api</code> + HTMX or fetch</td>
 </tr>
 <tr>
 <td>Air-gapped / no external requests</td>
-<td><code>offline=True</code></td>
+<td><code>App(offline=True)</code></td>
 </tr>
 <tr>
 <td>Bespoke CSS/JS bundles</td>
-<td><code>mount_static()</code> + <code>stylesheets</code>/<code>scripts</code></td>
+<td><code>app.mount_static()</code> + <code>stylesheets</code>/<code>scripts</code></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Rule of thumb:</strong> start with SSR. Add an Alpine island only for interactions that must feel instantaneous. Promote to <code>client_dataset</code> when a filter should not touch the server. Promote to <code>data_url</code> when the data is too big to embed.</p>
+<p><strong>Rule of thumb:</strong> start with SSR. Add a <code>ClientState</code> island only for interactions that must feel instantaneous. Move filtering/aggregation to the server when data is large or live.</p>
 <hr />
-<h2 id="8-security-notes">8. Security Notes</h2>
+<h2 id="7-security-notes">7. Security Notes</h2>
 <ul>
-<li><strong>The client seed and datasets are public.</strong> They are serialized into the HTML document. Never include secrets, API tokens, or data the current user is not allowed to see.</li>
-<li><strong>Auth stays server-side.</strong> Use <code>@pdu.page(roles=[...])</code>, <code>@app.api(public=False, roles=[...])</code>, and <code>Depends()</code> on FastAPI routes. Alpine state must never be trusted for authorization.</li>
-<li><strong><code>data_url</code> endpoints need their own checks.</strong> <code>fetchPlotly</code> sends the session cookie; your endpoint still must validate the session and parameters.</li>
-<li><strong>Client filters are presentation-only.</strong> Anyone can edit <code>$store.pdu</code> in devtools; treat filtered views as cosmetic.</li>
+<li><strong>The client seed and <code>ClientState</code> values are public.</strong> They are serialized into the HTML document. Never include secrets, API tokens, or data the current user is not allowed to see.</li>
+<li><strong>Auth stays server-side.</strong> Use <code>@app.api(public=False, roles=(...))</code>, <code>setup_auth()</code>, and <code>Depends()</code> on FastAPI routes. Alpine state must never be trusted for authorization.</li>
+<li><strong>JSON endpoints need their own checks.</strong> Your <code>@app.api</code> handler still must validate the session and query parameters.</li>
+<li><strong>Client-side filters are presentation-only.</strong> Anyone can edit <code>$store.pdu</code> in devtools; treat filtered views as cosmetic.</li>
 <li><strong>XSS:</strong> the seed and dataset JSON escape <code>&lt;/</code>, and component text is HTML-escaped. Do not build raw HTML from untrusted input via <code>RawHtml</code>.</li>
 </ul>
 <hr />
-<h2 id="9-gotchas-limits">9. Gotchas &amp; Limits</h2>
+<h2 id="8-gotchas-limits">8. Gotchas &amp; Limits</h2>
 <ol>
-<li><strong><code>client=True</code> requires a <code>key</code>.</strong> Without it there is nothing to bind to <code>$store.pdu</code>.</li>
-<li><strong><code>client_state</code> is per session when inside a request.</strong> Outside a request context it falls back to a module-level seed (useful for tests, not for multi-user apps).</li>
-<li><strong>Initial values are SSR values.</strong> A <code>client=True</code> widget with <code>sync=</code> shows the SSR value until the first sync; use <code>sync="eager"</code> if the server must agree immediately.</li>
+<li><strong><code>ClientState</code> actions are per-session browser state.</strong> They reset with the page unless you persist them to server state.</li>
+<li><strong>Use <code>App(client_first=...)</code> only for client-heavy UIs.</strong> Purely server-driven apps can leave it off and use explicit <code>ClientState</code> islands.</li>
+<li><strong>Server state is the source of truth.</strong> Bind server values with <code>State.field</code> / <code>s.field</code>; bind local-only UI with <code>ClientState.field</code>.</li>
 <li><strong>Offline mode does not ship Tailwind JIT.</strong> See the warning above.</li>
 <li><strong>Plotly local serving requires <code>plotly</code> installed.</strong> <code>/_pdu/static/plotly.min.js</code> is produced from the installed package; if Plotly is absent, charts cannot render offline.</li>
-<li><strong>Client table headers must match dataset keys</strong> (the bridge maps <code>&lt;th&gt;</code> text to JSON keys).</li>
-<li><strong>No file-system router, bundler, or React Server Components.</strong> If you need those mechanics, this is the wrong framework — use Next.js.</li>
-<li><strong><code>x-effect</code> re-runs on every referenced store-key change.</strong> Keep expressions cheap; do not <code>fetch()</code> in one (use <code>data_url</code>/<code>watch_keys</code> for that).</li>
+<li><strong>No file-system bundler or React Server Components.</strong> This is server-rendered HTML with client islands.</li>
+<li><strong><code>x-effect</code> re-runs on every referenced store-key change.</strong> Keep expressions cheap; use <code>@app.api</code> + explicit handlers for fetching.</li>
 </ol>
 <hr />
-<h2 id="10-complete-worked-example">10. Complete Worked Example</h2>
-<p>A FastAPI app with SSR pages, instant Alpine filters, 0ms client-side filtering, and a server-backed chart delta — all offline:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
-</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ui</span>
-</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>
-</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a><span class="n">api</span> <span class="o">=</span> <span class="n">ui</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span>
-</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
-</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>
-</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="nd">@api</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">)</span>
-</span><span id="__span-25-8"><a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">tips_delta</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-25-9"><a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a>    <span class="n">day</span> <span class="o">=</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"day_filter"</span><span class="p">)</span> <span class="k">if</span> <span class="n">request</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"All"</span>
-</span><span id="__span-25-10"><a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">df</span> <span class="k">if</span> <span class="n">day</span> <span class="o">==</span> <span class="s2">"All"</span> <span class="k">else</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"day"</span><span class="p">]</span> <span class="o">==</span> <span class="n">day</span><span class="p">]</span>
-</span><span id="__span-25-11"><a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a>    <span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">nbins</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
-</span><span id="__span-25-12"><a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a>    <span class="k">return</span> <span class="n">fig</span><span class="o">.</span><span class="n">to_plotly_json</span><span class="p">()</span>
-</span><span id="__span-25-13"><a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a>
-</span><span id="__span-25-14"><a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a><span class="nd">@ui</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-</span><span id="__span-25-15"><a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
-</span><span id="__span-25-16"><a id="__codelineno-25-16" name="__codelineno-25-16" href="#__codelineno-25-16"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">set_page_config</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Hybrid BI"</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s2">"wide"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-25-17"><a id="__codelineno-25-17" name="__codelineno-25-17" href="#__codelineno-25-17"></a>
-</span><span id="__span-25-18"><a id="__codelineno-25-18" name="__codelineno-25-18" href="#__codelineno-25-18"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">client_state</span><span class="p">({</span><span class="s2">"day_filter"</span><span class="p">:</span> <span class="s2">"All"</span><span class="p">})</span>
-</span><span id="__span-25-19"><a id="__codelineno-25-19" name="__codelineno-25-19" href="#__codelineno-25-19"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">client_dataset</span><span class="p">(</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span>
-</span><span id="__span-25-20"><a id="__codelineno-25-20" name="__codelineno-25-20" href="#__codelineno-25-20"></a>
-</span><span id="__span-25-21"><a id="__codelineno-25-21" name="__codelineno-25-21" href="#__codelineno-25-21"></a>    <span class="k">with</span> <span class="n">ui</span><span class="o">.</span><span class="n">sidebar</span><span class="p">():</span>
-</span><span id="__span-25-22"><a id="__codelineno-25-22" name="__codelineno-25-22" href="#__codelineno-25-22"></a>        <span class="n">ui</span><span class="o">.</span><span class="n">selectbox</span><span class="p">(</span><span class="s2">"Day"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">,</span> <span class="s2">"Thur"</span><span class="p">,</span> <span class="s2">"Fri"</span><span class="p">],</span>
-</span><span id="__span-25-23"><a id="__codelineno-25-23" name="__codelineno-25-23" href="#__codelineno-25-23"></a>                     <span class="n">key</span><span class="o">=</span><span class="s2">"day_filter"</span><span class="p">,</span> <span class="n">client</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-25-24"><a id="__codelineno-25-24" name="__codelineno-25-24" href="#__codelineno-25-24"></a>        <span class="n">ui</span><span class="o">.</span><span class="n">caption</span><span class="p">(</span><span class="s2">"Filters apply instantly in the browser."</span><span class="p">)</span>
-</span><span id="__span-25-25"><a id="__codelineno-25-25" name="__codelineno-25-25" href="#__codelineno-25-25"></a>
-</span><span id="__span-25-26"><a id="__codelineno-25-26" name="__codelineno-25-26" href="#__codelineno-25-26"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Restaurant Analytics"</span><span class="p">)</span>
-</span><span id="__span-25-27"><a id="__codelineno-25-27" name="__codelineno-25-27" href="#__codelineno-25-27"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Total Revenue"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"$</span><span class="si">{</span><span class="n">df</span><span class="p">[</span><span class="s1">'total_bill'</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">:</span><span class="s2">,.2f</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="__span-25-28"><a id="__codelineno-25-28" name="__codelineno-25-28" href="#__codelineno-25-28"></a>              <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">col</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">agg</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">,</span>
-</span><span id="__span-25-29"><a id="__codelineno-25-29" name="__codelineno-25-29" href="#__codelineno-25-29"></a>              <span class="n">fmt</span><span class="o">=</span><span class="s2">"$</span><span class="si">{:,.2f}</span><span class="s2">"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">})</span>
-</span><span id="__span-25-30"><a id="__codelineno-25-30" name="__codelineno-25-30" href="#__codelineno-25-30"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">metric</span><span class="p">(</span><span class="s2">"Bills"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="__span-25-31"><a id="__codelineno-25-31" name="__codelineno-25-31" href="#__codelineno-25-31"></a>              <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">agg</span><span class="o">=</span><span class="s2">"count"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">})</span>
-</span><span id="__span-25-32"><a id="__codelineno-25-32" name="__codelineno-25-32" href="#__codelineno-25-32"></a>
-</span><span id="__span-25-33"><a id="__codelineno-25-33" name="__codelineno-25-33" href="#__codelineno-25-33"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">dataframe</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span>
-</span><span id="__span-25-34"><a id="__codelineno-25-34" name="__codelineno-25-34" href="#__codelineno-25-34"></a>                 <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">25</span><span class="p">)</span>
-</span><span id="__span-25-35"><a id="__codelineno-25-35" name="__codelineno-25-35" href="#__codelineno-25-35"></a>
-</span><span id="__span-25-36"><a id="__codelineno-25-36" name="__codelineno-25-36" href="#__codelineno-25-36"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
-</span><span id="__span-25-37"><a id="__codelineno-25-37" name="__codelineno-25-37" href="#__codelineno-25-37"></a>        <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">),</span>
-</span><span id="__span-25-38"><a id="__codelineno-25-38" name="__codelineno-25-38" href="#__codelineno-25-38"></a>        <span class="n">dataset</span><span class="o">=</span><span class="s2">"tips"</span><span class="p">,</span> <span class="n">filters</span><span class="o">=</span><span class="p">{</span><span class="s2">"day"</span><span class="p">:</span> <span class="s2">"day_filter"</span><span class="p">},</span>
-</span><span id="__span-25-39"><a id="__codelineno-25-39" name="__codelineno-25-39" href="#__codelineno-25-39"></a>        <span class="n">kind</span><span class="o">=</span><span class="s2">"scatter"</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">,</span>
-</span><span id="__span-25-40"><a id="__codelineno-25-40" name="__codelineno-25-40" href="#__codelineno-25-40"></a>    <span class="p">)</span>
-</span><span id="__span-25-41"><a id="__codelineno-25-41" name="__codelineno-25-41" href="#__codelineno-25-41"></a>
-</span><span id="__span-25-42"><a id="__codelineno-25-42" name="__codelineno-25-42" href="#__codelineno-25-42"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">subheader</span><span class="p">(</span><span class="s2">"Server-computed histogram"</span><span class="p">)</span>
-</span><span id="__span-25-43"><a id="__codelineno-25-43" name="__codelineno-25-43" href="#__codelineno-25-43"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">plotly_chart</span><span class="p">(</span>
-</span><span id="__span-25-44"><a id="__codelineno-25-44" name="__codelineno-25-44" href="#__codelineno-25-44"></a>        <span class="n">px</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">nbins</span><span class="o">=</span><span class="mi">20</span><span class="p">),</span>
-</span><span id="__span-25-45"><a id="__codelineno-25-45" name="__codelineno-25-45" href="#__codelineno-25-45"></a>        <span class="n">data_url</span><span class="o">=</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">watch_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"day_filter"</span><span class="p">],</span>
-</span><span id="__span-25-46"><a id="__codelineno-25-46" name="__codelineno-25-46" href="#__codelineno-25-46"></a>    <span class="p">)</span>
-</span><span id="__span-25-47"><a id="__codelineno-25-47" name="__codelineno-25-47" href="#__codelineno-25-47"></a>
-</span><span id="__span-25-48"><a id="__codelineno-25-48" name="__codelineno-25-48" href="#__codelineno-25-48"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-</span><span id="__span-25-49"><a id="__codelineno-25-49" name="__codelineno-25-49" href="#__codelineno-25-49"></a>    <span class="n">ui</span><span class="o">.</span><span class="n">get_app</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
+<h2 id="9-complete-worked-example">9. Complete Worked Example</h2>
+<p>An offline-capable declarative app with SSR pages, <code>ClientState</code> filters, a fragment, and a FastAPI JSON endpoint:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">plotly.express</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">px</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui</span><span class="w"> </span><span class="kn">import</span> <span class="n">App</span><span class="p">,</span> <span class="n">ClientState</span><span class="p">,</span> <span class="n">State</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydataui.components</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">BarChart</span><span class="p">,</span> <span class="n">Button</span><span class="p">,</span> <span class="n">Card</span><span class="p">,</span> <span class="n">Container</span><span class="p">,</span> <span class="n">Heading</span><span class="p">,</span> <span class="n">Input</span><span class="p">,</span> <span class="n">PlotlyChart</span><span class="p">,</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">Select</span><span class="p">,</span> <span class="n">Table</span><span class="p">,</span> <span class="n">Text</span><span class="p">,</span> <span class="n">Tabs</span><span class="p">,</span> <span class="n">Tab</span><span class="p">,</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="p">)</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="n">df</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">tips</span><span class="p">()</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="k">class</span><span class="w"> </span><span class="nc">FilterUI</span><span class="p">(</span><span class="n">ClientState</span><span class="p">):</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>    <span class="n">day</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"All"</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>    <span class="n">show_details</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="k">class</span><span class="w"> </span><span class="nc">PageState</span><span class="p">(</span><span class="n">State</span><span class="p">):</span>
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>    <span class="n">notes</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"No notes yet."</span>
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">refresh_notes</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">notes</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Refreshed at </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="si">}</span><span class="s2"> rows available."</span>
+</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>
+</span><span id="__span-12-21"><a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a><span class="n">app</span> <span class="o">=</span> <span class="n">App</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Hybrid BI"</span><span class="p">,</span> <span class="n">offline</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">theme</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">)</span>
+</span><span id="__span-12-22"><a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>
+</span><span id="__span-12-23"><a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a><span class="nd">@app</span><span class="o">.</span><span class="n">fragment</span><span class="p">(</span><span class="s2">"notes-panel"</span><span class="p">)</span>
+</span><span id="__span-12-24"><a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a><span class="k">def</span><span class="w"> </span><span class="nf">notes_panel</span><span class="p">():</span>
+</span><span id="__span-12-25"><a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>    <span class="k">return</span> <span class="n">Card</span><span class="p">(</span>
+</span><span id="__span-12-26"><a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>        <span class="n">Heading</span><span class="p">(</span><span class="s2">"Operator notes"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="mi">3</span><span class="p">),</span>
+</span><span id="__span-12-27"><a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a>        <span class="n">Text</span><span class="p">(</span><span class="n">PageState</span><span class="o">.</span><span class="n">notes</span><span class="p">),</span>
+</span><span id="__span-12-28"><a id="__codelineno-12-28" name="__codelineno-12-28" href="#__codelineno-12-28"></a>        <span class="n">Button</span><span class="p">(</span><span class="s2">"Refresh notes"</span><span class="p">,</span> <span class="n">on_click</span><span class="o">=</span><span class="n">PageState</span><span class="o">.</span><span class="n">refresh_notes</span><span class="p">),</span>
+</span><span id="__span-12-29"><a id="__codelineno-12-29" name="__codelineno-12-29" href="#__codelineno-12-29"></a>        <span class="nb">id</span><span class="o">=</span><span class="s2">"notes-panel"</span><span class="p">,</span>
+</span><span id="__span-12-30"><a id="__codelineno-12-30" name="__codelineno-12-30" href="#__codelineno-12-30"></a>    <span class="p">)</span>
+</span><span id="__span-12-31"><a id="__codelineno-12-31" name="__codelineno-12-31" href="#__codelineno-12-31"></a>
+</span><span id="__span-12-32"><a id="__codelineno-12-32" name="__codelineno-12-32" href="#__codelineno-12-32"></a><span class="nd">@app</span><span class="o">.</span><span class="n">api</span><span class="p">(</span><span class="s2">"/api/tips"</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"GET"</span><span class="p">,</span> <span class="n">public</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-12-33"><a id="__codelineno-12-33" name="__codelineno-12-33" href="#__codelineno-12-33"></a><span class="k">def</span><span class="w"> </span><span class="nf">tips_delta</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-12-34"><a id="__codelineno-12-34" name="__codelineno-12-34" href="#__codelineno-12-34"></a>    <span class="n">day</span> <span class="o">=</span> <span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"day"</span><span class="p">)</span> <span class="k">if</span> <span class="n">request</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"All"</span>
+</span><span id="__span-12-35"><a id="__codelineno-12-35" name="__codelineno-12-35" href="#__codelineno-12-35"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">df</span> <span class="k">if</span> <span class="n">day</span> <span class="o">==</span> <span class="s2">"All"</span> <span class="k">else</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"day"</span><span class="p">]</span> <span class="o">==</span> <span class="n">day</span><span class="p">]</span>
+</span><span id="__span-12-36"><a id="__codelineno-12-36" name="__codelineno-12-36" href="#__codelineno-12-36"></a>    <span class="n">fig</span> <span class="o">=</span> <span class="n">px</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">nbins</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</span><span id="__span-12-37"><a id="__codelineno-12-37" name="__codelineno-12-37" href="#__codelineno-12-37"></a>    <span class="k">return</span> <span class="n">fig</span><span class="o">.</span><span class="n">to_plotly_json</span><span class="p">()</span>
+</span><span id="__span-12-38"><a id="__codelineno-12-38" name="__codelineno-12-38" href="#__codelineno-12-38"></a>
+</span><span id="__span-12-39"><a id="__codelineno-12-39" name="__codelineno-12-39" href="#__codelineno-12-39"></a><span class="nd">@app</span><span class="o">.</span><span class="n">page</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span id="__span-12-40"><a id="__codelineno-12-40" name="__codelineno-12-40" href="#__codelineno-12-40"></a><span class="k">def</span><span class="w"> </span><span class="nf">dashboard</span><span class="p">():</span>
+</span><span id="__span-12-41"><a id="__codelineno-12-41" name="__codelineno-12-41" href="#__codelineno-12-41"></a>    <span class="k">return</span> <span class="n">Container</span><span class="p">(</span>
+</span><span id="__span-12-42"><a id="__codelineno-12-42" name="__codelineno-12-42" href="#__codelineno-12-42"></a>        <span class="n">Heading</span><span class="p">(</span><span class="s2">"Restaurant Analytics"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+</span><span id="__span-12-43"><a id="__codelineno-12-43" name="__codelineno-12-43" href="#__codelineno-12-43"></a>        <span class="n">Select</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">"Day"</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="p">[</span><span class="s2">"All"</span><span class="p">,</span> <span class="s2">"Sun"</span><span class="p">,</span> <span class="s2">"Sat"</span><span class="p">,</span> <span class="s2">"Thur"</span><span class="p">,</span> <span class="s2">"Fri"</span><span class="p">],</span> <span class="n">bind</span><span class="o">=</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">day</span><span class="p">),</span>
+</span><span id="__span-12-44"><a id="__codelineno-12-44" name="__codelineno-12-44" href="#__codelineno-12-44"></a>        <span class="n">Input</span><span class="p">(</span><span class="s2">"Search notes"</span><span class="p">,</span> <span class="n">bind</span><span class="o">=</span><span class="n">FilterUI</span><span class="o">.</span><span class="n">query</span><span class="p">),</span>
+</span><span id="__span-12-45"><a id="__codelineno-12-45" name="__codelineno-12-45" href="#__codelineno-12-45"></a>        <span class="n">Tabs</span><span class="p">(</span>
+</span><span id="__span-12-46"><a id="__codelineno-12-46" name="__codelineno-12-46" href="#__codelineno-12-46"></a>            <span class="n">Tab</span><span class="p">(</span>
+</span><span id="__span-12-47"><a id="__codelineno-12-47" name="__codelineno-12-47" href="#__codelineno-12-47"></a>                <span class="s2">"Overview"</span><span class="p">,</span>
+</span><span id="__span-12-48"><a id="__codelineno-12-48" name="__codelineno-12-48" href="#__codelineno-12-48"></a>                <span class="n">Card</span><span class="p">(</span>
+</span><span id="__span-12-49"><a id="__codelineno-12-49" name="__codelineno-12-49" href="#__codelineno-12-49"></a>                    <span class="n">title</span><span class="o">=</span><span class="s2">"Bills vs Tips"</span><span class="p">,</span>
+</span><span id="__span-12-50"><a id="__codelineno-12-50" name="__codelineno-12-50" href="#__codelineno-12-50"></a>                    <span class="n">children</span><span class="o">=</span><span class="p">[</span>
+</span><span id="__span-12-51"><a id="__codelineno-12-51" name="__codelineno-12-51" href="#__codelineno-12-51"></a>                        <span class="n">PlotlyChart</span><span class="p">(</span>
+</span><span id="__span-12-52"><a id="__codelineno-12-52" name="__codelineno-12-52" href="#__codelineno-12-52"></a>                            <span class="n">px</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="s2">"total_bill"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"tip"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sex"</span><span class="p">),</span>
+</span><span id="__span-12-53"><a id="__codelineno-12-53" name="__codelineno-12-53" href="#__codelineno-12-53"></a>                            <span class="n">data_url</span><span class="o">=</span><span class="s2">"/api/tips"</span><span class="p">,</span>
+</span><span id="__span-12-54"><a id="__codelineno-12-54" name="__codelineno-12-54" href="#__codelineno-12-54"></a>                            <span class="n">watch_keys</span><span class="o">=</span><span class="p">[</span><span class="s2">"day"</span><span class="p">],</span>
+</span><span id="__span-12-55"><a id="__codelineno-12-55" name="__codelineno-12-55" href="#__codelineno-12-55"></a>                        <span class="p">)</span>
+</span><span id="__span-12-56"><a id="__codelineno-12-56" name="__codelineno-12-56" href="#__codelineno-12-56"></a>                    <span class="p">],</span>
+</span><span id="__span-12-57"><a id="__codelineno-12-57" name="__codelineno-12-57" href="#__codelineno-12-57"></a>                <span class="p">),</span>
+</span><span id="__span-12-58"><a id="__codelineno-12-58" name="__codelineno-12-58" href="#__codelineno-12-58"></a>            <span class="p">),</span>
+</span><span id="__span-12-59"><a id="__codelineno-12-59" name="__codelineno-12-59" href="#__codelineno-12-59"></a>            <span class="n">Tab</span><span class="p">(</span>
+</span><span id="__span-12-60"><a id="__codelineno-12-60" name="__codelineno-12-60" href="#__codelineno-12-60"></a>                <span class="s2">"Data"</span><span class="p">,</span>
+</span><span id="__span-12-61"><a id="__codelineno-12-61" name="__codelineno-12-61" href="#__codelineno-12-61"></a>                <span class="n">Card</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Sample rows"</span><span class="p">,</span> <span class="n">children</span><span class="o">=</span><span class="p">[</span><span class="n">Table</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">25</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s2">"records"</span><span class="p">))]),</span>
+</span><span id="__span-12-62"><a id="__codelineno-12-62" name="__codelineno-12-62" href="#__codelineno-12-62"></a>            <span class="p">),</span>
+</span><span id="__span-12-63"><a id="__codelineno-12-63" name="__codelineno-12-63" href="#__codelineno-12-63"></a>            <span class="n">variant</span><span class="o">=</span><span class="s2">"pill"</span><span class="p">,</span>
+</span><span id="__span-12-64"><a id="__codelineno-12-64" name="__codelineno-12-64" href="#__codelineno-12-64"></a>            <span class="n">expand</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-12-65"><a id="__codelineno-12-65" name="__codelineno-12-65" href="#__codelineno-12-65"></a>        <span class="p">),</span>
+</span><span id="__span-12-66"><a id="__codelineno-12-66" name="__codelineno-12-66" href="#__codelineno-12-66"></a>        <span class="n">notes_panel</span><span class="p">(),</span>
+</span><span id="__span-12-67"><a id="__codelineno-12-67" name="__codelineno-12-67" href="#__codelineno-12-67"></a>        <span class="n">max_width</span><span class="o">=</span><span class="s2">"7xl"</span><span class="p">,</span>
+</span><span id="__span-12-68"><a id="__codelineno-12-68" name="__codelineno-12-68" href="#__codelineno-12-68"></a>        <span class="n">padding</span><span class="o">=</span><span class="s2">"lg"</span><span class="p">,</span>
+</span><span id="__span-12-69"><a id="__codelineno-12-69" name="__codelineno-12-69" href="#__codelineno-12-69"></a>    <span class="p">)</span>
+</span><span id="__span-12-70"><a id="__codelineno-12-70" name="__codelineno-12-70" href="#__codelineno-12-70"></a>
+</span><span id="__span-12-71"><a id="__codelineno-12-71" name="__codelineno-12-71" href="#__codelineno-12-71"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span id="__span-12-72"><a id="__codelineno-12-72" name="__codelineno-12-72" href="#__codelineno-12-72"></a>    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">port</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>
 </span></code></pre></div>
-<p>What happens on a Day change:</p>
-<ol>
-<li>Alpine updates <code>$store.pdu.day_filter</code> instantly (widget re-renders no network).</li>
-<li><code>PyDataUI.updateClientMetric</code> recomputes both KPIs from the embedded dataset.</li>
-<li><code>PyDataUI.updateClientTable</code> re-filters the table rows.</li>
-<li><code>PyDataUI.updateClientPlotly</code> redraws the scatter via <code>Plotly.react</code>.</li>
-<li><code>fetchPlotly</code> GETs <code>/api/tips?day_filter=Sun</code> and the server-computed histogram redraws — no HTML swap anywhere.</li>
-</ol>
 <hr />
-<h2 id="11-verifying-these-patterns">11. Verifying These Patterns</h2>
-<p>The behaviors above are covered by <code>tests/test_v1_9_1_hybrid_client_server.py</code>, including:</p>
+<h2 id="10-verifying-these-patterns">10. Verifying These Patterns</h2>
+<p>Client-first behaviors are covered by <code>tests/test_v2_3_client_first.py</code>, including:</p>
 <ul>
-<li>SSR hydration of <code>#pdu-client-seed</code> and <code>x-model="$store.pdu['...']"</code></li>
-<li>Plotly JS loaded once per page</li>
-<li>Offline mode emitting zero CDN URLs and serving local bundles</li>
-<li><code>client_dataset</code> → <code>updateClientMetric</code> / <code>updateClientPlotly</code> / <code>updateClientTable</code> wiring</li>
-<li><code>mount_static()</code> serving user assets and rejecting path traversal</li>
-<li>Server-keyed widget reactivity via <code>/_pdu/event/...</code></li>
+<li><code>ClientState</code> rendering with zero <code>hx-post</code> handlers</li>
+<li><code>Tabs</code> / <code>Modal</code> / <code>Drawer</code> client chrome and <code>ClientState</code> bindings</li>
+<li><code>@app.fragment</code> isolation (page handler bypassed)</li>
+<li><code>partial_re_render=True</code> out-of-band patches</li>
+<li>Loading bar and DOM morph defaults / opt-outs</li>
 </ul>
-<p>Run them with:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>.<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/test_v1_9_1_hybrid_client_server.py<span class="w"> </span>-v
+<p>Run the suite with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nv">PYTHONPATH</span><span class="o">=</span>.<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/test_v2_3_client_first.py<span class="w"> </span>-v
 </span></code></pre></div>
 
 

@@ -5,7 +5,7 @@
 > and **Uvicorn** [uvloop]). Validate engine-specific statements against the current
 > [API reference](API_REFERENCE.md) and release notes.
 
-This document provides a candid, authoritative engineering assessment of **PyDataUI v0.2.1** for production deployments, its security guarantees, remaining architectural boundaries, and how it compares to **Django, Streamlit, Gradio, and Reflex**.
+This document provides a candid, authoritative engineering assessment of **PyDataUI v0.2.1** for production deployments, its security guarantees, remaining architectural boundaries, and how its native ASGI declarative architecture compares with separate frontend/backend stacks.
 
 ---
 
@@ -13,7 +13,7 @@ This document provides a candid, authoritative engineering assessment of **PyDat
 
 **YES — for single-instance, high-concurrency internal tools, analytics portals, ML evaluation dashboards, and data applications.**
 
-PyDataUI v0.2.1 achieves enterprise security and performance for targeted data engineering and MLOps workloads. It is **not** a general-purpose, multi-region web monolith like Django, but it significantly outperforms prototype frameworks like Streamlit and Gradio in stability, security, and response latency.
+PyDataUI v0.2.1 achieves enterprise security and performance for targeted data engineering and MLOps workloads. It is **not** a general-purpose, multi-region web monolith; it focuses on reactive data and AI applications with production-grade stability, security, and response latency.
 
 ### Production Readiness Scorecard
 
@@ -193,23 +193,23 @@ projects = db.query("SELECT * FROM projects")
 
 ---
 
-## 4. Competitive Positioning in Production
+## 4. Production Architecture Positioning
 
-| Dimension | PyDataUI | Streamlit | Gradio | Django | Reflex |
-|---|---|---|---|---|---|
-| **Production Concurrency** | **High** (Rust Tokio) | Low (Script rerun bottleneck) | Medium (Tornado/Uvicorn) | High (Gunicorn/Uvicorn) | Medium (Node + FastAPI) |
-| **State Leaks Across Users** | **Zero** (Signed sessions) | Common issue | Common issue | Zero (Session DB) | Zero (WebSockets) |
-| **Design System** | **Tailwind + shadcn/ui** | Rigid Streamlit widgets | Boxy demo blocks | Unstyled templates | Custom Chakra/Radix |
-| **Client Build Step** | **None** (HTMX SSR) | None (Protobuf) | None (Custom JS) | None (Plain HTML) | **Heavy** (Node.js/npm) |
-| **Automatic REST API** | **Built-in** (OpenAPI) | None | Limited | Requires DRF | None |
-| **Public Sharing** | **Built-in** (`share=True`) | Streamlit Community | HuggingFace Spaces | Manual setup | Custom hosting |
-| **Relational ORM & Migrations** | BYO (SQLAlchemy/DuckDB) | None | None | **Best-in-class ORM** | Custom SQLModel |
+| Dimension | PyDataUI (Native FastAPI ASGI Declarative) | Separate Frontend / Backend Stack |
+|---|---|---|
+| **Production Concurrency** | **High** (Granian Rust Tokio / Uvicorn uvloop) | High (Node SSR + API tier) |
+| **State Leaks Across Users** | **Zero** (Signed sessions) | Depends on API/session design |
+| **Design System** | **Tailwind + shadcn/ui** built in | Assembled per project |
+| **Client Build Step** | **None** (HTMX SSR) | **Required** (Node.js/npm) |
+| **Automatic REST API** | **Built-in** (OpenAPI) | Requires a separate API schema layer |
+| **Public Sharing** | **Built-in** (`share=True`) | Manual hosting/tunnel setup |
+| **Relational ORM & Migrations** | BYO (SQLAlchemy/DuckDB) | BYO on the backend tier |
 
-### Why PyDataUI Wins in the Data & AI Domain:
-1. **Vs. Streamlit**: Streamlit re-executes the entire Python script on every slider or button click. Under real user load, this spikes CPU and creates severe lag. PyDataUI executes only the targeted state method and returns an HTML diff.
-2. **Vs. Gradio**: Gradio is built for simple ML demo blocks on Hugging Face. PyDataUI provides a complete design system (cards, dialogs, drawers, metrics, navigation, tables) capable of building real enterprise software.
-3. **Vs. Reflex**: Reflex transpiles Python into a full Next.js/React application, requiring Node.js, npm packages, and multi-step build pipelines. PyDataUI requires zero JavaScript and zero Node dependencies.
-4. **Vs. Django**: Django is designed for traditional multi-page database CRUD. Making a modern reactive dashboard in Django requires writing a separate frontend in React or Vue. PyDataUI provides reactive modern UI in pure Python.
+### Why PyDataUI Fits the Data & AI Domain:
+1. **Targeted Execution, Not Whole-Script Reruns**: PyDataUI executes only the targeted state method or `@s.action` handler and returns an HTML diff, avoiding whole-script re-execution on every click under real user load.
+2. **Complete Design System**: PyDataUI provides a full component set (cards, dialogs, drawers, metrics, navigation, tables) capable of building real enterprise software.
+3. **Zero JavaScript / Node Dependencies**: PyDataUI runs as a unified Python process and requires zero JavaScript build tooling and zero Node dependencies.
+4. **Reactive UI in Pure Python**: Traditional multi-page web frameworks require a separate reactive frontend; PyDataUI provides modern reactive UI in pure Python on a native ASGI core.
 
 ---
 
@@ -224,7 +224,7 @@ Understanding this requires examining both the **historical failures of early Py
 
 | Historical Driver for JS | The Flaw in Traditional Python Frameworks | How JavaScript Solved It |
 | :--- | :--- | :--- |
-| **1. The "Toy Framework" Reputation** | Frameworks like Streamlit and Gradio were built for throwaway notebook demos. Streamlit **re-runs the entire script from top to bottom** on every user click, pinning server CPU at 100% under modest traffic and leaking memory. | React/Next.js execute state changes in the browser, isolating user interactions and scaling trivially to millions of users via CDNs. |
+| **1. The "Toy Framework" Reputation** | Early script-rerun Python UI frameworks were built for throwaway notebook demos. Re-running the entire script from top to bottom on every user click can pin server CPU at 100% under modest traffic and leak memory. | Client-side SPAs execute state changes in the browser, isolating user interactions and scaling to large audiences via CDNs. |
 | **2. Client-Side Latency & Micro-Interactions** | Python frameworks required a network round-trip for every tiny hover, tab switch, or modal open, making apps feel sluggish. | JavaScript runs directly in browser V8 engines with **sub-16ms (60fps)** instant feedback for UI transitions, dropdowns, and client routing. |
 | **3. The Modern Design System Monopoly** | Early Python tools locked developers into rigid, uncustomizable widgets (boxy gray boxes, non-standard styling). | The entire modern design ecosystem—**Tailwind CSS, shadcn/ui, Radix UI, GSAP, and Lucide**—was created natively for the JavaScript ecosystem. |
 | **4. Architectural Separation of Concerns** | Mixing database queries directly with UI rendering code often created unmaintainable spaghetti code in Python apps. | Separate frontend (React) and backend (API) codebases allowed specialized frontend and backend engineering teams to operate independently. |
@@ -269,12 +269,12 @@ flowchart TD
 ```
 
 #### 1. Real Enterprise ASGI Core (Not an Ad-hoc Script Runner)
-Unlike Streamlit, PyDataUI does **not** re-run Python files on user interactions. It is built directly on **standard async ASGI** (FastAPI, Starlette, Uvicorn, uvloop). It scales horizontally across Kubernetes pods, Docker containers, and multi-worker processes (`workers=4+`) using standard HTTP load balancers.
+PyDataUI does **not** re-run Python files on user interactions. It is built directly on **standard async ASGI** (FastAPI, Starlette, Uvicorn, uvloop). It scales horizontally across Kubernetes pods, Docker containers, and multi-worker processes (`workers=4+`) using standard HTTP load balancers.
 
 #### 2. HTMX Server-Side Reactivity (Zero Node.js, Zero Build Step)
 When a user clicks a button or filters a dataset, PyDataUI executes only the targeted state method on the server and streams back a lightweight HTML fragment over the wire.
 - **No Node.js, no `package.json`, and no `node_modules`**.
-- **Cold start times under 150ms** (compared to several seconds for heavy Next.js bundles).
+- **Cold start times under 150ms** (compared to several seconds for heavy client-side bundles).
 - Zero hydration errors or client bundle compile failures.
 
 #### 3. Zero Limitation on Styling & 60fps Animations
@@ -287,19 +287,19 @@ PyDataUI eliminates the "ugly Python UI" stereotype:
 PyDataUI components render HTML directly from in-memory Python data objects. A Polars DataFrame, DuckDB table, or PyTorch tensor output can be formatted into an HTML table or KPI card **in-process** without converting it into a 50MB JSON payload.
 
 #### 5. Cryptographic Session Isolation & Enterprise Storage
-Unlike prototype tools where user state can cross-contaminate:
+Prototype tools can let user state cross-contaminate; PyDataUI prevents this by design:
 - Every user gets a cryptographically signed HMAC cookie (`pdu-session`).
 - State is isolated per session with mutex locks.
 - Pluggable storage adapters support **PostgreSQL**, **SQLite WAL mode**, or **Redis** for distributed cloud deployments.
 
 #### 6. Native Mobile & Desktop Offline Distribution
-PyDataUI compiles directly into standalone **Android APKs** (with 100% offline parity, bundled assets, and in-process JNI dispatch) and lightweight **Tauri 2.0 desktop applications**, matching React Native and Electron without writing mobile code.
+PyDataUI compiles directly into standalone **Android APKs** (with 100% offline parity, bundled assets, and in-process JNI dispatch) and lightweight **Tauri 2.0 desktop applications**, without writing mobile-specific code.
 
 ---
 
 ## 6. Architectural Honesty: Framework Constraints vs. Application Usage Patterns
 
-A common question when evaluating PyDataUI against Django is:
+A common question when evaluating PyDataUI for traditional web application workloads is:
 > *"Does PyDataUI have framework-level constraints that prevent it from being production-grade, or are the remaining differences simply application-level usage patterns?"*
 
 There is a vital distinction between a **core framework constraint** and an **application usage pattern**:
@@ -312,7 +312,7 @@ There is a vital distinction between a **core framework constraint** and an **ap
 ### How Common "Missing Monolith Features" Are Solved Naturally by Usage:
 
 #### 1. Database & ORM: Freedom of Choice (Often an Advantage!)
-Unlike Django, which binds you to Django ORM with heavy relational abstractions and slow migrations, modern data and AI teams **prefer freedom of data tooling**.
+Monolithic frameworks typically bind you to a built-in ORM with heavy relational abstractions and slow migrations; modern data and AI teams **prefer freedom of data tooling**.
 * **Solved by Usage**: You connect directly to high-performance analytics engines inside your state or service methods:
   ```python
   import duckdb

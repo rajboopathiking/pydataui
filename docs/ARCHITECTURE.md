@@ -50,7 +50,7 @@ flowchart TD
 
 ## ⚡ 1. The Reactive State Engine
 
-PyDataUI provides a declarative, synchronous Python syntax for state manipulation that feels like native procedural Python while maintaining fine-grained client-server reactivity.
+PyDataUI provides a declarative, synchronous Python syntax for state manipulation that feels like natural Python while maintaining fine-grained client-server reactivity.
 
 ### How State Proxies Work
 
@@ -77,7 +77,7 @@ sequenceDiagram
 1. **State Proxy Interception**: The `state()` factory returns an instance of `_StateProxy` that intercepts `__getattr__` and `__setattr__`.
 2. **StateVarRef Construction**: When passed into component constructors (e.g. `Heading(s.count)`), `s.count` returns a lightweight `StateVarRef` pointer rather than an immutable string.
 3. **Lazy Resolution**: During server-side rendering (`comp.render(state_snapshot)`), the component evaluates the `StateVarRef` against the active client's session snapshot.
-4. **Action Handlers**: Methods decorated with `@s.action` are automatically exposed as secure RPC endpoints (`/_pdu/action/<action_name>`). When triggered by an HTMX client event, the action runs server-side, mutates the session state, and renders only the affected DOM slice.
+4. **Action Handlers**: Methods decorated with `@s.action` are automatically exposed as secure event endpoints (`/_pdu/event/<state_name>/<method_name>`). When triggered by an HTMX client event, the action runs server-side, mutates the session state, and renders only the affected DOM slice.
 
 ---
 
@@ -116,7 +116,7 @@ For enterprise deployments requiring high-throughput concurrency, PyDataUI integ
 | **HTTP Protocol** | Asynchronous ASGI 3.0 (`httptools` / `uvloop`) | Synchronous WSGI (`gunicorn-sync`) |
 | **Concurrency** | 1,000+ non-blocking concurrent requests | Thread / worker bound |
 | **API Documentation** | Automatic OpenAPI 3.1 & Swagger UI at `/docs` | Manual documentation |
-| **WebSockets** | Native Bi-Directional WebSockets (`@pdu.channel`) | Requires external push services |
+| **WebSockets** | Native Bi-Directional WebSockets (`@app.channel`) | Requires external push services |
 | **Microservice Mounting**| Native 1-line mounting inside existing FastAPI backends | Separate microservice process |
 
 When `pydataui run app.py` starts:
@@ -138,19 +138,19 @@ sequenceDiagram
     participant Context as Python ContextVars
     participant State as Application State
 
-    UserA->>Middleware: Request with Cookie: pdu_session=sess_1
+    UserA->>Middleware: Request with Cookie: pdu-session=sess_1
     Middleware->>Context: Set _current_session = sess_1
     Context->>State: Read / Mutate s.user = "Alice"
     State-->>UserA: Response with Alice's Data
 
-    UserB->>Middleware: Request with Cookie: pdu_session=sess_2
+    UserB->>Middleware: Request with Cookie: pdu-session=sess_2
     Middleware->>Context: Set _current_session = sess_2
     Context->>State: Read / Mutate s.user = "Bob"
     State-->>UserB: Response with Bob's Data (Alice's state untouched)
 ```
 
 - Each HTTP request passes through `SessionMiddleware`.
-- The session ID is extracted from a signed HTTP-only cookie (`pdu_session`).
+- The session ID is extracted from a signed HTTP-only cookie (`pdu-session`).
 - An asynchronous `contextvars.ContextVar` binds the request to its isolated session store.
 - Cross-talk between concurrent requests is mathematically impossible because state proxies resolve strictly through the active context var.
 
@@ -161,25 +161,31 @@ sequenceDiagram
 A key design innovation in PyDataUI is target-agnostic rendering:
 
 ```python
-import pydataui as pdu
+from pydataui import App, run_tui, state
+from pydataui.components import Badge, Button, Container, Heading, Text
 
-app = pdu.App(title="Ops Monitor")
-s = pdu.state(active_jobs=12)
+app = App(title="Ops Monitor")
+s = state(active_jobs=12, refreshes=0)
+
+@s.action
+def refresh():
+    s.refreshes += 1
 
 @app.page("/")
 def home():
-    return pdu.Col(
-        pdu.Heading("Ops Monitor", level=1),
-        pdu.Badge(f"Active Jobs: {s.active_jobs}"),
-        pdu.Button("Refresh", on_click=s.refresh)
+    return Container(
+        Heading("Ops Monitor", level=1),
+        Badge(f"Active Jobs: {s.active_jobs}"),
+        Text(f"Refreshes: {s.refreshes}"),
+        Button("Refresh", on_click=refresh)
     )
 
 if __name__ == "__main__":
-    # Target 1: Web Browser
+    # Web Browser
     # app.run(port=8000)
 
-    # Target 2: Terminal UI (Zero Code Changes!)
-    pdu.run_tui(app, interactive=True)
+    # Terminal UI (Zero Code Changes!)
+    run_tui(app, interactive=True)
 ```
 
 The component tree implements two rendering engines:

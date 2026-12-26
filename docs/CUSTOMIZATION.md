@@ -796,7 +796,7 @@ Engineered for SaaS metrics, ARR/MRR acceleration, transaction ledgers, and exec
 
 ![Emerald FinTech Theme](assets/theme_preview_emerald_fintech.svg)
 
-#### ⚡ 3. DevOps, Cluster Telemetry & Dark Mode Analytics (`theme="zinc"`, `dark_mode=True`)
+#### ⚡ 3. DevOps, Cluster Telemetry & Dark Mode Analytics (`theme="dark"`, `palette="zinc"`)
 High-density, low-eye-strain telemetry for Kubernetes clusters, GPU farms, and real-time distributed systems:
 
 ![Zinc Dark Mode Telemetry](assets/theme_preview_zinc_dark.svg)
@@ -809,25 +809,22 @@ Beyond the 20 standard Tailwind color utilities, PyDataUI ships **10 signature c
 
 ![Claude Editorial & 10 Curated Studio Themes Overview](assets/themes/theme_editorial_collage.png)
 
-### Quick Usage (Track 1 & Track 2)
+### Quick Usage
 
-Every curated theme works identically in **Track 1 (`pdu.*`)** and **Track 2 (`App`)** — and pairs with a matching Light and Dark variant:
+Every theme pairs with a matching Light and Dark variant via `App(...)`:
 
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.styling.theme import list_themes
 
-# Track 1 (Procedural Streamlit DX): defaults to warm light mode for daylight themes
-pdu.set_page_config(title="Editorial AI Studio", theme="claude")
+# Daylight themes default to light mode
+app = App(title="Editorial AI Studio", theme="claude")
 
-# Track 1 Dark variant (override explicit dark_mode=True)
-pdu.set_page_config(title="Claude Night Studio", theme="claude", dark_mode=True)
-
-# Track 2 (Declarative App): pass theme="claude" OR palette="claude"
-app = pdu.App(title="Claude Studio", theme="claude")
-app_dark = pdu.App(title="Claude Dark Studio", theme="dark", palette="claude")
+# Dark variant of a theme
+app_dark = App(title="Claude Dark Studio", theme="dark", palette="claude")
 
 # Inspect all curated presets programmatically
-print(list(pdu.list_themes().keys()))
+print(list(list_themes().keys()))
 ```
 
 ### Curated Theme Index
@@ -851,18 +848,16 @@ print(list(pdu.list_themes().keys()))
 
 #### 1. `claude` — Warm Classical Editorial (Light Default + Dark Espresso Mode)
 
-Warm paper parchment (`#FAF9F5`), terracotta coral buttons & Next.js-style top loading bar (`#D97757`), warm sand hairline borders, and editorial serif headings inspired by Claude web. Switch to warm espresso dark mode with `dark_mode=True` or `theme="dark", palette="claude"`.
+Warm paper parchment (`#FAF9F5`), terracotta coral buttons & Next.js-style top loading bar (`#D97757`), warm sand hairline borders, and editorial serif headings inspired by Claude web. Switch to warm espresso dark mode with `theme="dark", palette="claude"`.
 
 ```python
-pdu.set_page_config(title="Research Workbench", theme="claude")
-# Or Track 2: App(title="Research Workbench", theme="claude")
+App(title="Research Workbench", theme="claude")
 ```
 
 ![Claude Editorial Light Mode Screenshot](assets/themes/theme_claude.png)
 
 ```python
-pdu.set_page_config(title="Research Workbench", theme="claude", dark_mode=True)
-# Or Track 2: App(title="Research Workbench", theme="dark", palette="claude")
+App(title="Research Workbench", theme="dark", palette="claude")
 ```
 
 ![Claude Editorial Dark Mode Screenshot](assets/themes/theme_claude_dark.png)
@@ -874,7 +869,7 @@ pdu.set_page_config(title="Research Workbench", theme="claude", dark_mode=True)
 Aged parchment paper (`#F5EFE4`), classic Book Antiqua/Palatino headings, warm burnt-sienna terracotta (`#C85A32`), and library sage highlights.
 
 ```python
-pdu.set_page_config(title="Classical Journal", theme="claude_retro")
+App(title="Classical Journal", theme="claude_retro")
 ```
 
 ![Claude Retro Study Theme Screenshot](assets/themes/theme_claude_retro.png)
@@ -886,7 +881,7 @@ pdu.set_page_config(title="Classical Journal", theme="claude_retro")
 Crisp bookstock ivory (`#FAF7F0`), deep espresso ink (`#1F1B18`), oxblood burgundy primary (`#8E2937`), and antique brass accents tailored for documentation portals and reading-first workspaces.
 
 ```python
-pdu.set_page_config(title="Reader Edition", theme="paperback")
+App(title="Reader Edition", theme="paperback")
 ```
 
 ![Paperback Literary Theme Screenshot](assets/themes/theme_paperback.png)
@@ -898,7 +893,7 @@ pdu.set_page_config(title="Reader Edition", theme="paperback")
 Soft rice-paper background (`#F6F8F3`), ceremonial matcha green (`#3D6E4C`), and bamboo sage tones engineered for calm all-day analytical dashboards.
 
 ```python
-pdu.set_page_config(title="Botanical Lab", theme="matcha")
+App(title="Botanical Lab", theme="matcha")
 ```
 
 ![Kyoto Matcha Theme Screenshot](assets/themes/theme_matcha.png)
@@ -910,7 +905,7 @@ pdu.set_page_config(title="Botanical Lab", theme="matcha")
 Cozy oat milk paper (`#F8F4EE`), roasted copper-brown primary (`#A3582B`), and golden crema accents.
 
 ```python
-pdu.set_page_config(title="Prompt Notebook", theme="espresso")
+App(title="Prompt Notebook", theme="espresso")
 ```
 
 ![Espresso and Brass Theme Screenshot](assets/themes/theme_espresso.png)
@@ -922,7 +917,7 @@ pdu.set_page_config(title="Prompt Notebook", theme="espresso")
 Clean northern gallery daylight (`#F4F7FA`) paired with fjord cobalt (`#2B5B84`), frosted pine accents, and crisp humanist sans typography.
 
 ```python
-pdu.set_page_config(title="Enterprise Console", theme="nordic")
+App(title="Enterprise Console", theme="nordic")
 ```
 
 ![Nordic Fjord Theme Screenshot](assets/themes/theme_nordic.png)
@@ -934,7 +929,7 @@ pdu.set_page_config(title="Enterprise Console", theme="nordic")
 Crisp studio alabaster (`#F9F8FD`) accented by refined iris (`#6A57CE`) and soft periwinkle neutrals suited to modern SaaS & AI evaluation consoles.
 
 ```python
-pdu.set_page_config(title="Evaluation Hub", theme="lavender")
+App(title="Evaluation Hub", theme="lavender")
 ```
 
 ![Lavender Atelier Theme Screenshot](assets/themes/theme_lavender.png)
@@ -946,7 +941,7 @@ pdu.set_page_config(title="Evaluation Hub", theme="lavender")
 Warm gallery chalk (`#F7F6F1`), sharp architectural radii (`0.375rem`), vermilion red primary (`#D64531`), and structural cobalt highlights.
 
 ```python
-pdu.set_page_config(title="Design Systems", theme="bauhaus")
+App(title="Design Systems", theme="bauhaus")
 ```
 
 ![Bauhaus Swiss Poster Theme Screenshot](assets/themes/theme_bauhaus.png)
@@ -958,7 +953,7 @@ pdu.set_page_config(title="Design Systems", theme="bauhaus")
 Soft apricot cream canvas (`#FDF6EE`), warm walnut ink (`#271913`), persimmon primary (`#D65D3B`), and mustard gold highlights with generous rounded geometry (`0.875rem`).
 
 ```python
-pdu.set_page_config(title="Creative Studio", theme="sunset_retro")
+App(title="Creative Studio", theme="sunset_retro")
 ```
 
 ![70s Sunset Retro Theme Screenshot](assets/themes/theme_sunset_retro.png)
@@ -967,11 +962,10 @@ pdu.set_page_config(title="Creative Studio", theme="sunset_retro")
 
 #### 10. `midnight_ink` — Low-Glare Nocturne Obsidian & Copper (Dark Default)
 
-Designed intentionally for nocturnal work sessions: deep low-glare ink (`#111318`), elevated charcoal surfaces (`#181C23`), and luminous amber-copper (`#D97E38`) buttons & progress bar. Defaults automatically to Dark Mode in both Track 1 & Track 2.
+Designed intentionally for nocturnal work sessions: deep low-glare ink (`#111318`), elevated charcoal surfaces (`#181C23`), and luminous amber-copper (`#D97E38`) buttons & progress bar. Defaults automatically to Dark Mode.
 
 ```python
-pdu.set_page_config(title="Nocturne Monitor", theme="midnight_ink")
-# Or Track 2: App(palette="midnight_ink")
+App(title="Nocturne Monitor", palette="midnight_ink")
 ```
 
 ![Midnight Ink Dark Theme Screenshot](assets/themes/theme_midnight_ink.png)
@@ -980,9 +974,7 @@ pdu.set_page_config(title="Nocturne Monitor", theme="midnight_ink")
 
 ## 12. Popular Frontend Themes: GitDiagram Neo-Brutalist, SaaS Flagships & Glassmorphism (With Real Screenshots)
 
-Traditional Python UI tools like **Streamlit** and **Gradio** mostly look flat and repetitive because every theme swaps a single primary hex color without changing **borders, shadows, button physics, surface blur, or typography contrast**.
-
-PyDataUI includes **22 additional modern frontend themes** featuring automatic **structural surface profiles** (`brutalist`, `elevated`, `glass`) across both **Track 1 (`pdu.set_page_config(theme=...)`)** and **Track 2 (`App(theme=...)` / `App(palette=...)`)** — giving Python developers **52 built-in themes total** (`32` curated studios + `20` Tailwind presets) with zero custom CSS required.
+PyDataUI includes **22 additional modern frontend themes** featuring automatic **structural surface profiles** (`brutalist`, `elevated`, `glass`) via `App(theme=...)` / `App(palette=...)` — giving Python developers **52 built-in themes total** (`32` curated studios + `20` Tailwind presets) with zero custom CSS required.
 
 ![Popular Frontend Themes Overview: GitDiagram, Neo-Brutalist, SaaS Flagships & Glassmorphism](assets/themes/theme_popular_collage.png)
 
@@ -1012,8 +1004,7 @@ PyDataUI includes **22 additional modern frontend themes** featuring automatic *
 Combines GitDiagram's signature soft lilac canvas (`#F2E6FF`), vibrant orchid CTAs (`#BF81FD`), `2.5px` solid ink borders, and hard `6px 6px 0` offset shadows across every `Card`, `Button`, `Combobox`, `Accordion`, and `SortableList`.
 
 ```python
-pdu.set_page_config(title="Repo Explainer", theme="gitdiagram")
-# Or Track 2: App(title="Repo Explainer", theme="gitdiagram")
+App(title="Repo Explainer", theme="gitdiagram")
 ```
 
 ![GitDiagram Lilac Neo-Brutalist Theme Screenshot](assets/themes/theme_gitdiagram.png)
@@ -1023,7 +1014,7 @@ pdu.set_page_config(title="Repo Explainer", theme="gitdiagram")
 #### 12. `neo_lime` — Gumroad Acid Lime Brutalist
 
 ```python
-pdu.set_page_config(title="Creator Telemetry", theme="neo_lime")
+App(title="Creator Telemetry", theme="neo_lime")
 ```
 
 ![Acid Lime Brutalist Theme Screenshot](assets/themes/theme_neo_lime.png)
@@ -1033,7 +1024,7 @@ pdu.set_page_config(title="Creator Telemetry", theme="neo_lime")
 #### 13. `neo_amber` — Retro Putty & Signal Tangerine Brutalist
 
 ```python
-pdu.set_page_config(title="Hardware Console", theme="neo_amber")
+App(title="Hardware Console", theme="neo_amber")
 ```
 
 ![Retro Putty Tangerine Brutalist Theme Screenshot](assets/themes/theme_neo_amber.png)
@@ -1043,7 +1034,7 @@ pdu.set_page_config(title="Hardware Console", theme="neo_amber")
 #### 14. `neo_sky` — Blueprint Sky Brutalist
 
 ```python
-pdu.set_page_config(title="System Blueprints", theme="neo_sky")
+App(title="System Blueprints", theme="neo_sky")
 ```
 
 ![Blueprint Sky Brutalist Theme Screenshot](assets/themes/theme_neo_sky.png)
@@ -1055,7 +1046,7 @@ pdu.set_page_config(title="System Blueprints", theme="neo_sky")
 Automatically switches primary ink between `#171717` (Light) and `#FAFAFA` (Dark) with crisp monochrome borders.
 
 ```python
-pdu.set_page_config(title="Edge Deployments", theme="vercel")
+App(title="Edge Deployments", theme="vercel")
 ```
 
 ![Vercel Monochrome Edge Theme Screenshot](assets/themes/theme_vercel.png)
@@ -1065,7 +1056,7 @@ pdu.set_page_config(title="Edge Deployments", theme="vercel")
 #### 16. `linear` — Linear Precision Dark
 
 ```python
-pdu.set_page_config(title="Issue Triage", theme="linear")
+App(title="Issue Triage", theme="linear")
 ```
 
 ![Linear Precision Dark Theme Screenshot](assets/themes/theme_linear.png)
@@ -1075,7 +1066,7 @@ pdu.set_page_config(title="Issue Triage", theme="linear")
 #### 17. `stripe` — Stripe Fintech Velvet (Elevated)
 
 ```python
-pdu.set_page_config(title="Billing & Revenue", theme="stripe")
+App(title="Billing & Revenue", theme="stripe")
 ```
 
 ![Stripe Fintech Velvet Theme Screenshot](assets/themes/theme_stripe.png)
@@ -1085,7 +1076,7 @@ pdu.set_page_config(title="Billing & Revenue", theme="stripe")
 #### 18. `supabase` — Supabase Emerald Console
 
 ```python
-pdu.set_page_config(title="Database Studio", theme="supabase")
+App(title="Database Studio", theme="supabase")
 ```
 
 ![Supabase Emerald Console Theme Screenshot](assets/themes/theme_supabase.png)
@@ -1095,7 +1086,7 @@ pdu.set_page_config(title="Database Studio", theme="supabase")
 #### 19. `catppuccin` — Catppuccin Mocha & Latte
 
 ```python
-pdu.set_page_config(title="Prompt Workbench", theme="catppuccin")
+App(title="Prompt Workbench", theme="catppuccin")
 ```
 
 ![Catppuccin Mocha Theme Screenshot](assets/themes/theme_catppuccin.png)
@@ -1105,7 +1096,7 @@ pdu.set_page_config(title="Prompt Workbench", theme="catppuccin")
 #### 20. `tokyo_night` — Tokyo Night Storm Indigo
 
 ```python
-pdu.set_page_config(title="Cluster Inspector", theme="tokyo_night")
+App(title="Cluster Inspector", theme="tokyo_night")
 ```
 
 ![Tokyo Night Storm Theme Screenshot](assets/themes/theme_tokyo_night.png)
@@ -1115,7 +1106,7 @@ pdu.set_page_config(title="Cluster Inspector", theme="tokyo_night")
 #### 21. `dracula` — Dracula Vampire Twilight
 
 ```python
-pdu.set_page_config(title="SQL Explorer", theme="dracula")
+App(title="SQL Explorer", theme="dracula")
 ```
 
 ![Dracula Twilight Theme Screenshot](assets/themes/theme_dracula.png)
@@ -1127,7 +1118,7 @@ pdu.set_page_config(title="SQL Explorer", theme="dracula")
 Adds a subtle mesh background gradient and translucent `backdrop-filter: blur(18px)` frosted cards automatically in both Light and Dark mode.
 
 ```python
-pdu.set_page_config(title="AI Workspace", theme="aurora_glass")
+App(title="AI Workspace", theme="aurora_glass")
 ```
 
 ![Aurora Frosted Glass Theme Screenshot](assets/themes/theme_aurora_glass.png)
@@ -1144,16 +1135,16 @@ PyDataUI adds **10 more flagship Modern UI themes** tailored for AI apps, develo
 
 | Theme Name | Inspiration & Surface Profile | Default Mode | Primary Accent | Activate in 1 Line |
 | :--- | :--- | :--- | :--- | :--- |
-| `raycast` | **Raycast** macOS Launcher | Dark | `#FF6363` Coral | `pdu.set_page_config(theme="raycast")` |
-| `cursor` | **Cursor** IDE Slate | Dark | `#60A5FA` Cobalt | `pdu.set_page_config(theme="cursor")` |
-| `notion` | **Notion** Clean Workspace | Light | `#2383E2` Notion Blue | `pdu.set_page_config(theme="notion")` |
-| `figma` | **Figma** Multiplayer Canvas | Light | `#0D99FF` Canvas Blue | `pdu.set_page_config(theme="figma")` |
-| `openai` | **OpenAI** Studio Clean | Light | `#10A37F` Studio Emerald | `pdu.set_page_config(theme="openai")` |
-| `perplexity` | **Perplexity** Answer Teal | Light | `#20808D` Editorial Teal | `pdu.set_page_config(theme="perplexity")` |
-| `arc` | **Arc** Pastel Glass (`glass`) | Light | `#7C3AED` Pastel Iris | `pdu.set_page_config(theme="arc")` |
-| `mintlify` | **Mintlify** Docs Emerald | Light | `#0D9373` Emerald Mint | `pdu.set_page_config(theme="mintlify")` |
-| `monokai` | **Monokai Pro** Retro Studio | Dark | `#FFD866` Amber Gold | `pdu.set_page_config(theme="monokai")` |
-| `cyber_neo` | **Cyber Yellow** Brutalist (`brutalist`) | Light | `#FACC15` Voltage Yellow | `pdu.set_page_config(theme="cyber_neo")` |
+| `raycast` | **Raycast** macOS Launcher | Dark | `#FF6363` Coral | `App(theme="raycast")` |
+| `cursor` | **Cursor** IDE Slate | Dark | `#60A5FA` Cobalt | `App(theme="cursor")` |
+| `notion` | **Notion** Clean Workspace | Light | `#2383E2` Notion Blue | `App(theme="notion")` |
+| `figma` | **Figma** Multiplayer Canvas | Light | `#0D99FF` Canvas Blue | `App(theme="figma")` |
+| `openai` | **OpenAI** Studio Clean | Light | `#10A37F` Studio Emerald | `App(theme="openai")` |
+| `perplexity` | **Perplexity** Answer Teal | Light | `#20808D` Editorial Teal | `App(theme="perplexity")` |
+| `arc` | **Arc** Pastel Glass (`glass`) | Light | `#7C3AED` Pastel Iris | `App(theme="arc")` |
+| `mintlify` | **Mintlify** Docs Emerald | Light | `#0D9373` Emerald Mint | `App(theme="mintlify")` |
+| `monokai` | **Monokai Pro** Retro Studio | Dark | `#FFD866` Amber Gold | `App(theme="monokai")` |
+| `cyber_neo` | **Cyber Yellow** Brutalist (`brutalist`) | Light | `#FACC15` Voltage Yellow | `App(theme="cyber_neo")` |
 
 ### Individual Screenshots (Modern AI & Dev Flagships)
 
@@ -1201,25 +1192,43 @@ PyDataUI adds **10 more flagship Modern UI themes** tailored for AI apps, develo
 
 ### High-Appeal UI Primitives & 0 ms Live `ThemePicker` (`v2.26.0`)
 
-Beyond color themes, PyDataUI ships **zero-round-trip interactive UI building blocks** that work identically in Track 1 (`pdu.*`) and Track 2 (`App`):
+Beyond color themes, PyDataUI ships **zero-round-trip interactive UI building blocks** you can drop into any declarative page:
 
 ![Modern UI Primitives + Live ThemePicker Screenshot](assets/themes/ui_showcase_components.png)
 
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import (
+    BentoCard, BentoGrid, Container, Empty, PromptChips, ThemePicker, ThinkingBlock,
+)
 
-pdu.set_page_config(title="AI Workbench", theme="claude")
-pdu.theme_picker()  # 0 ms instant live palette switcher (persists localStorage 'pdu-palette')
-pdu.command_palette(items=[{"label": "Switch to Raycast", "shortcut": "G R"}])  # ⌘K trigger + modal
+app = App(title="AI Workbench", theme="claude")
 
-with pdu.bento_grid(columns=3):
-    with pdu.bento_card(title="AI Reasoning", badge="AI Native", col_span=2):
-        pdu.thinking(
-            summary="Reasoned across 3 tables in 0.9s",
-            steps=["Scanned Parquet schema", "Verified aggregations"],
-            default_open=True,
-        )
-        pdu.prompt_chips(["Summarize Q4 anomalies", "Compare APAC vs EU"], fill_only=True)
-    with pdu.bento_card(title="Empty Preset", badge="SVG Built-in"):
-        pdu.empty_state("No matching alerts", preset="search")  # 'search' | 'inbox' | 'folder' | 'chart'
+@app.page("/")
+def home():
+    return Container(
+        ThemePicker(),  # 0 ms instant live palette switcher (persists localStorage 'pdu-palette')
+        BentoGrid(
+            BentoCard(
+                ThinkingBlock(
+                    summary="Reasoned across 3 tables in 0.9s",
+                    steps=["Scanned Parquet schema", "Verified aggregations"],
+                    default_open=True,
+                ),
+                PromptChips(
+                    ["Summarize Q4 anomalies", "Compare APAC vs EU"],
+                    fill_only=True,
+                ),
+                title="AI Reasoning",
+                badge="AI Native",
+                col_span=2,
+            ),
+            BentoCard(
+                Empty("No matching alerts", preset="search"),  # 'search' | 'inbox' | 'folder' | 'chart'
+                title="Empty Preset",
+                badge="SVG Built-in",
+            ),
+            columns=3,
+        ),
+    )
 ```

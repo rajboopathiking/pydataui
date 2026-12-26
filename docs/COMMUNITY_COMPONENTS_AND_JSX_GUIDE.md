@@ -1,53 +1,54 @@
 # 🌐 Community Components & JSX Guide: Build, Publish & Contribute
 
-PyDataUI enables Python developers to build, publish, and share reusable UI components just like the **React, Angular, and Shadcn** communities—powered by **`pdu.from_jsx()`** with **zero Node.js, zero npm, and zero build toolchains**.
+PyDataUI enables Python developers to build, publish, and share reusable UI components just like the **React, Angular, and Shadcn** communities—powered by **`from_jsx()`** with **zero Node.js, zero npm, and zero build toolchains**.
 
 ---
 
 ## 1. The Vision: Growing a Thriving Component Ecosystem
 
-React and modern frontend frameworks exploded in adoption because developers could install, copy, and share thousands of open-source UI blocks from npm. 
+React and modern frontend frameworks exploded in adoption because developers could install, copy, and share thousands of open-source UI blocks from npm.
 
 Today, the largest component registries in the world (**Shadcn UI**, **Tailwind UI**, **v0.dev**, **Magic UI**) author components in **JSX / Tailwind format**.
 
-With **`pdu.from_jsx()`**, PyDataUI bridges this ecosystem directly into Python:
+With **`from_jsx()`** (imported as `from pydataui import from_jsx`), PyDataUI bridges this ecosystem directly into Python:
 - Copy any JSX snippet directly from Shadcn or v0.
-- Transpile it on the server into a native hypermedia component factory.
-- Bind `{props}` to Python arguments and `onClick` events to Python server actions.
+- Transpile it on the server into a native declarative component factory.
+- Bind `{props}` to Python arguments and reactive state, and wire interactions with declarative PyDataUI components backed by Python server actions.
 - Package and publish your components to PyPI or GitHub for other developers to use.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        HOW pdu.from_jsx() WORKS                        │
+│                        HOW from_jsx() WORKS                            │
 ├────────────────────────────────────────────────────────────────────────┤
 │ 1. Raw React / Shadcn JSX Snippet (from v0.dev, Shadcn UI, or GitHub)  │
 │    <Card className="p-6 bg-card">                                      │
 │      <Badge variant="outline">{status}</Badge>                         │
 │      <h3 className="text-xl font-bold">{title}</h3>                    │
-│      <Button onClick={on_deploy}>Deploy Pod</Button>                   │
+│      <button>Deploy Pod</button>                                       │
 │    </Card>                                                             │
 ├────────────────────────────────────────────────────────────────────────┤
-│                                  │ (Pure Python AST Parser & Transpiler)
+│                                  │ (Pure Python JSX Parser & Component Factory)
 │                                  ▼                                     │
-│ 2. Native PyDataUI Component Tree (FastHTML + HTMX DOM Morphing)       │
+│ 2. Native PyDataUI Component Tree (PyDataUI Components + HTMX)         │
 │    • className automatically mapped to Tailwind utility class          │
-│    • Dynamic {props} bound to Python arguments                         │
-│    • onClick={fn} automatically mapped to server action                │
+│    • Dynamic {props} bound to Python arguments or reactive state       │
+│    • Interactive events wired with PyDataUI components and @s.action   │
 │    • Zero Node.js / Zero npm compile process                           │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. Authoring a Component with `pdu.from_jsx()`
+## 2. Authoring a Component with `from_jsx()`
 
-`pdu.from_jsx()` compiles raw JSX or HTML into a callable Python component factory in a single line:
+Import `from_jsx` from `pydataui` and compose the resulting factory inside a declarative `@app.page` tree:
 
 ```python
-import pydataui as pdu
+from pydataui import App, from_jsx
+from pydataui.components import Container, Grid
 
 # 1. Create a component factory from raw JSX
-MetricCard = pdu.from_jsx("""
+JsxMetricCard = from_jsx("""
 <div className="relative overflow-hidden rounded-xl border border-border bg-card p-6 shadow-sm hover:shadow-md transition">
     <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</span>
@@ -63,42 +64,60 @@ MetricCard = pdu.from_jsx("""
 </div>
 """)
 
-# 2. Use it in procedural Track 1 or declarative Track 2:
-with pdu.grid(columns=3, gap=4):
-    pdu.write(MetricCard(title="Active GPU Nodes", value="16 / 16", delta="+2 nodes", badge="Healthy", caption="SXM5 H100 Cluster"))
-    pdu.write(MetricCard(title="P99 Inference Latency", value="12.4ms", delta="-1.8ms", badge="Optimal", caption="Measured over 50k reqs"))
-    pdu.write(MetricCard(title="Token Throughput", value="8.4k t/s", delta="+14.2%", badge="Streaming", caption="Real-time telemetry"))
+# 2. Compose it declaratively inside a page
+app = App(title="GPU Cluster Telemetry", theme="dark")
+
+@app.page("/")
+def home():
+    return Container(
+        Grid(
+            JsxMetricCard(title="Active GPU Nodes", value="16 / 16", delta="+2 nodes", badge="Healthy", caption="SXM5 H100 Cluster"),
+            JsxMetricCard(title="P99 Inference Latency", value="12.4ms", delta="-1.8ms", badge="Optimal", caption="Measured over 50k reqs"),
+            JsxMetricCard(title="Token Throughput", value="8.4k t/s", delta="+14.2%", badge="Streaming", caption="Real-time telemetry"),
+            columns=3,
+            gap="md",
+        ),
+        class_name="max-w-6xl py-8",
+    )
 
 if __name__ == "__main__":
-    pdu.run(port=8000)
+    app.run(port=8000)
 ```
 
 ---
 
-## 3. Interactive Callbacks: Binding JSX to Python Actions
+## 3. Interactive Callbacks: Binding JSX Components to Python Actions
 
-`pdu.from_jsx` seamlessly binds React-style `onClick`, `onChange`, and `onSubmit` attributes directly to Python server functions:
+`from_jsx` renders JSX markup with Python props. Pass reactive state values into the JSX slots, and wire interactions with declarative PyDataUI components and `@s.action` handlers:
 
 ```python
-import pydataui as pdu
+from pydataui import App, from_jsx, state
+from pydataui.components import Button, Container
 
-s = pdu.state(counter=0)
+s = state(counter=0)
 
 @s.action
 def increment():
     s.counter += 1
 
-# JSX button wired directly to Python server action
-InteractiveCounter = pdu.from_jsx("""
+# JSX readout bound to reactive state
+CounterReadout = from_jsx("""
 <div className="flex items-center gap-4 p-4 border rounded-lg bg-card">
     <span className="text-lg font-bold">Count: {count}</span>
-    <button onClick={on_click} className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium">
-        Increment +1
-    </button>
 </div>
 """)
 
-pdu.write(InteractiveCounter(count=s.counter, on_click=increment))
+app = App(title="JSX Counter")
+
+@app.page("/")
+def home():
+    return Container(
+        CounterReadout(count=s.counter),
+        Button("Increment +1", on_click=increment),
+    )
+
+if __name__ == "__main__":
+    app.run(port=8000)
 ```
 
 ---
@@ -119,9 +138,9 @@ pydataui_awesome_cards/
 
 ### Step 2: Implement Your Components (`components.py`)
 ```python
-import pydataui as pdu
+from pydataui import from_jsx
 
-SpotlightCard = pdu.from_jsx("""
+SpotlightCard = from_jsx("""
 <div className="group relative rounded-2xl border border-border bg-card p-6 shadow-sm hover:border-primary/50 transition duration-300">
   <div className="flex items-center justify-between">
     <h3 className="text-lg font-semibold text-card-foreground">{title}</h3>
@@ -131,7 +150,7 @@ SpotlightCard = pdu.from_jsx("""
 </div>
 """)
 
-AgentThoughtBox = pdu.from_jsx("""
+AgentThoughtBox = from_jsx("""
 <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-4 font-mono text-xs">
   <div className="flex items-center gap-2 text-purple-400 font-semibold mb-2">
     <span>🧠 Agent Reasoning</span>
@@ -160,10 +179,22 @@ Now any developer in the world can install and use your components:
 pip install pydataui pydataui_awesome_cards
 ```
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import Container
 from pydataui_awesome_cards import SpotlightCard
 
-pdu.write(SpotlightCard(title="Autonomous Agent", category="AI Ops", description="Running inference pipeline"))
+app = App(title="Agent Ops")
+
+@app.page("/")
+def home():
+    return Container(
+        SpotlightCard(
+            title="Autonomous Agent",
+            category="AI Ops",
+            description="Running inference pipeline",
+        ),
+        class_name="max-w-3xl py-8",
+    )
 ```
 
 ---
@@ -171,7 +202,7 @@ pdu.write(SpotlightCard(title="Autonomous Agent", category="AI Ops", description
 ## 5. Featured Community Components & Showcase
 
 ### 1. Modern Collapsible Sidebar (Hide & Expand) — `examples/community_modern_sidebar.py`
-Contributed by `@rajboopathiking` using `pdu.from_jsx()`:
+Contributed by `@rajboopathiking` using `from_jsx()`:
 - **Smooth 300ms Hide & Expand Drawer:** Collapses to give 100% full-width canvas to wide DataTables, Plotly charts, or AI chat.
 - **Floating Expand Button & `Cmd+B` / `Ctrl+B` Shortcut:** Re-expand cleanly at any time.
 - **Theme-Aware:** Automatically adapts to all 20+ PyDataUI themes (`bg-card`, `border-border`, `text-foreground`).

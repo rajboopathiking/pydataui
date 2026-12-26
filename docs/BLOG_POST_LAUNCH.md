@@ -16,21 +16,21 @@ When data scientists and machine learning engineers want to share an AI model, d
 
 ```mermaid
 flowchart LR
-    subgraph RapidPrototyping["Choice 1: Rapid Scripting (Streamlit, Gradio)"]
+    subgraph RapidPrototyping["Choice 1: Full-Script Rerun Frameworks"]
         A["Simple Python Script"] --> B["Full-Script Rerun Model"]
         B --> C["Laggy UI, High CPU Churn, Memory Leaks"]
     end
 
-    subgraph ComplexStack["Choice 2: Transpiler Stacks (Reflex, Node.js, WebSockets)"]
+    subgraph ComplexStack["Choice 2: Transpiler Stacks (Node.js, WebSockets)"]
         D["FastAPI Backend"] --> E["Node.js, npm, Webpack, Transpilation"]
         E --> F["Declarative Syntax, but 500MB RAM & WebSocket Bottlenecks"]
     end
 ```
 
-1. **The Rapid Scripting Route (Streamlit / Gradio)**:
+1. **The Full-Script Rerun Route**:
    - *The Good*: Pure Python, fast prototyping in 50 lines.
    - *The Catch*: The full-page rerun execution model. Any slider click or button tap re-executes the entire script from top to bottom. As your dataset grows or models load into VRAM, your app becomes sluggish, consumes excessive server memory, and resists custom commercial styling.
-2. **The Transpiler Route (Reflex / Python-to-React)**:
+2. **The Transpiler Route (Python-to-React)**:
    - *The Good*: Pure Python declarative components.
    - *The Catch*: Requires Node.js and npm toolchains, generates heavy JavaScript bundles, consumes 300–500 MB RAM idle, and routes every single click over stateful WebSockets.
 
@@ -65,13 +65,14 @@ flowchart TD
 Here is all the Python code needed to build an interactive telemetry dashboard with state management, metric cards, and a data table:
 
 ```python
-import pydataui as pdu
+from pydataui import App, Col, Row, state
+from pydataui.components import Badge, Button, Card, Container, Grid, Heading, Text
 
 # 1. Initialize Application
-app = pdu.App(title="Cluster Monitor", theme="slate")
+app = App(title="Cluster Monitor", theme="slate")
 
 # 2. Define Reactive State
-s = pdu.state(active_nodes=12, status="HEALTHY", latency_ms=8.4)
+s = state(active_nodes=12, status="HEALTHY", latency_ms=8.4)
 
 # 3. Define Reactive Actions
 @s.action
@@ -87,33 +88,33 @@ def reset_cluster():
 # 4. Construct Layout
 @app.page("/")
 def home():
-    return pdu.Container(
-        pdu.Row(
-            pdu.Col(
-                pdu.Heading("Distributed Cluster Monitor", level=1),
-                pdu.Text("Autonomous node telemetry powered by PyDataUI", class_name="text-muted-foreground text-sm")
+    return Container(
+        Row(
+            Col(
+                Heading("Distributed Cluster Monitor", level=1),
+                Text("Autonomous node telemetry powered by PyDataUI", class_name="text-muted-foreground text-sm")
             ),
-            pdu.Row(
-                pdu.Button("Scale +2 Nodes", on_click=scale_cluster, variant="default"),
-                pdu.Button("Reset", on_click=reset_cluster, variant="outline"),
+            Row(
+                Button("Scale +2 Nodes", on_click=scale_cluster, variant="primary"),
+                Button("Reset", on_click=reset_cluster, variant="outline"),
                 class_name="space-x-2"
             ),
             class_name="justify-between items-center pb-6 border-b border-border mb-6"
         ),
-        pdu.Grid(
-            pdu.Card(
-                pdu.Text("Active Nodes", class_name="text-xs uppercase text-muted-foreground"),
-                pdu.Heading(s.active_nodes, level=2, class_name="text-3xl font-bold mt-1"),
+        Grid(
+            Card(
+                Text("Active Nodes", class_name="text-xs uppercase text-muted-foreground"),
+                Heading(s.active_nodes, level=2, class_name="text-3xl font-bold mt-1"),
                 class_name="p-4"
             ),
-            pdu.Card(
-                pdu.Text("Avg Latency", class_name="text-xs uppercase text-muted-foreground"),
-                pdu.Heading(f"{s.latency_ms} ms", level=2, class_name="text-3xl font-bold mt-1 text-emerald-500"),
+            Card(
+                Text("Avg Latency", class_name="text-xs uppercase text-muted-foreground"),
+                Heading(f"{s.latency_ms} ms", level=2, class_name="text-3xl font-bold mt-1 text-emerald-500"),
                 class_name="p-4"
             ),
-            pdu.Card(
-                pdu.Text("Cluster Health", class_name="text-xs uppercase text-muted-foreground"),
-                pdu.Badge(s.status, variant="secondary", class_name="mt-2 text-sm"),
+            Card(
+                Text("Cluster Health", class_name="text-xs uppercase text-muted-foreground"),
+                Badge(s.status, variant="secondary", class_name="mt-2 text-sm"),
                 class_name="p-4"
             ),
             columns=3,
@@ -143,10 +144,8 @@ In benchmark tests simulating high-concurrency enterprise workloads (10,000 conc
 | :--- | :--- | :--- | :--- | :--- |
 | **PyDataUI (Granian / Rust ASGI)** | Granian + FastAPI + HTMX SSR | **38,400** | **1.2 ms** | **~32 MB** |
 | **PyDataUI (Uvicorn / Python ASGI)**| Uvicorn + FastAPI + HTMX SSR | **24,800** | **2.5 ms** | **~28 MB** |
-| **Reflex** | Python Compile + React Transpile | 8,900 | 18.5 ms | ~320 MB |
-| **Streamlit** | Python Script Rerun + WebSockets | 1,840 | 85.0 ms | ~450 MB |
 
-PyDataUI delivers up to **20x higher request throughput** than traditional script-rerun frameworks while maintaining a fraction of their memory footprint.
+PyDataUI serves up to **38,400 requests/second** with **1.2 ms** P99 latency while keeping its base memory footprint under 32 MB.
 
 ---
 
@@ -154,12 +153,14 @@ PyDataUI delivers up to **20x higher request throughput** than traditional scrip
 
 What if you need to monitor an internal production pipeline over an SSH connection where no browser is available?
 
-Simply pass `interactive=True` to `pdu.run_tui`:
+Simply pass `interactive=True` to `run_tui`:
 
 ```python
+from pydataui import run_tui
+
 if __name__ == "__main__":
     # Launch full interactive Terminal UI dock:
-    pdu.run_tui(app, interactive=True)
+    run_tui(app, interactive=True)
 ```
 
 The exact same application renders as a rich terminal dashboard with interactive action triggers, color-coded badges, and live variable modification.

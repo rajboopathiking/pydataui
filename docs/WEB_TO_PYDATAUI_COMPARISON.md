@@ -14,7 +14,7 @@ It breaks down every web concept side-by-side with PyDataUI and reveals the simp
 | **Direct HTML Tags** | `<h1>`, `<p>`, `<div>`, `<span>` | `H1("Title")`, `P("Text")`, `Div()`, `Span()` | Direct semantic tag classes available in `pydataui.components.html`. |
 | **Flexbox & Grid Layouts** | `<div class="flex flex-row justify-between gap-4">` | `Row(justify="between", gap="4")` | Pythonic spatial layout shorthands (`Row`, `Col`, `Grid`). |
 | **Component Props** | `<button disabled class="btn-primary">` | `Button("Label", variant="primary", disabled=True)` | Type-safe keyword arguments with IDE auto-complete. |
-| **Local State (`useState`)** | `const [count, setCount] = useState(0)` | `s = state(count=0)` | Single procedural hook; no array destructuring or setters. |
+| **Local State (`useState`)** | `const [count, setCount] = useState(0)` | `s = state(count=0)` | Single functional state hook; no array destructuring or setters. |
 | **Redux Store & Actions** | Actions + Reducers + Dispatch + Store (5 files) | `@s.action def increment(): s.count += 1` | Zero boilerplate; mutate Python variables directly. |
 | **Event Handlers (`onClick`)** | `onClick={() => handleSave()}` | `on_click=handle_save` | Pass Python functions directly; no JS closures. |
 | **AJAX / Fetch API** | `fetch('/api/save', { method: 'POST', body: ... })` | Built-in HTMX event wire protocol | Zero JavaScript written; automated DOM partial swaps. |
@@ -181,7 +181,7 @@ from pydataui import App, state, Container, Card, Heading, Button
 
 app = App(title="Counter Demo")
 
-# 1. State: Zero-Class Procedural Hook
+# 1. State: Zero-Class Functional Hook
 s = state(count=0, loading=False)
 
 # 2. Action: Mutates Python variables directly

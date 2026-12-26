@@ -33,13 +33,17 @@ Create a new file `ai_copilot.py`:
 
 ```python
 import httpx
-import pydataui as pdu
+from pydataui import App, run_tui, state
+from pydataui.components import (
+    Badge, Button, Card, Chat, Container, Heading, Text,
+)
+from pydataui.components.layout import Col, Row
 
 # 1. Initialize the Application
-app = pdu.App(title="Enterprise AI Copilot", theme="slate")
+app = App(title="Enterprise AI Copilot", theme="slate")
 
 # 2. Define Reactive State
-s = pdu.state(
+s = state(
     messages=[
         {"role": "assistant", "content": "Hello! I am your PyDataUI Copilot. How can I assist you with your data pipelines or ML models today?"}
     ],
@@ -122,25 +126,25 @@ def chat_page():
         "Explain data skew in cluster"
     ]
 
-    return pdu.Container(
+    return Container(
         # Header Bar
-        pdu.Row(
-            pdu.Col(
-                pdu.Heading("Enterprise AI Copilot", level=1),
-                pdu.Text("Autonomous AI operations dashboard for data platforms", class_name="text-muted-foreground text-sm"),
+        Row(
+            Col(
+                Heading("Enterprise AI Copilot", level=1),
+                Text("Autonomous AI operations dashboard for data platforms", class_name="text-muted-foreground text-sm"),
             ),
-            pdu.Row(
-                pdu.Badge(s.model_name, variant="outline"),
-                pdu.Badge(f"Tokens: {s.total_tokens}", variant="secondary"),
-                pdu.Button("Clear Chat", on_click=clear_chat, variant="outline", size="sm"),
+            Row(
+                Badge(s.model_name, variant="outline"),
+                Badge(f"Tokens: {s.total_tokens}", variant="secondary"),
+                Button("Clear Chat", on_click=clear_chat, variant="outline", size="sm"),
                 class_name="items-center space-x-2"
             ),
             class_name="justify-between items-center pb-6 border-b border-border mb-6"
         ),
 
         # Main Chat Component
-        pdu.Card(
-            pdu.Chat(
+        Card(
+            Chat(
                 messages=s.messages,
                 on_send=handle_chat,
                 on_clear=clear_chat,
@@ -173,7 +177,7 @@ You can launch this exact same application in your command-line terminal without
 
 ```python
 if __name__ == "__main__":
-    pdu.run_tui(app, interactive=True)
+    run_tui(app, interactive=True)
 ```
 
 Run directly in terminal:

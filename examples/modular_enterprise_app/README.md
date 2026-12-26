@@ -1,20 +1,20 @@
 # Enterprise Operations Hub - PyDataUI Modular Reference Architecture
 
-This reference application demonstrates how to architect a production-grade, multi-page application with **PyDataUI** using clean separation of concerns inspired by React/Next.js.
+This reference application demonstrates how to structure a production-grade, multi-page **PyDataUI** application with a clean separation of concerns.
 
-It eliminates common developer confusion regarding state mutation, form serialization, and component organization.
+It shows how state mutation, form serialization, reusable components, and page routing fit together in a declarative codebase.
 
 ---
 
 ## Architecture & Project Structure
 
-A clean, un-messy PyDataUI application strictly isolates **State**, **Logic**, **Components**, and **Pages**:
+A clean PyDataUI application isolates **State**, **Logic**, **Components**, and **Pages**:
 
 ```text
 examples/modular_enterprise_app/
 ├── app.py                  # Main entrypoint: initializes App and registers page routes
-├── state.py                # Pure reactive state definitions (Single Source of Truth)
-├── actions.py              # Business logic & event mutation handlers (@s.action)
+├── state.py                # Reactive state definitions (Single Source of Truth)
+├── actions.py              # Business logic & event handlers (@s.action)
 ├── components/             # Reusable UI presentation components
 │   ├── __init__.py         # Component exports
 │   ├── layout.py           # AppShell, AppHeader, NavItem (shared visual chrome)
@@ -31,33 +31,36 @@ examples/modular_enterprise_app/
 
 ---
 
-## Comparison: React vs Streamlit vs PyDataUI
+## Architecture at a Glance
 
-| Dimension | React / Next.js | Streamlit | PyDataUI Modular Pattern |
-| :--- | :--- | :--- | :--- |
-| **State Management** | Redux, Zustand, `useState()` | Session State (`st.session_state`) | `pdu.state(...)` in `state.py` |
-| **Mutations / Logic** | Actions, Reducers, API Handlers | Inline script logic | `@s.action` in `actions.py` |
-| **Component Model** | JSX Functional Components | Procedural script commands | Composable Python Classes (`Component`) |
-| **Re-rendering** | Virtual DOM reconciliation | Entire script re-runs top-to-bottom | Hyper-granular HTMX fragment swaps |
-| **Form Serialization** | Controlled Inputs (`onChange`) | `st.form` + `st.form_submit_button` | Standard HTML Forms (`name="..."`) |
-| **Multi-page Routing** | Next.js App Router (`/app/page.tsx`) | `pages/` directory conventions | Explicit `@app.page("/path")` decorators |
+| Dimension | PyDataUI Modular Pattern |
+| :--- | :--- |
+| **State Management** | `state(...)` in `state.py` (single source of truth) |
+| **Mutations / Logic** | `@s.action` handlers in `actions.py` |
+| **Component Model** | Composable declarative components (`Container`, `Card`, `Row`, `Col`, `DataTable`, ...) |
+| **Re-rendering** | Hyper-granular HTMX fragment swaps |
+| **Form Serialization** | Standard HTML forms with `name="..."` fields and `Form(..., on_submit=...)` |
+| **Multi-page Routing** | Explicit `@app.page("/path")` decorators |
 
 ---
 
 ## The Golden Rules of PyDataUI Architecture
 
 ### 1. The Mandatory `name="..."` Rule for Forms
-In HTML and HTMX, an `<input>` element **must have a `name="..."` attribute** to be serialized in HTTP POST payloads:
+
+An `<input>` element must have a `name="..."` attribute to be serialized in HTTP POST payloads:
 
 ```python
-# ❌ INCORRECT (Lacks name attribute, browser sends empty payload {})
-pdu.Input(placeholder="Enter email", bind=s.email)
+from pydataui.components import Input
+
+# ❌ INCORRECT (Lacks a name attribute, so the browser sends an empty payload)
+Input(placeholder="Enter email", bind=s.email)
 
 # ✅ CORRECT (name="email" ensures data is sent to the action)
-pdu.Input(placeholder="Enter email", name="email", value=s.email)
+Input(placeholder="Enter email", name="email", value=s.email)
 ```
 
-When wrapped in a `pdu.Form(..., on_submit=save_settings)`, PyDataUI automatically maps the submitted form fields as keyword arguments to your action function:
+When wrapped in `Form(..., on_submit=save_settings)`, PyDataUI maps the submitted form fields as keyword arguments to your action function:
 
 ```python
 # actions.py
@@ -67,23 +70,32 @@ def save_settings(email: str = "", **kwargs):
 ```
 
 ### 2. StateVarRef vs Evaluated Values
-When you pass a state variable into a component layout:
-```python
-pdu.Heading(s.count, level=2)
-```
-`s.count` is a **`StateVarRef`** (a reactive reference). When an action increments `s.count += 1`, PyDataUI identifies which DOM elements depend on `s.count` and automatically updates them over HTMX without reloading the entire page.
 
-If you need the primitive Python value for math inside a non-action function, convert it explicitly with `int(s.count)` or `str(s.name)`.
+When you pass a state variable into a component layout:
+
+```python
+from pydataui.components import Heading
+
+Heading(s.count, level=2)
+```
+
+`s.count` is a **`StateVarRef`** (a reactive reference). When an action updates `s.count`, PyDataUI identifies which DOM elements depend on `s.count` and updates only those elements over HTMX without reloading the page.
+
+If you need the primitive Python value for math outside a render context, convert it explicitly with `int(s.count)` or `str(s.name)`.
 
 ### 3. Decouple Layout (`pages/`) from Logic (`actions.py`)
-Never write raw business logic or database calls directly inside your page render functions. Pages should only describe **what the UI looks like**:
+
+Never put raw business logic or database calls inside page render functions. Pages describe **what the UI looks like**:
 
 ```python
 # pages/dashboard.py
-pdu.Button("Scale Up", on_click=scale_up_workers, variant="primary")
+from pydataui.components import Button
+
+Button("Scale Up", on_click=scale_up_workers, variant="primary")
 ```
 
 All logic belongs in `actions.py`:
+
 ```python
 # actions.py
 @dashboard_state.action
@@ -92,30 +104,54 @@ def scale_up_workers():
     dashboard_state.throughput_k = round(dashboard_state.throughput_k * 1.15, 1)
 ```
 
+### 4. Layered Imports
+
+Keep imports explicit and consistent so modules work as both package imports and standalone scripts:
+
+```python
+# pages/dashboard.py
+from pydataui.components import Button, Card, Container, Heading
+from pydataui.components.layout import Row
+
+try:
+    from ..state import dashboard_state
+    from ..actions import scale_up_workers
+    from ..components import AppShell
+except ImportError:
+    from state import dashboard_state
+    from actions import scale_up_workers
+    from components import AppShell
+```
+
 ---
 
 ## Running the Application
 
-### 1. Web Mode (Fast, Reactive Web Server)
+### 1. Web Mode (Reactive Web Server)
+
 ```bash
 python examples/modular_enterprise_app/app.py
 ```
+
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser.
 
 ### 2. Terminal UI Mode (Interactive Terminal Dashboard)
+
 ```bash
 python examples/modular_enterprise_app/app.py --tui
 ```
-Runs the same application in your terminal with rich keyboard navigation!
+
+Runs the same application in your terminal with keyboard navigation.
 
 ### 3. Running Automated Tests
+
 ```bash
 python examples/modular_enterprise_app/test_modular_app.py
 ```
+
 Validates:
 - GET `/` (Dashboard KPI grid)
 - GET `/data` (Data Hub table)
 - GET `/copilot` (AI Chat)
 - GET `/settings` (Settings form)
 - Live HTMX action event triggering and state mutation
-- Form submission with field serialization and server-side response rendering

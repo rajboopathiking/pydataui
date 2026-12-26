@@ -15,13 +15,14 @@ Because PyDataUI exposes a standard ASGI 3.0 application via `app.asgi_app`, it 
 
 ```python
 # app.py
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import Container, Heading
 
-app = pdu.App(title="Enterprise Ops")
+app = App(title="Enterprise Ops")
 
 @app.page("/")
 def home():
-    return pdu.Container(pdu.Heading("Production Ready"))
+    return Container(Heading("Production Ready"))
 ```
 
 ### Option 1: Uvicorn (Standard Python ASGI)
@@ -55,14 +56,14 @@ granian --interface asgi app:app.asgi_app --host 0.0.0.0 --port 8000 --workers 4
 ---
 
 ## Table of Contents
-1. [⚡ Production ASGI Runners (Uvicorn vs. Granian)](#-production-asgi-runners-uvicorn-vs-granian)
+1. [⚡ Production ASGI Runners (Uvicorn vs. Granian)](#production-asgi-runners-uvicorn-vs-granian)
 2. [One-Click Docker Build via CLI](#1-one-click-docker-build-via-cli)
 3. [Production Dockerfile](#2-production-dockerfile)
 4. [Docker Compose Deployment](#3-docker-compose-deployment)
 5. [Kubernetes Manifests](#4-kubernetes-manifests)
 6. [Systemd Service (Linux Server)](#5-systemd-service-linux-server)
 7. [Nginx Reverse Proxy Configuration](#6-nginx-reverse-proxy-configuration)
-8. [Zero-Config Public Tunnels (share=True)](#7-zero-config-public-tunnels-sharetrue)
+8. [Zero-Config Public Tunnels (share=True)](#7-zero-config-public-tunnels-sharetrue-via-free-cloudflare-tunnel)
 9. [Automated Nginx Reverse Proxy Generator](#8-automated-nginx-reverse-proxy-generator)
 10. [Environment Variables Reference](#9-environment-variables-reference)
 11. [Production Security Checklist](#10-production-security-checklist)
@@ -308,18 +309,24 @@ server {
 
 ## 7. Zero-Config Public Tunnels (`share=True`) via Free Cloudflare Tunnel
 
-PyDataUI features Gradio-like public internet sharing with **zero configuration, $0 cost, and no account or API key required**. When `share=True` is set, PyDataUI automatically uses **Cloudflare Quick Tunnels (`*.trycloudflare.com`)** (auto-bootstrapping the official `cloudflared` binary into `~/.pydataui/bin/` if needed):
+PyDataUI supports zero-configuration public internet sharing with **no cost and no account or API key required**. When `share=True` is passed to `app.run(...)`, PyDataUI automatically uses **Cloudflare Quick Tunnels (`*.trycloudflare.com`)** (auto-bootstrapping the official `cloudflared` binary into `~/.pydataui/bin/` if needed):
 
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import Container, Heading, Text
 
-pdu.set_page_config(title="Public Demo App")
-pdu.title("Live PyDataUI Public Tunnel!")
-pdu.write("Share this HTTPS URL with stakeholders, clients, or testers anywhere.")
+app = App(title="Public Demo App")
+
+@app.page("/")
+def home():
+    return Container(
+        Heading("Live PyDataUI Public Tunnel!", level=1),
+        Text("Share this HTTPS URL with stakeholders, clients, or testers anywhere."),
+    )
 
 if __name__ == "__main__":
     # Generates a free live https://<subdomain>.trycloudflare.com URL in seconds
-    pdu.run(share=True)
+    app.run(share=True)
 ```
 
 Or launch directly from the CLI:
@@ -328,22 +335,27 @@ pydataui run app.py --share
 ```
 
 ### Jupyter, VS Code Notebooks & Google Colab (`share=True` Without `nest_asyncio`)
-You do **not** need `nest_asyncio` or manual `threading.Thread(...)` calls in notebooks. `pdu.run(share=True)` automatically detects active notebook event loops, binds Uvicorn on a clean background thread before opening the Cloudflare tunnel, restarts cleanly on cell re-runs, and stops cleanly with `pdu.stop()`:
+You do **not** need `nest_asyncio` or manual `threading.Thread(...)` calls in notebooks. `app.run(share=True)` automatically detects active notebook event loops, binds Uvicorn on a clean background thread before opening the Cloudflare tunnel, restarts cleanly on cell re-runs, and stops cleanly with `app.stop()`:
 
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import Container, Heading, Sidebar, Text
 
-pdu.reset()  # Clear previous cell widgets when re-running a cell
-pdu.set_page_config(title="AI & Sales Intelligence", layout="wide", theme="zinc", dark_mode=True)
+app = App(title="AI & Sales Intelligence", theme="dark", palette="zinc")
 
-with pdu.sidebar():
-    with pdu.flex(direction="col", justify="center", align="center", gap=4):
-        pdu.subheader("Hi welcome to the Demo")
-        pdu.header("Hello")
+@app.page("/")
+def home():
+    return Container(
+        Sidebar(
+            Heading("Hi, welcome to the Demo", level=3),
+            Text("Built with declarative PyDataUI components."),
+        ),
+        Heading("Hello", level=1),
+    )
 
-pdu.run(share=True)           # Prints & displays live https://*.trycloudflare.com link (non-blocking)
-# pdu.run(share=True, inline=True)  # Also embeds the app inside the notebook cell
-# pdu.stop()                  # Stops the background server and Cloudflare tunnel
+app.run(share=True)           # Prints & displays live https://*.trycloudflare.com link (non-blocking)
+# app.run(share=True, inline=True)  # Also embeds the app inside the notebook cell
+# app.stop()                        # Stops the background server and Cloudflare tunnel
 ```
 
 ### Tunnel Architecture & Providers
@@ -359,10 +371,10 @@ pdu.run(share=True)           # Prints & displays live https://*.trycloudflare.c
 For permanent production deployments on your own VPS or server, PyDataUI provides a built-in configuration generator that outputs an optimized Nginx reverse proxy configuration:
 
 ```python
-import pydataui as pdu
+from pydataui import generate_nginx_config
 
 # Generate production Nginx configuration with WebSockets & SSL
-nginx_config = pdu.generate_nginx_config(
+nginx_config = generate_nginx_config(
     port=8000,
     domain="analytics.yourcompany.com",
     ssl=True

@@ -7,8 +7,8 @@
 Stop rewriting your Python data prototypes in React just to make them fast enough for production. 🛑
 
 For years, Python engineers have been caught between two extremes:
-1. **Streamlit & Gradio**: Great for a 1-day proof-of-concept, but their "full-script rerun" architecture chokes on real datasets, causes memory leaks, and lacks commercial UI flexibility.
-2. **Reflex / React Transpilers**: More scalable than rerun scripts, but forces your Python team to manage Node.js, npm dependencies, WebSockets state sync, and complex build steps.
+1. **Full-script rerun tools**: Great for a 1-day proof-of-concept, but their "rerun the whole script" architecture chokes on real datasets, causes memory leaks, and lacks commercial UI flexibility.
+2. **Node-based frontend stacks**: More scalable than rerun scripts, but force your Python team to manage Node.js, npm dependencies, WebSocket state sync, and complex build steps.
 
 Today, we are changing that.
 
@@ -19,7 +19,7 @@ Introducing **PyDataUI** — a production-ready, full-stack Python framework eng
 ### 💡 Why is PyDataUI different?
 
 ⚡ **High-Performance FastAPI ASGI Core (Granian & Uvicorn)**:
-Serves up to **38,400+ requests/sec** with sub-millisecond P99 latency via Granian (Rust Hyper/Tokio) and standard Uvicorn. That is up to 20x faster than traditional rerun frameworks, with a base memory footprint under 32MB.
+Serves up to **38,400+ requests/sec** with sub-millisecond P99 latency via Granian (Rust Hyper/Tokio) and standard Uvicorn, with a base memory footprint under 32MB.
 
 🎯 **Fine-Grained Reactive State**:
 No full-page script re-executions. When your `@s.action` updates state, PyDataUI calculates the delta and updates *only* the affected DOM element via lightweight HTMX swaps.
@@ -31,7 +31,7 @@ Enterprise-grade design tokens out of the box — KPI metric cards, data tables,
 Pass a **DuckDB** relation, **Polars** DataFrame, **PyArrow** Table, or **Pandas** DataFrame directly into `DataTable(s.data)`. No serialization or schema boilerplate required.
 
 🖥️ **Dual Execution: Web Browser & Terminal UI (TUI)**:
-The same Python code runs as a modern, responsive web application or as an interactive terminal dashboard over SSH jump boxes with zero code modifications (`pdu.run_tui(app)`).
+The same Python code runs as a modern, responsive web application or as an interactive terminal dashboard over SSH jump boxes with zero code modifications (`run_tui(app)`).
 
 🔒 **Enterprise Security Native**:
 Built-in Role-Based Access Control (RBAC), JWT session management, PBKDF2 password hashing, and machine-to-machine API key management.
@@ -41,10 +41,11 @@ Built-in Role-Based Access Control (RBAC), JWT session management, PBKDF2 passwo
 ### 💻 A Full Reactive Dashboard in 20 Lines of Python:
 
 ```python
-import pydataui as pdu
+from pydataui import App, Row, state
+from pydataui.components import Button, Card, Container, Heading, Text
 
-app = pdu.App(title="Cluster Telemetry", theme="slate")
-s = pdu.state(active_nodes=12, latency_ms=8.4)
+app = App(title="Cluster Telemetry", theme="slate")
+s = state(active_nodes=12, latency_ms=8.4)
 
 @s.action
 def scale():
@@ -53,12 +54,12 @@ def scale():
 
 @app.page("/")
 def home():
-    return pdu.Container(
-        pdu.Heading("Distributed Cluster Telemetry", level=1),
-        pdu.Row(
-            pdu.Card(pdu.Text("Active Nodes"), pdu.Heading(s.active_nodes, level=2)),
-            pdu.Card(pdu.Text("Latency"), pdu.Heading(f"{s.latency_ms} ms", level=2)),
-            pdu.Button("Scale Up", on_click=scale)
+    return Container(
+        Heading("Distributed Cluster Telemetry", level=1),
+        Row(
+            Card(Text("Active Nodes"), Heading(s.active_nodes, level=2)),
+            Card(Text("Latency"), Heading(f"{s.latency_ms} ms", level=2)),
+            Button("Scale Up", on_click=scale)
         )
     )
 
@@ -80,4 +81,4 @@ What are your biggest pain points when deploying Python data applications to pro
 
 ---
 
-#Python #DataScience #MachineLearning #WebDevelopment #RustLang #FastAPI #OpenSource #SoftwareEngineering #DataEngineering #AI #Streamlit #ReactJS
+#Python #DataScience #MachineLearning #WebDevelopment #RustLang #FastAPI #OpenSource #SoftwareEngineering #DataEngineering #AI #DeclarativeUI

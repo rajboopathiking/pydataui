@@ -34,12 +34,14 @@ sequenceDiagram
 Create a file named `secure_app.py`:
 
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import Badge, Button, Card, Container, Grid, Heading, Text
+from pydataui.components.layout import Row
 from pydataui.auth.manager import AuthManager
 from pydataui.auth.models import Role, User
 from pydataui.auth.decorators import require_auth, require_role, require_api_key
 
-app = pdu.App(title="Secured Enterprise Portal", theme="slate")
+app = App(title="Secured Enterprise Portal", theme="slate")
 
 # Initialize AuthManager with cryptographic secret and expiration
 auth = AuthManager(
@@ -95,10 +97,10 @@ PyDataUI decorators intercept requests before page rendering or action dispatch:
 # Public Homepage (Accessible by anyone)
 @app.page("/")
 def public_home():
-    return pdu.Container(
-        pdu.Heading("Welcome to Enterprise Data Hub", level=1),
-        pdu.Text("Please sign in to access cluster telemetry and SQL workspaces."),
-        pdu.Button("Sign In to Portal", on_click="/login", variant="default"),
+    return Container(
+        Heading("Welcome to Enterprise Data Hub", level=1),
+        Text("Please sign in to access cluster telemetry and SQL workspaces."),
+        Button("Sign In to Portal", on_click="/login", variant="default"),
         class_name="py-12 max-w-3xl"
     )
 
@@ -106,14 +108,14 @@ def public_home():
 @app.page("/reports")
 @require_auth(redirect_to="/login")
 def reports_page(current_user: User):
-    return pdu.Container(
-        pdu.Row(
-            pdu.Heading(f"Reports Hub (Welcome, {current_user.username})", level=1),
-            pdu.Button("Log Out", on_click="/_pdu/auth/logout", variant="outline"),
+    return Container(
+        Row(
+            Heading(f"Reports Hub (Welcome, {current_user.username})", level=1),
+            Button("Log Out", on_click="/_pdu/auth/logout", variant="outline"),
             class_name="justify-between items-center mb-6"
         ),
-        pdu.Card(
-            pdu.Text("Daily ETL summary and data lake throughput metrics."),
+        Card(
+            Text("Daily ETL summary and data lake throughput metrics."),
             class_name="p-4"
         ),
         class_name="py-8 max-w-4xl"
@@ -123,12 +125,12 @@ def reports_page(current_user: User):
 @app.page("/admin/cluster")
 @require_role("admin", redirect_to="/unauthorized")
 def admin_cluster_page(current_user: User):
-    return pdu.Container(
-        pdu.Heading("Cluster Administration Console", level=1),
-        pdu.Badge("Admin Access Granted", variant="secondary", class_name="mb-4"),
-        pdu.Grid(
-            pdu.Card(pdu.Text("Rebalance Shards"), class_name="p-4"),
-            pdu.Card(pdu.Text("Manage Worker Nodes"), class_name="p-4"),
+    return Container(
+        Heading("Cluster Administration Console", level=1),
+        Badge("Admin Access Granted", variant="secondary", class_name="mb-4"),
+        Grid(
+            Card(Text("Rebalance Shards"), class_name="p-4"),
+            Card(Text("Manage Worker Nodes"), class_name="p-4"),
             columns=2,
             class_name="gap-4"
         ),

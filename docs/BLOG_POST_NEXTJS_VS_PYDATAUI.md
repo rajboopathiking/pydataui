@@ -51,8 +51,8 @@ How do Next.js concepts translate into PyDataUI? The following matrix maps the f
 | **Shared Layouts** | `layout.tsx` (Nested Shells) | `AppShell(*children, ...)` | Composable Python layout functions that wrap content. |
 | **Server Components** | React Server Components (`RSC`) | Native Python Components (`Component`) | Components render directly on the server to pure HTML; zero client bundle. |
 | **Server Actions** | `"use server"` action functions | `@state.action` methods | Functions execute on the server and trigger granular DOM updates. |
-| **Client Navigation** | `<Link href="/path">` (Soft Nav) | `pdu.Link(href="/path")` | HTMX-powered SPA navigation without full page reload. |
-| **State Management** | Redux, Zustand, React Context | `pdu.state(...)` in `state.py` | Session-isolated reactive state engine with automatic dirty tracking. |
+| **Client Navigation** | `<Link href="/path">` (Soft Nav) | `Link(href="/path")` | HTMX-powered SPA navigation without full page reload. |
+| **State Management** | Redux, Zustand, React Context | `state(...)` in `state.py` | Session-isolated reactive state engine with automatic dirty tracking. |
 | **API Endpoints** | Route Handlers (`app/api/.../route.ts`) | Auto-Generated REST & OpenAPI | Built-in automatic OpenAPI 3.1 docs and REST catalog at `/api`. |
 | **Client Bundling** | Webpack / Turbopack / Babel | Zero Build Step (Precompiled Engine) | Pure runtime compilation; no `package.json`, no `npm install`. |
 | **Execution Core** | Node.js V8 Runtime | Native FastAPI ASGI Core | Multi-threaded Granian (Rust Hyper/Tokio) or Uvicorn serving 38k+ req/sec. |
@@ -61,7 +61,7 @@ How do Next.js concepts translate into PyDataUI? The following matrix maps the f
 
 ---
 
-## 3. Deep Dive: Server Actions vs. `@state.action`
+## 3. Deep Dive: Server Actions vs. `@s.action`
 
 ### The Next.js Approach: Server Actions
 In Next.js, invoking server-side logic from a form requires defining a `"use server"` action, managing optimistic state, and handling serialization:
@@ -96,20 +96,24 @@ In PyDataUI, state and actions are first-class citizens. There is no hidden RPC 
 
 ```python
 # PyDataUI (Pure Python)
-# state.py
-import pydataui as pdu
-cluster_state = pdu.state(active_workers=24)
+from pydataui import App, state
+from pydataui.components import Button, Card, Container, Heading
 
-# actions.py
+cluster_state = state(active_workers=24)
+
 @cluster_state.action
 def scale_workers(delta: int = 4):
     cluster_state.active_workers += delta
 
-# pages/dashboard.py
-def DashboardPage():
-    return pdu.Container(
-        pdu.Heading(f"Active Workers: {cluster_state.active_workers}", level=2),
-        pdu.Button("Scale +4 Workers", on_click=lambda: scale_workers(4), variant="primary")
+app = App(title="Cluster Dashboard")
+
+@app.page("/dashboard")
+def dashboard_page():
+    return Container(
+        Card(
+            Heading(f"Active Workers: {cluster_state.active_workers}", level=2),
+            Button("Scale +4 Workers", on_click=scale_workers, variant="primary")
+        )
     )
 ```
 
@@ -181,22 +185,23 @@ my_enterprise_app/
 ### Composable `AppShell` (Next.js `layout.tsx` equivalent)
 ```python
 # components/layout.py
-import pydataui as pdu
+from pydataui import Component, Row
+from pydataui.components import Container, Heading, Link
 
-def NavItem(label: str, path: str, current_path: str) -> pdu.Link:
+def NavItem(label: str, path: str, current_path: str) -> Link:
     is_active = (path == current_path)
     style = "bg-primary text-white" if is_active else "text-muted hover:bg-muted"
-    return pdu.Link(
+    return Link(
         label,
         href=path,
         class_name=f"px-3 py-1.5 rounded-md text-sm font-medium {style}",
         **{"hx-get": path, "hx-target": "#pdu-root", "hx-push-url": "true"}
     )
 
-def AppShell(title: str, content: pdu.Component, current_path: str = "/") -> pdu.Container:
-    navbar = pdu.Row(
-        pdu.Heading("Enterprise Portal", level=3),
-        pdu.Row(
+def AppShell(title: str, content: Component, current_path: str = "/") -> Container:
+    navbar = Row(
+        Heading("Enterprise Portal", level=3),
+        Row(
             NavItem("Dashboard", "/", current_path),
             NavItem("Data Hub", "/data", current_path),
             NavItem("AI Copilot", "/copilot", current_path),
@@ -204,7 +209,7 @@ def AppShell(title: str, content: pdu.Component, current_path: str = "/") -> pdu
         ),
         class_name="justify-between items-center pb-4 border-b border-border mb-6"
     )
-    return pdu.Container(navbar, content, class_name="max-w-6xl py-6")
+    return Container(navbar, content, class_name="max-w-6xl py-6")
 ```
 
 ---
@@ -251,16 +256,17 @@ pip install --upgrade pydataui
 Create your first multi-page full-stack application:
 ```python
 # app.py
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import Container, Heading, Link, Text
 
-app = pdu.App(title="Full-Stack Python Hub", theme="slate")
+app = App(title="Full-Stack Python Hub", theme="slate")
 
 @app.page("/")
 def home():
-    return pdu.Container(
-        pdu.Heading("Welcome to Full-Stack Python", level=1),
-        pdu.Text("High-throughput server rendering with zero JavaScript build steps."),
-        pdu.Button("Explore Docs", href="/docs", variant="primary", class_name="mt-4"),
+    return Container(
+        Heading("Welcome to Full-Stack Python", level=1),
+        Text("High-throughput server rendering with zero JavaScript build steps."),
+        Link("Explore Docs", href="/docs", class_name="mt-4"),
         class_name="py-12 max-w-xl mx-auto text-center"
     )
 

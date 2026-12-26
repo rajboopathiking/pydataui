@@ -9,7 +9,7 @@ Features:
 - Floating Expand button when sidebar is hidden (100% full-width canvas mode)
 - Keyboard shortcut support: Cmd+B / Ctrl+B (VS Code / Shadcn style)
 - Automatic theme & Dark/Light mode support via PyDataUI CSS tokens (bg-card, border-border, etc.)
-- Works seamlessly in both Track 1 (Procedural) and Track 2 (Declarative) PyDataUI apps
+- Works seamlessly in declarative PyDataUI apps
 
 Run:
     python examples/community_modern_sidebar.py
@@ -169,7 +169,7 @@ def nav_link(label: str, icon: str = "•", href: str = "#", active: bool = Fals
     )
 
 
-# 3. Demo Application (Track 2 Declarative Style)
+# 3. Demo Application
 app = pdu.App(title="Modern Collapsible Sidebar • PyDataUI", theme="zinc", dark_mode=True)
 
 

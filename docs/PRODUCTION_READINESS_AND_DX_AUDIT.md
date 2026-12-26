@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Verdict
 
-PyDataUI has been audited and verified for production deployment. Unlike legacy Python dashboard frameworks (such as Streamlit) that rely on top-to-bottom script reruns and heavy per-session thread allocation, PyDataUI is built directly on the **ASGI standard (Starlette / FastHTML / HTMX / Uvicorn)**. It provides a non-blocking, event-driven reactive architecture that delivers sub-5ms latency, concurrent multi-user scalability, robust security boundaries, and a dual-surface developer experience (Web + Terminal).
+PyDataUI has been audited and verified for production deployment. PyDataUI is built directly on the **ASGI standard (Starlette / FastHTML / HTMX / Uvicorn)**, avoiding top-to-bottom script reruns and heavy per-session thread allocation. It provides a non-blocking, event-driven reactive architecture that delivers sub-5ms latency, concurrent multi-user scalability, robust security boundaries, and a dual-surface developer experience (Web + Terminal).
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,7 @@ flowchart TD
 
     subgraph PyDataUI ASGI Core
         E["Event Dispatcher & Router"]
-        S["Procedural & Class State Engine"]
+        S["Declarative & Class State Engine"]
         SEC["Security Layer (CSRF, RBAC, Sessions)"]
         D["Universal Data Sniffer"]
     end
@@ -45,8 +45,8 @@ flowchart TD
 
 ## 2. Pillar 1: Developer Experience (DX) Audit
 
-### 2.1. Zero-Class Procedural State Hook
-- **Capability**: Eliminates mandatory class inheritance (`class State(State)`) for prototypes, agents, and rapid scripts while maintaining full reactive HTMX event delegation.
+### 2.1. Zero-Class Declarative State Hook
+- **Capability**: Eliminates mandatory class inheritance (`class State`) for smaller apps, agents, and focused pages while maintaining full reactive HTMX event delegation.
 - **Implementation**: `s = state(count=0, message="Hello")` with `@s.action` decorator.
 - **Native Type Resolution**: Within action handlers and terminal runs, accessed attributes evaluate to their **native Python types** (`str`, `int`, `list`, `dict`, `bool`), completely preventing `TypeError: Object of type StateVarRef is not JSON serializable` when communicating with `httpx`, `requests`, or FastAPI.
 - **Convenience Accessors**: Full support for dictionary access (`s["key"]`), safe lookup (`s.get("key", default)`), and explicit raw extraction (`s.val("key")` / `ref.val`).
@@ -114,18 +114,18 @@ flowchart TD
 
 ---
 
-## 5. Architectural Comparison: Streamlit vs. PyDataUI
+## 5. Architectural Comparison: Native ASGI Declarative vs. Script-Rerun / Separate Frontend
 
-| Criteria | Streamlit | PyDataUI (v1.2.0) |
+| Criteria | PyDataUI (Native ASGI Declarative, v1.2.0) | Script-Rerun / Separate Frontend Architecture |
 | :--- | :--- | :--- |
-| **Execution Paradigm** | ❌ Full script rerun on every interaction | ✅ Granular HTMX event delegation (targeted swaps) |
-| **Concurrency Ceiling** | ❌ 50–100 active sessions per container | ✅ 10,000+ concurrent requests via ASGI |
-| **Terminal / CLI Runner** | ❌ Web browser only (cannot run in SSH/pods) | ✅ Native Dual-Surface: Web + Interactive Rich TUI |
-| **Data Structure Support** | ⚠️ Converts data back to Pandas (`to_pandas()`) | ✅ Native sniffing for Polars, DuckDB, Arrow, Pandas |
-| **LLM Loading Indication** | ⚠️ Complex workarounds with `st.spinner()` | ✅ Native HTMX loading dots, button spinners, button locking |
-| **Security & CSRF** | ⚠️ Custom middleware required | ✅ Enterprise CSRF + Session Guard built-in |
-| **FastAPI Integration** | ❌ Isolated standalone process on separate port | ✅ Direct ASGI embedding via `mount(api, ui)` |
-| **Design System** | ⚠️ Custom CSS hacks (`unsafe_allow_html`) | ✅ Tailwind + Shadcn components built-in |
+| **Execution Paradigm** | ✅ Granular HTMX event delegation (targeted swaps) | ❌ Full script rerun on every interaction or a separate client app |
+| **Concurrency Ceiling** | ✅ 10,000+ concurrent requests via ASGI | ❌ Limited by script reruns or a separate frontend runtime |
+| **Terminal / CLI Runner** | ✅ Native Dual-Surface: Web + Interactive Rich TUI | ❌ Web browser only (cannot run in SSH/pods) |
+| **Data Structure Support** | ✅ Native sniffing for Polars, DuckDB, Arrow, Pandas | ⚠️ Requires conversion to a common tabular/JSON format |
+| **LLM Loading Indication** | ✅ Native HTMX loading dots, button spinners, button locking | ⚠️ Requires custom client-side wiring |
+| **Security & CSRF** | ✅ Enterprise CSRF + Session Guard built-in | ⚠️ Requires custom middleware/configuration |
+| **FastAPI Integration** | ✅ Direct ASGI embedding via `mount(api, ui)` | ❌ Isolated process or separate API tier |
+| **Design System** | ✅ Tailwind + Shadcn components built-in | ⚠️ Custom CSS/component setup |
 
 ---
 
@@ -133,7 +133,7 @@ flowchart TD
 
 ### 6.1. Automated Test Suites
 - **DX & TUI Suite** (`tests/test_dx_and_tui.py`): **20/20 PASSED (100%)**
-  - Procedural state hooks & actions
+  - `state()` hooks & actions
   - Universal data sniffing across Polars, Pandas, DuckDB, Arrow, Pydantic
   - Spatial layout rendering (`Row`, `Col`, `Grid`, `Spacer`)
   - Pydantic auto-form generation

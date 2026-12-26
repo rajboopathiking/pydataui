@@ -3,7 +3,7 @@
 > **A Comprehensive Guide for Python Developers, Data Scientists & AI Engineers.**  
 > Learn how to turn any FastAPI AI service into a complete, enterprise-grade application with an embedded modern dashboard—**in pure Python, with zero JavaScript, zero Node.js, and running on a single unified server.**
 >
-> 💡 **Using Track 1 (`import pydataui as pdu`) or want the full `pdu.get_fastapi()`, `Depends()`, CORS, CSRF, Lifespan & No-Fear Gotchas Checklist?** Read the **[FastAPI + PyDataUI Complete Integration Guide](FASTAPI_INTEGRATION_GUIDE.md)** first.
+> 💡 **Need the full FastAPI integration reference — `Depends()`, CORS, CSRF, lifespan, testing, and production hardening?** Read the **[FastAPI + PyDataUI Complete Integration Guide](FASTAPI_INTEGRATION_GUIDE.md)** first.
 
 ---
 
@@ -24,8 +24,8 @@ flowchart TD
     subgraph TraditionalFails["Common Pitfalls in Enterprise Tooling"]
         direction TB
         F1["❌ Separate React/Next.js App\nRequires Node.js, npm, separate repo, separate frontend team with 6-month backlog, and CORS nightmares."]
-        F2["❌ Streamlit / Gradio\nRuns on a separate server (port 8501). Reruns the entire script on every button click, causing catastrophic 10GB model reloads and data query lag."]
-        F3["❌ Reflex (Pynecone)\nTranspiles to Next.js under the hood. Requires Node.js/npm runtime, heavy WebSocket connections that lag over high latency, and confusing dual-stack stacktraces."]
+        F2["❌ Separate Script-Rerun Server\nRuns on a separate server and port. Re-executes the entire script on every click, reloading models and re-running queries."]
+        F3["❌ Node/Next.js Build Pipeline\nRequires a Node.js/npm runtime, a separate build stage, and dual-stack debugging across Python and JavaScript."]
     end
 
     subgraph PyDataUIWinner["✨ The PyDataUI + FastAPI Unified Pattern"]
@@ -326,45 +326,20 @@ Now open your browser:
 
 ---
 
-## 5. Honest Framework Comparison: Why PyDataUI is the Go-To for Internal Products
+## 5. Choosing PyDataUI for Internal Products
 
-### Where Does JavaScript Dominate?
-Let's be completely transparent: **JavaScript and React/Next.js dominate commercial consumer-facing public websites.**
-- If you are building Amazon, Airbnb, a public marketing homepage with heavy SEO requirements, or a consumer mobile app with 10 million users, React/Next.js is the proven choice.
+PyDataUI is designed for **enterprise internal tools, AI/ML engineering portals, operations cockpits, and data applications** that need modern shadcn/ui styling with minimal operational overhead.
 
-### Where Does PyDataUI Outperform Everything Else?
-For **enterprise internal tools, AI/ML engineering portals, operations cockpits, and data applications**, PyDataUI outperforms every alternative:
+| Requirement | PyDataUI built-in capability |
+| :--- | :--- |
+| **Server Architecture** | **Unified**: Mounts inside FastAPI via `mount()` in the same process |
+| **Execution Model** | **HTMX partial SSR**: Only affected elements re-render on each interaction |
+| **Heavy Model Handling** | **In-process**: Models stay resident in memory; no cross-process state serialization |
+| **Aesthetics** | **shadcn/ui design system**: dark mode, clean typography, and curated theme presets |
+| **Component Extensibility** | **`from_jsx()` & `@island`**: Paste JSX or mount typed client islands |
+| **Deployment Simplicity** | **Single container**: `uvicorn main:api` serves both the API and UI |
 
-```
-               ┌────────────────────────────────────────────────────────┐
-               │             Which Python UI Framework?                 │
-               └────────────────────────────────────────────────────────┘
-                                           │
-                    Is it a quick 10-line temporary script?
-                                ├── YES ──► Streamlit / Gradio
-                                │
-                    Do you want to manage Node.js, NPM & Next.js?
-                                ├── YES ──► Reflex (Pynecone)
-                                │
-                    Do you want raw HTML without design systems?
-                                ├── YES ──► FastHTML
-                                │
-                    Do you want production shadcn/ui aesthetics,
-                    zero Node.js, sub-millisecond reactivity, and
-                    native FastAPI mounting in a single server?
-                                └── YES ──► 🚀 PyDataUI
-```
-
-### Direct Head-to-Head Comparison
-
-| Feature | **PyDataUI** | **Streamlit** | **Reflex** | **Dash** |
-| :--- | :--- | :--- | :--- | :--- |
-| **Server Architecture** | **Unified**: Mounts inside FastAPI (`mount()`) | **Separate**: Runs on port 8501 | **Dual**: Python backend + Node/Next frontend | **Separate**: Flask/Werkzeug app |
-| **Execution Model** | **HTMX Partial SSR**: Only swapped elements re-render | **Full Script Rerun**: Entire file re-runs on click | **WebSocket Diffs**: Relies on state diffs | **Callback Graphs**: Complex `@app.callback` |
-| **Heavy Model Handling** | **Zero Overhead**: Models stay in memory permanently | **Catastrophic**: Re-runs cause leaks or reload latency | **Overhead**: Must serialize state across WebSockets | **Complex**: Requires manual `dcc.Store` caching |
-| **Aesthetics** | **Production shadcn/ui**: Modern dark mode, clean typography | **Notebook**: Recognizable "toy" appearance | **Tailwind**: Good styling, but high build setup | **Dated**: Requires manual custom CSS sheets |
-| **Component Extensibility** | **`from_jsx()` & `pydataui add`**: Paste React/shadcn code directly | **Impossible**: Must write iframe React plugins | **DSL Wrappers**: Must write Python React bindings | **React Components**: High boilerplate packaging |
-| **Deployment Simplicity** | **1 Docker Container**: Single `uvicorn main:api` | **2 Containers**: API server + Streamlit container | **2 Build Stages**: Node build + Python build | **1 Container**: Flask-centric |
+**Rule of thumb:** choose a client-side SPA when you need an offline-first consumer app or a large ecosystem of interactive client libraries; choose PyDataUI when the data, auth, and models already live in Python and the UI is internal-facing.
 
 ---
 
@@ -377,8 +352,7 @@ For **enterprise internal tools, AI/ML engineering portals, operations cockpits,
   - By using **Hypermedia-driven Server-Side Rendering (HTMX)** styled with standard Tailwind and shadcn/ui CSS, PyDataUI achieves **faster initial page loads**, **zero hydration delay**, and **instant interaction**, while eliminating the entire JavaScript build toolchain.
 
 ### "What if I need a cutting-edge community widget?"
-- In older Python frameworks, you were trapped: if Streamlit or Dash didn't have a component, you had to wait months or write an npm wrapper.
-- In PyDataUI, you use the **Universal Extensibility Engine**:
+- If a component is missing from the built-in library, extend it through the **Universal Extensibility Engine**:
   ```python
   from pydataui.shadcn import from_jsx
 
@@ -434,18 +408,20 @@ PyDataUI provides Python developers with the ultimate balance:
 - **Native FastAPI Integration**: Unified single-server deployment via `mount()`.
 - **Instant Extensibility**: Copy-paste JSX snippets directly with `from_jsx()`.
 
-## 7. The 5 Targeted DX Enhancements & Terminal TUI Runner (v1.2.0)
+## 9. Targeted DX Enhancements & Terminal TUI Runner
 
-To eliminate any reason for a Python developer to pick Streamlit, Reflex, or Gradio, PyDataUI v1.2.0 introduces five high-impact Developer Experience (DX) enhancements along with a native Terminal User Interface (TUI) runner.
+PyDataUI includes five high-impact Developer Experience (DX) enhancements along with a native Terminal User Interface (TUI) runner.
 
 ---
 
-### 1. Zero-Class Procedural State Hook (`state(**defaults)`)
+### 1. Functional State Hook (`state(**defaults)`)
 
-No need to subclass `State` for simple tools or interactive prototypes. Declare reactive variables directly and attach functions with `@s.action`:
+For simple tools or interactive prototypes, declare reactive variables without a class and attach functions with `@s.action`:
 
 ```python
-from pydataui import App, state, Button, Text, Row
+from pydataui import App, state
+from pydataui.components import Button, Text
+from pydataui.components.layout import Row
 
 app = App()
 s = state(count=0, query="GPT-4")
@@ -490,7 +466,8 @@ Includes instant in-browser column sorting, real-time search filtering, and clie
 Avoid raw Tailwind utility classes for layout. Structure pages using clean spatial primitives:
 
 ```python
-from pydataui import Row, Col, Grid, Spacer, Card, Text
+from pydataui.components import Card, Grid, Spacer, Text
+from pydataui.components.layout import Col, Row
 
 Row(
     Col(Card(Text("Model Overview")), span=4),        # 4/12 grid span

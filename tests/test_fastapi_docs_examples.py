@@ -150,9 +150,8 @@ def test_app_api_rbac_and_hardened_docs():
     assert client.post("/internal/admin-only", json={"value": 5}).status_code in (401, 403)
 
 
-def test_examples_fastapi_track1_unified_and_mounting():
-    pdu.reset()
-    unified = importlib.import_module("examples.fastapi_track1_unified")
+def test_examples_fastapi_unified_and_mounting():
+    unified = importlib.import_module("examples.fastapi_unified_example")
     unified = importlib.reload(unified)
     client = TestClient(unified.api)
 

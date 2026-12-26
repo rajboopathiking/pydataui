@@ -1,8 +1,8 @@
 # FastAPI Mounting, Architecture & Conflict Handling
 
-> **Looking for Track 1 (`pdu.get_fastapi()`), `Depends()`, CORS, CSRF, Lifespan & Gotchas?** See the complete **[FastAPI + PyDataUI Integration Guide](FASTAPI_INTEGRATION_GUIDE.md)** for all unified and mounted patterns in v1.9.1.
+> **Looking for `Depends()`, CORS, CSRF, Lifespan & Gotchas?** See the complete **[FastAPI + PyDataUI Integration Guide](FASTAPI_INTEGRATION_GUIDE.md)** for all mounting and integration patterns.
 
-PyDataUI is designed from the ground up to be a **first-class citizen in the FastAPI ecosystem**. Rather than requiring a separate Node.js frontend server or fragile iframe embeds, PyDataUI applications are standard ASGI applications that can be mounted directly into existing FastAPI backends with a single line of code (works for both Track 1 `pdu.mount(api, pdu.get_app(), path="/dashboard")` and Track 2 `App` instances).
+PyDataUI is designed from the ground up to be a **first-class citizen in the FastAPI ecosystem**. Rather than requiring a separate Node.js frontend server or fragile iframe embeds, PyDataUI applications are standard ASGI applications that can be mounted directly into existing FastAPI backends with a single line of code. Each declarative `App` exposes the underlying FastAPI instance via `app.fastapi` and the ASGI callable via `app.asgi_app`.
 
 ```python
 from fastapi import FastAPI
@@ -71,9 +71,9 @@ Attaching a full-stack UI framework into an existing backend often risks route c
 Here is a complete, production-ready example demonstrating an existing FastAPI API attached to a PyDataUI dashboard:
 
 ```python
-from fastapi import FastAPI, Depends
-from pydataui import App, State, mount
-from pydataui.components import Container, Card, Heading, MetricCard, DataTable, Row, Button
+from fastapi import FastAPI
+from pydataui import App, Row, State, mount
+from pydataui.components import Button, Card, Container, DataTable, Heading, MetricCard
 
 # ==========================================
 # 1. Existing FastAPI Backend Application
@@ -117,20 +117,21 @@ class AnalyticsState(State):
         self.active_orders += 1
 
 @dashboard.page("/")
-def home(state: AnalyticsState):
+def home():
     orders_data = get_orders()
     return Container(
         Card(
             Row(
                 Heading("Executive Operations Dashboard", level=1, class_name="text-2xl font-bold"),
-                Button("⚡ Refresh Live Data", on_click=state.refresh_metrics, variant="primary"),
-                class_name="justify-between items-center mb-6"
+                Button("⚡ Refresh Live Data", on_click=AnalyticsState.refresh_metrics, variant="primary"),
+                justify="between",
+                class_name="mb-6"
             ),
             Row(
-                MetricCard(title="Total Revenue", value=f"${state.total_sales:,.2f}", delta="+12.4%"),
-                MetricCard(title="Active Orders", value=state.active_orders, delta="+3"),
-                MetricCard(title="Sync Count", value=state.refresh_count),
-                spacing="md",
+                MetricCard(title="Total Revenue", value=f"${AnalyticsState.total_sales:,.2f}", delta="+12.4%"),
+                MetricCard(title="Active Orders", value=AnalyticsState.active_orders, delta="+3"),
+                MetricCard(title="Sync Count", value=AnalyticsState.refresh_count),
+                gap="6",
                 class_name="mb-8"
             ),
             Heading("Recent Order Stream", level=3, class_name="text-lg font-semibold mb-3"),
@@ -183,35 +184,29 @@ mount(api, ml_lab, path="/ml-lab")
 
 ---
 
-## 5. Why PyDataUI Offers a Superior Developer Experience (DX) for Python Developers
+## 5. Why PyDataUI Fits FastAPI Projects
 
-Python developers building data tools, ML interfaces, and enterprise backends often face frustrating tradeoffs:
+PyDataUI is built as a declarative Python layer directly on top of FastAPI and Starlette, so the UI shares the same process, configuration, and data access as your backend:
 
 ```mermaid
 flowchart LR
-    Streamlit["Streamlit\n(Reruns script from line 1 on every click;\ncannot mount in FastAPI)"]
-    ReactFastAPI["React + FastAPI\n(2 languages, Node.js, TypeScript,\nnpm, duplicate Pydantic models)"]
-    Gradio["Gradio\n(Rigid block layout;\ntoy ML demo feel)"]
-    
-    PyDataUI["PyDataUI\n• 100% Pure Python\n• Event-Driven SSR (HTMX)\n• Native FastAPI Mount\n• Production Shadcn/Tailwind UI"]
-    
-    Streamlit -.->|"Too slow for production"| PyDataUI
-    ReactFastAPI -.->|"Too complex for data teams"| PyDataUI
-    Gradio -.->|"Too rigid for dashboards"| PyDataUI
+    ExistingAPI["Existing FastAPI Backend"] --> MountStep["mount(api, dashboard, path='/dashboard')"]
+    MountStep --> Dashboard["Declarative PyDataUI App\n• @app.page component trees\n• State / state() + @s.action handlers\n• Event-Driven SSR (HTMX)"]
+    Dashboard --> Capabilities["Single-server runtime\n• 100% Pure Python\n• Native FastAPI Mount\n• Production shadcn/ui + Tailwind UI\n• Shared in-process state"]
 ```
 
-### Comprehensive Comparison Matrix
+### Capability Matrix
 
-| Feature | PyDataUI | Streamlit | Gradio | Dash (Plotly) | React + FastAPI |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Language Requirements** | **100% Python** | 100% Python | 100% Python | 100% Python | Python + TypeScript + JavaScript |
-| **Execution Model** | **Event-Driven SSR (HTMX)** | Re-executes whole file on click | Blocks & Event queues | Reactive Callbacks | Client-Side SPA + JSON REST |
-| **Mount in Existing FastAPI** | ✅ **Native (`mount()`)** | ❌ Impossible (separate server) | ⚠️ ASGI Mount (heavy) | ⚠️ WSGI/ASGI dispatcher | ✅ Native (API only) |
-| **UI Design System** | **Tailwind CSS + shadcn/ui** | Custom rigid widgets | Standard gradio themes | Custom CSS / Bootstrap | Full Tailwind / React ecosystem |
-| **State Management** | **Clean Python Classes (`State`)** | `st.session_state` dict | Block inputs/outputs | Complex `@app.callback` | Redux / Zustand / React State |
-| **Mobile & Desktop Shell** | ✅ **Built-in APK, IPA & Tauri** | ❌ Browser only | ❌ Browser only | ❌ Browser only | ⚠️ Capacitor / Electron setup |
-| **API Auto-Generation** | ✅ **Automatic OpenAPI docs** | ❌ None | ⚠️ Gradio Client API | ❌ None | Manual Pydantic routing |
-| **Multi-Worker Production** | ✅ **SQLite WAL / Postgres** | ⚠️ Complex Redis setup | ⚠️ Memory only | ⚠️ Gunicorn WSGI | ✅ Standard Uvicorn / Gunicorn |
+| Capability | PyDataUI Declarative App | React + FastAPI |
+| :--- | :--- | :--- |
+| **Language Requirements** | **100% Python** | Python + TypeScript + JavaScript |
+| **Execution Model** | **Event-Driven SSR (HTMX)** | Client-Side SPA + JSON REST |
+| **Mount in Existing FastAPI** | ✅ **Native (`mount()`)** | ✅ Native (API only) |
+| **UI Design System** | **Tailwind CSS + shadcn/ui** | Full Tailwind / React ecosystem |
+| **State Management** | **Clean Python Classes (`State`) & `state()`** | Redux / Zustand / React State |
+| **Mobile & Desktop Shell** | ✅ **Built-in APK, IPA & Tauri** | ⚠️ Capacitor / Electron setup |
+| **API Auto-Generation** | ✅ **Automatic OpenAPI docs** | Manual Pydantic routing |
+| **Multi-Worker Production** | ✅ **SQLite WAL / Postgres** | ✅ Standard Uvicorn / Gunicorn |
 
 ---
 

@@ -1,7 +1,7 @@
 """
 AI Customer Support Chatbot Example
 Demonstrates modern commercial UI/UX with PyDataUI:
-- Zero-class procedural state hook (state(**defaults))
+- Zero-class functional state hook (state(**defaults))
 - High-level commercial Chat component with speech bubbles and online status
 - Automatic dual-compatibility: Web SSR (FastAPI + HTMX) and Terminal TUI (pydataui tui)
 """

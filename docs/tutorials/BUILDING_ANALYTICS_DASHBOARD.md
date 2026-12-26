@@ -35,10 +35,14 @@ Create a file named `analytics_dashboard.py`:
 import duckdb
 import polars as pl
 import plotly.express as px
-import pydataui as pdu
+from pydataui import App, state
+from pydataui.components import (
+    Badge, Card, Container, DataTable, Grid, Heading, PlotlyChart, Text,
+)
+from pydataui.components.layout import Col, Row
 
 # 1. Initialize Application
-app = pdu.App(title="Data Operations Center", theme="indigo")
+app = App(title="Data Operations Center", theme="indigo")
 
 # 2. Seed In-Memory Analytical Database
 con = duckdb.connect(database=":memory:")
@@ -69,7 +73,7 @@ def query_metrics(selected_region: str = "ALL"):
     return con.execute(sql).fetch_arrow_table()
 
 # Reactive State
-s = pdu.state(
+s = state(
     selected_region="ALL",
     data=query_metrics("ALL"),
     active_nodes=100,
@@ -132,46 +136,46 @@ def generate_cpu_distribution_chart(arrow_table):
 ```python
 @app.page("/")
 def dashboard():
-    return pdu.Container(
+    return Container(
         # Top App Header
-        pdu.Row(
-            pdu.Col(
-                pdu.Heading("Global Cluster Telemetry", level=1),
-                pdu.Text("Real-time distributed metrics powered by DuckDB & PyDataUI", class_name="text-muted-foreground text-sm"),
+        Row(
+            Col(
+                Heading("Global Cluster Telemetry", level=1),
+                Text("Real-time distributed metrics powered by DuckDB & PyDataUI", class_name="text-muted-foreground text-sm"),
             ),
-            pdu.Row(
-                pdu.Button("All Regions", on_click=lambda: filter_by_region("ALL"), variant="outline", size="sm"),
-                pdu.Button("US-East", on_click=lambda: filter_by_region("US-East"), variant="outline", size="sm"),
-                pdu.Button("EU-Central", on_click=lambda: filter_by_region("EU-Central"), variant="outline", size="sm"),
-                pdu.Button("AP-South", on_click=lambda: filter_by_region("AP-South"), variant="outline", size="sm"),
+            Row(
+                Button("All Regions", on_click=lambda: filter_by_region("ALL"), variant="outline", size="sm"),
+                Button("US-East", on_click=lambda: filter_by_region("US-East"), variant="outline", size="sm"),
+                Button("EU-Central", on_click=lambda: filter_by_region("EU-Central"), variant="outline", size="sm"),
+                Button("AP-South", on_click=lambda: filter_by_region("AP-South"), variant="outline", size="sm"),
                 class_name="space-x-2"
             ),
             class_name="justify-between items-center pb-6 border-b border-border mb-6"
         ),
 
         # Metric KPI Cards
-        pdu.Grid(
-            pdu.Card(
-                pdu.Col(
-                    pdu.Text("Filtered Nodes", class_name="text-xs uppercase text-muted-foreground font-semibold"),
-                    pdu.Heading(s.active_nodes, level=2, class_name="text-2xl font-bold mt-1"),
-                    pdu.Badge("Active Quorum", variant="secondary", class_name="mt-2 w-fit")
+        Grid(
+            Card(
+                Col(
+                    Text("Filtered Nodes", class_name="text-xs uppercase text-muted-foreground font-semibold"),
+                    Heading(s.active_nodes, level=2, class_name="text-2xl font-bold mt-1"),
+                    Badge("Active Quorum", variant="secondary", class_name="mt-2 w-fit")
                 ),
                 class_name="p-4"
             ),
-            pdu.Card(
-                pdu.Col(
-                    pdu.Text("Average CPU", class_name="text-xs uppercase text-muted-foreground font-semibold"),
-                    pdu.Heading(f"{s.avg_cpu}%", level=2, class_name="text-2xl font-bold mt-1"),
-                    pdu.Badge("Normal Range", variant="outline", class_name="mt-2 w-fit text-emerald-500")
+            Card(
+                Col(
+                    Text("Average CPU", class_name="text-xs uppercase text-muted-foreground font-semibold"),
+                    Heading(f"{s.avg_cpu}%", level=2, class_name="text-2xl font-bold mt-1"),
+                    Badge("Normal Range", variant="outline", class_name="mt-2 w-fit text-emerald-500")
                 ),
                 class_name="p-4"
             ),
-            pdu.Card(
-                pdu.Col(
-                    pdu.Text("Peak Ingestion", class_name="text-xs uppercase text-muted-foreground font-semibold"),
-                    pdu.Heading(f"{s.peak_throughput} req/s", level=2, class_name="text-2xl font-bold mt-1"),
-                    pdu.Badge("12ms Latency", variant="secondary", class_name="mt-2 w-fit")
+            Card(
+                Col(
+                    Text("Peak Ingestion", class_name="text-xs uppercase text-muted-foreground font-semibold"),
+                    Heading(f"{s.peak_throughput} req/s", level=2, class_name="text-2xl font-bold mt-1"),
+                    Badge("12ms Latency", variant="secondary", class_name="mt-2 w-fit")
                 ),
                 class_name="p-4"
             ),
@@ -180,20 +184,20 @@ def dashboard():
         ),
 
         # Analytical Chart Section
-        pdu.Card(
-            pdu.PlotlyChart(generate_cpu_distribution_chart(s.data)),
+        Card(
+            PlotlyChart(generate_cpu_distribution_chart(s.data)),
             title="Resource Allocation by Node",
             class_name="p-4 mb-6"
         ),
 
         # Universal DataTable with automatic schema sniffing
-        pdu.Card(
-            pdu.Col(
-                pdu.Heading("Live Node Table", level=3, class_name="text-lg font-semibold mb-3"),
-                pdu.DataTable(
+        Card(
+            Col(
+                Heading("Live Node Table", level=3, class_name="text-lg font-semibold mb-3"),
+                DataTable(
                     data=s.data,
                     sortable=True,
-                    pagination=True,
+                    paginated=True,
                     page_size=8,
                     class_name="w-full"
                 )

@@ -1,20 +1,20 @@
 # Modern Python DX & Commercial UI/UX Guide
-## Eliminating React, Node & JS for Enterprise Internal Tools, AI Apps, and TUI
+## Declarative UI for Enterprise Internal Tools, AI Apps, and TUI
 
 ---
 
 ## 🎯 Executive Overview: The Python-First Promise
 
-Historically, Python developers building data tools, LLM agents, or internal operations dashboards were caught in a dilemma:
-1. **Low-code Python frameworks (Streamlit/Gradio)**: Fast prototypes, but brittle state, heavy rerun loops, rigid layouts, and difficult to customize for enterprise workflows.
-2. **Full-stack JS/React (Next.js, Tailwind, Shadcn)**: Beautiful commercial-grade UX, but high complexity: Node/NPM build chains, state duplication between Python and TypeScript, hydration bugs, and double the maintenance.
+Historically, Python developers building data tools, LLM agents, or internal operations dashboards faced a trade-off:
+1. **Script-rerun Python UI frameworks**: Fast prototypes, but brittle state, heavy rerun loops, rigid layouts, and difficult to customize for enterprise workflows.
+2. **Separate full-stack JS frontends**: Beautiful commercial-grade UX, but high complexity: Node/NPM build chains, state duplication between Python and TypeScript, hydration bugs, and double the maintenance.
 
 **PyDataUI eliminates this trade-off.** 
 
 It provides:
 - **Server-Side Rendering (SSR) + HTMX reactive event delegation**: Instant sub-15ms HTML updates with zero user JavaScript.
 - **Tailwind CSS + shadcn/ui design system**: Commercial, production-grade aesthetics out of the box.
-- **Zero-Class Procedural State Hook (`state(**defaults)`)**: Eliminates boilerplate state classes.
+- **Zero-Class Declarative State Hook (`state(**defaults)`)**: Eliminates boilerplate state classes.
 - **Native Multi-Target Compilation**: The **exact same Python code** runs as:
   - **Production Web Application** (FastAPI SSR)
   - **Headless GPU / SSH Dashboard** (Rich Terminal TUI)
@@ -25,7 +25,7 @@ It provides:
 
 ## ⚠️ The 5 Anti-Patterns & Learning Curve Traps
 
-When developers transition from React or older frameworks, they often write awkward, high-friction Python code. Here is how to avoid the most common traps:
+When teams adopt declarative Python UI, they often carry over habits from client-side frameworks and write awkward, high-friction code. Here is how to avoid the most common traps:
 
 ### 1. The `on_change` Two-Way Binding Trap
 - **Anti-Pattern**: Attaching an `on_change` listener to every `Input` or `TextArea` to manually sync state.
@@ -37,7 +37,7 @@ When developers transition from React or older frameworks, they often write awkw
   ```
 
 ### 2. The `children=[...]` Keyword Nesting Trap
-- **Anti-Pattern**: Passing lists to `children=[...]` like Flutter/React.
+- **Anti-Pattern**: Passing lists to `children=[...]` instead of positional arguments.
 - **PyDataUI Way**: Components accept variable positional arguments `*children`:
   ```python
   # Clean & Pythonic
@@ -49,8 +49,8 @@ When developers transition from React or older frameworks, they often write awkw
   ```
 
 ### 3. Static Class State Ceremony
-- **Anti-Pattern**: Creating `class MyState(State):` with explicit getters and setters for small tools or scripts.
-- **PyDataUI Way**: Use the zero-class procedural state hook `s = state(**defaults)` with `@s.action`.
+- **Anti-Pattern**: Creating `class MyState(State):` with explicit getters and setters for small tools or pages that do not need a shared typed state class.
+- **PyDataUI Way**: Use the zero-class `state(**defaults)` helper with `@s.action` for compact state, or a `State` subclass when you need a reusable typed model.
 
 ### 4. Nested Card Chat Anti-Pattern
 - **Anti-Pattern**: Rendering chat messages as stacked generic gray `Card` components with list comprehensions.
@@ -67,8 +67,8 @@ When developers transition from React or older frameworks, they often write awkw
 Here is the recommended production architecture for building LLM chatbots and agent support consoles:
 
 ```python
-from pydataui import App, state, Container
-from pydataui.components import Chat
+from pydataui import App, state
+from pydataui.components import Container, Chat
 import httpx
 
 app = App(title="AI Customer Support")
@@ -141,7 +141,7 @@ pydataui tui --once app.py
 - **`1` – `N`**: Switch between auto-discovered pages instantly.
 - **`<message>`** or **`input <text>`**: Send input directly to your chatbot or model.
 - **`<action_name>`**: Trigger any registered `@s.action` function.
-- **`set <key>=<value>`**: Update procedural state variables live.
+- **`set <key>=<value>`**: Update state variables live.
 - **`q`** / **`exit`**: Cleanly exit the session with a single command.
 
 ---
@@ -151,7 +151,7 @@ pydataui tui --once app.py
 Internal tools revolve around tabular data. PyDataUI's `DataTable` accepts any Python data structure directly without manual conversion:
 
 ```python
-from pydataui import DataTable
+from pydataui.components import DataTable
 import duckdb, polars as pl, pandas as pd, pyarrow as pa
 from pydantic import BaseModel
 
@@ -182,7 +182,8 @@ DataTable([Worker(hostname="node-01", load=0.45), Worker(hostname="node-02", loa
 Avoid verbose CSS and raw flex strings:
 
 ```python
-from pydataui import Row, Col, Spacer, Card, Text
+from pydataui.components import Card, Spacer, Text
+from pydataui.components.layout import Row, Col
 
 Row(
     Col(Card(Text("Sidebar")), span=4),        # 4/12 grid span

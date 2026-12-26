@@ -7,12 +7,12 @@ PyDataUI v2 is the supported baseline for production deployments. It combines th
 | # | Pillar | Primary API |
 |---|--------|-------------|
 | 1 | Stateless signed sessions | `App(storage="signed")`, `SignedCookieSessionStore` |
-| 2 | Declarative bindings + offline drafts | `data-pdu-toggle`, `data-pdu-modal`, `data-pdu-tab`, `pdu.form(persist_draft=True)` |
-| 3 | Background tasks + SSE | `@pdu.background`, `pdu.task_progress`, `pdu.task_status`, `pdu.cancel_task` |
-| 4 | URL query state | `pdu.query_state` |
-| 5 | Virtual tables | `pdu.virtual_table` |
-| 6 | Unified RBAC | `@pdu.protect`, `@pdu.require_role` |
-| 7 | SEO static pages | `@pdu.static_page`, `/sitemap.xml`, `/robots.txt` |
+| 2 | Declarative bindings + offline drafts | `Form`, `data-pdu-toggle`, `data-pdu-modal`, `data-pdu-tab`, `data-pdu-draft-scope` |
+| 3 | Background tasks + SSE | `@background`, `task_progress`, `task_status`, `cancel_task` |
+| 4 | URL query state | `query_state` |
+| 5 | Virtual tables | `VirtualTable` |
+| 6 | Unified RBAC | `@protect`, `@require_role`, `@app.api(roles=...)` |
+| 7 | SEO static pages | `@app.static_page`, `/sitemap.xml`, `/robots.txt` |
 
 ---
 
@@ -21,9 +21,9 @@ PyDataUI v2 is the supported baseline for production deployments. It combines th
 Store the entire session in an HMAC-signed cookie (no Redis or database) while keeping every worker stateless.
 
 ```python
-import pydataui as pdu
+from pydataui import App
 
-app = pdu.App(
+app = App(
     storage="signed",
     session_secret_file="/run/secrets/pydataui_session.secret",
     session_cookie_max_bytes=4000,
@@ -43,10 +43,21 @@ app = pdu.App(
 ## 2. Declarative Bindings & Offline Drafts
 
 ```python
-with pdu.form("profile", persist_draft=True):
-    pdu.text_input("Name", key="name")
-    pdu.text_area("Bio", key="bio")
-    pdu.form_submit_button("Save")
+from pydataui import App
+from pydataui.components import Button, Container, Form, Input, TextArea
+
+app = App(title="Profile")
+
+@app.page("/profile")
+def profile():
+    return Container(
+        Form(
+            Input("Name", name="name"),
+            TextArea("Bio", name="bio"),
+            Button("Save", type="submit"),
+            **{"data-pdu-draft-scope": "profile"},
+        )
+    )
 ```
 
 - Unsubmitted inputs are saved to `sessionStorage` and restored after reload/navigation.
@@ -58,15 +69,33 @@ with pdu.form("profile", persist_draft=True):
 ## 3. Background Tasks with SSE Progress
 
 ```python
-@pdu.background                      # mode="process" for CPU-bound work
+from pydataui import App, State, background, cancel_task, task_progress, task_status
+from pydataui.components import Button, Container
+
+@background                      # mode="process" for CPU-bound work
 def train_model(rows):
     for step in range(10):
-        pdu.task_progress(step * 10, f"Epoch {step + 1}")
+        task_progress(step * 10, f"Epoch {step + 1}")
     return {"accuracy": 0.94}
 
-task_id = train_model(rows)
-pdu.task_status(task_id, label="Training")
-pdu.cancel_task(task_id)             # cooperative once running
+class TrainingState(State):
+    task_id: str = ""
+
+    def start_training(self):
+        self.task_id = train_model(ROWS)
+
+    def cancel_training(self):
+        cancel_task(self.task_id)    # cooperative once running
+
+app = App(title="Training")
+
+@app.page("/")
+def training_page():
+    return Container(
+        Button("Start training", on_click=TrainingState.start_training, variant="primary"),
+        task_status(TrainingState.task_id, label="Training") if TrainingState.task_id else None,
+        Button("Cancel", on_click=TrainingState.cancel_training),
+    )
 ```
 
 - Threads for I/O, processes for GIL-free CPU work. Process-mode functions must be importable (module-level).
@@ -81,19 +110,25 @@ pdu.cancel_task(task_id)             # cooperative once running
 
 ```python
 from pydantic import BaseModel
+from pydataui import App, VirtualTable, query_state
+from pydataui.components import Container
 
 class OrderFilters(BaseModel):
     region: str = "APAC"
     year: int = 2025
     tags: list[str] = []
 
-@pdu.page("/orders")
+app = App(title="Orders")
+
+@app.page("/orders")
 def orders():
-    filters = pdu.query_state(OrderFilters)
-    pdu.virtual_table(load_orders(filters.region, filters.year), page_size=50)
+    filters = query_state(OrderFilters)
+    return Container(
+        VirtualTable(load_orders(filters.region, filters.year), page_size=50),
+    )
 ```
 
-- Values are coerced and validated against the Pydantic model, then synced into `pdu.session_state`.
+- Values are coerced and validated against the Pydantic model, then synced into session state.
 - `HX-Push-Url` keeps the browser URL shareable and Back/Forward-safe.
 - Unrelated params (pagination, UTM) are preserved; lists emit repeated params (`tags=a&tags=b`) and accept comma-separated values (`?tags=a,b`).
 - Invalid payloads log a warning and fall back to declared defaults.
@@ -103,7 +138,9 @@ def orders():
 ## 5. Virtual Tables for 1M+ Rows
 
 ```python
-pdu.virtual_table(orders_df, page_size=50, height="520px")
+from pydataui import VirtualTable
+
+VirtualTable(orders_df, page_size=50, height="520px")
 ```
 
 - Server-side search, sort, and pagination over pandas, polars, DuckDB relations, Arrow tables, or `callable(offset, limit, sort_by, sort_dir, query) -> (rows, total, columns)`.
@@ -116,8 +153,12 @@ pdu.virtual_table(orders_df, page_size=50, height="520px")
 ## 6. Unified RBAC Guards
 
 ```python
-@pdu.page("/admin")
-@pdu.protect(roles=["admin"])
+from pydataui import App, protect
+
+app = App(title="Admin")
+
+@app.page("/admin")
+@protect(roles=["admin"])
 def admin_page():
     ...
 
@@ -164,7 +205,7 @@ The following behaviors are guaranteed in v2 and covered by `tests/test_v2_0_0_h
 
 1. **JSON-safe task payloads** — non-JSON task results never break `GET /_pdu/tasks/{id}`.
 2. **Bounded task memory** — TTL and capacity pruning apply to every registry lookup/create.
-3. **Cooperative cancellation** — `pdu.cancel_task()` marks queued/running work cancelled; late completions cannot flip the status back.
+3. **Cooperative cancellation** — `cancel_task()` marks queued/running work cancelled; late completions cannot flip the status back.
 4. **Process cleanup** — per-task process executors shut down after completion.
 5. **Owner-scoped data** — tasks and virtual tables are readable only by the creating browser session.
 6. **Configurable signed sessions** — `session_secret_file`, `session_cookie_max_bytes`, and lazy secret creation are wired through `App`.
@@ -176,7 +217,7 @@ The following behaviors are guaranteed in v2 and covered by `tests/test_v2_0_0_h
 
 - [ ] Set a shared `PYDATAUI_SESSION_SECRET` (or mount `session_secret_file`) on every replica.
 - [ ] Use SQLite/Postgres storage when sessions or auth must survive restarts and scale horizontally.
-- [ ] Put large datasets behind `virtual_table` and use sticky sessions (registry is process-local).
+- [ ] Put large datasets behind `VirtualTable` and use sticky sessions (registry is process-local).
 - [ ] Keep `offline=True` when serving air-gapped deployments; no CDN is required.
 - [ ] Verify `/robots.txt` and `/sitemap.xml` after setting `base_url` or proxy headers.
 - [ ] Run `pytest tests/test_v2_0_0_hardening.py` after upgrading.

@@ -1,56 +1,62 @@
-# PyDataUI Developer Cookbook (v1.2.1)
+# PyDataUI Developer Cookbook
 
-> **Production Full-Stack Python Framework for Data & AI Applications**  
-> Build reactive web apps and interactive terminal dashboards in pure Python without writing JavaScript or dealing with top-to-bottom script reruns.
+> **Declarative Python UI on FastAPI** — reactive state, component trees, and REST APIs in one pure-Python process.
 
 ---
 
 ## Table of Contents
 1. [The PyDataUI Mental Model](#1-the-pydataui-mental-model)
-2. [Recipe 1: Zero-Class Procedural State](#recipe-1-zero-class-procedural-state)
-3. [Recipe 2: Production AI Chatbot with Loading Indicators & Modern UI/UX](#recipe-2-production-ai-chatbot-with-loading-indicators-modern-uiux)
+2. [Recipe 1: Functional State with `state()`](#recipe-1-functional-state-with-state)
+3. [Recipe 2: Production AI Chatbot](#recipe-2-production-ai-chatbot)
 4. [Recipe 3: Universal Tabular Data Sniffing (DuckDB, Polars, Pandas)](#recipe-3-universal-tabular-data-sniffing)
-5. [Recipe 4: Pythonic Spatial Layouts (Row, Col, Grid, Spacer)](#recipe-4-pythonic-spatial-layouts)
+5. [Recipe 4: Spatial Layouts (Row, Col, Grid, Spacer)](#recipe-4-spatial-layouts)
 6. [Recipe 5: Dynamic Forms from Pydantic Models](#recipe-5-dynamic-forms-from-pydantic-models)
-7. [Recipe 6: Multi-Page Directory Routing (`pages/`)](#recipe-6-multi-page-directory-routing)
+7. [Recipe 6: Multi-Page Directory Routing (`pages/`)](#recipe-6-multi-page-directory-routing-pages)
 8. [Recipe 7: Dual-Surface Terminal UI (TUI) Mode](#recipe-7-dual-surface-terminal-ui-tui-mode)
-9. [Recipe 8: FastAPI Native Mounting & Microservices](#recipe-8-fastapi-native-mounting)
+9. [Recipe 8: FastAPI Native Mounting](#recipe-8-fastapi-native-mounting)
 10. [Recipe 9: Production Deployment & Dockerization](#recipe-9-production-deployment-dockerization)
-11. [Recipe 10: Advanced Flexbox & Responsive CSS Grid Layouts](#recipe-10-advanced-flexbox-responsive-css-grid-layouts)
+11. [Recipe 10: Flexbox & Responsive CSS Grid Layouts](#recipe-10-flexbox-responsive-css-grid-layouts)
 12. [Recipe 11: Absolute Floating Badges & Sticky Action Bars](#recipe-11-absolute-floating-badges-sticky-action-bars)
-13. [Recipe 12: Headless Multi-Step Interactive Wizard](#recipe-12-headless-multi-step-interactive-wizard)
-14. [Recipe 13: Commercial FinTech Executive Dashboard](#recipe-13-commercial-fintech-executive-dashboard)
+13. [Recipe 12: Multi-Step Interactive Wizard](#recipe-12-multi-step-interactive-wizard)
+14. [Recipe 13: FinTech Executive Dashboard](#recipe-13-fintech-executive-dashboard)
 15. [Recipe 14: FastAPI Production Hardening & Swagger Filtering](#recipe-14-fastapi-production-hardening-swagger-filtering)
 
 ---
 
 ## 1. The PyDataUI Mental Model
 
-### Why PyDataUI Over Streamlit?
-Streamlit re-executes your entire `.py` script from line 1 on every single user click. This creates heavy caching workarounds (`@st.cache_data`) and consumes high RAM per session.
+PyDataUI apps are **declarative component trees bound to per-session state** and served over standard ASGI (Starlette / FastAPI / HTMX):
 
-**PyDataUI operates on standard ASGI (Starlette / FastHTML / HTMX):**
-1. **Event Delegation**: Clicking a button or sending a message sends a lightweight HTMX POST event (`/_pydataui/event`).
-2. **Targeted Mutation**: Only the targeted `@s.action` runs.
-3. **DOM Diff Swapping**: Only the affected component subtree is rendered and swapped into the DOM.
-4. **Dual Surface**: The exact same code runs in a modern web browser and as an interactive Terminal UI (TUI).
+1. **Declare State**: Define fields with a `State` subclass or the functional `state(...)` helper.
+2. **Declare Actions**: Register handlers with `@s.action` or methods on a `State` class.
+3. **Declare Pages**: Return component trees from `@app.page("/path")` functions.
+4. **Targeted Mutation**: Clicking a button posts an HTMX event; only the bound action runs and only the affected component subtree is re-rendered and swapped into the DOM.
+5. **Dual Surface**: The same component tree renders in the browser and in the terminal UI (TUI).
 
 ```python
-from pydataui import App, state, Button, Text, Row
+from pydataui import App, state
+from pydataui.components import Button, Container, Text
+from pydataui.components.layout import Row
 
-app = App()
+app = App(title="Counter")
 s = state(count=0)
 
 @s.action
 def increment():
     s.count += 1
 
+@s.action
+def decrement():
+    s.count -= 1
+
 @app.page("/")
 def home():
-    return Row(
-        Button("-", on_click=lambda: s.set(count=s.count - 1)),
-        Text(s.count),
-        Button("+", on_click=increment)
+    return Container(
+        Row(
+            Button("-", on_click=decrement),
+            Text(s.count),
+            Button("+", on_click=increment),
+        )
     )
 
 if __name__ == "__main__":
@@ -59,87 +65,105 @@ if __name__ == "__main__":
 
 ---
 
-## Recipe 1: Zero-Class Procedural State
+## Recipe 1: Functional State with `state()`
 
-Eliminate verbose classes for rapid prototypes while retaining full reactivity.
+Keep small apps compact with a state object and `@s.action` handlers — no boilerplate classes required.
 
 ```python
-from pydataui import App, state, Input, Button, Text, Card, Col
+from pydataui import App, state
+from pydataui.components import Button, Card, Input, Text
+from pydataui.components.layout import Col
 
-app = App(title="Procedural State")
+app = App(title="Search Console", theme="linear")
 
-# 1. Initialize state with defaults
-s = state(
-    query="",
-    results=[],
-    status="Ready"
-)
+s = state(query="", results=[], status="Ready")
 
-# 2. Define action handlers
 @s.action
-def search(query: str = ""):
-    val = query or s.query
+def search(query: str = "", **kwargs):
+    val = (query or kwargs.get("query") or s.query or "").strip()
     s.query = val
     s.status = "Searching..."
-    # Inside actions, attributes resolve as native Python types:
     s.results = [f"Result for: {val} #{i}" for i in range(1, 4)]
     s.status = f"Found {len(s.results)} items."
 
 @app.page("/")
 def home():
     return Col(
-        Input(placeholder="Search docs...", on_change=search),
+        Input(
+            label="Search docs",
+            placeholder="Search docs...",
+            bind=s.query,
+            on_change=search,
+        ),
+        Button("Search", on_click=search, variant="primary"),
         Text(s.status),
         Card(
             title="Search Results",
-            children=[Text(r) for r in s.results]
-        )
+            children=[Text(r) for r in s.results] or [Text("No results yet.")],
+        ),
     )
+
+if __name__ == "__main__":
+    app.run()
+```
+
+For typed multi-field apps, use a `State` subclass instead:
+
+```python
+from pydataui import State
+
+class SearchState(State):
+    query: str = ""
+    results: list = []
+    status: str = "Ready"
+
+    def search(self, query: str = ""):
+        self.query = query or self.query
+        self.results = [f"Result for: {self.query} #{i}" for i in range(1, 4)]
+        self.status = f"Found {len(self.results)} items."
 ```
 
 ---
 
-## Recipe 2: Production AI Chatbot with Loading Indicators & Modern UI/UX
+## Recipe 2: Production AI Chatbot
 
-Renders an interactive commercial-grade chat interface with:
-- **IME-Safe Multiline Textarea**: Auto-expanding with `Shift+Enter` for new line and `Enter` to submit.
-- **Built-in HTMX Indicators**: 3-dot pulsing typing bubble (`animate-bounce`), button spinner (`animate-spin`), and button/input double-submission locks (`hx-disabled-elt`).
-- **Clickable Suggestion Chips**: Auto-fills and triggers quick starter prompts with one click.
-- **Auto-Scroll to Bottom**: Smoothly keeps the newest messages in view on render and updates.
-- **Markdown & Code Formatting**: Beautiful syntax and styling for assistant responses with copy-to-clipboard button.
-- **Clear Chat Support**: Dedicated `on_clear` action handler and trash button in header.
+Renders an interactive chat surface with IME-safe multiline input, suggestion chips, typing indicators, markdown rendering, auto-scroll, and clear-chat support.
 
 ```python
 import httpx
-from pydataui import App, state, Container
-from pydataui.components import Chat
+from pydataui import App, state
+from pydataui.components.advanced import Chat
+from pydataui.components import Container
 
 app = App(title="AI Agent Chat")
 
 s = state(
     messages=[
-        {"role": "assistant", "content": "Hello! I am your AI Assistant. Ask me anything or select a suggestion below.", "timestamp": "10:00 AM"}
+        {
+            "role": "assistant",
+            "content": "Hello! I am your AI Assistant. Ask me anything or select a suggestion below.",
+            "timestamp": "10:00 AM",
+        }
     ],
     session_id="chat_session_01",
-    loading=False
+    loading=False,
 )
 
 @s.action
 async def handle_message(message: str = "", **kwargs):
-    user_msg = message or kwargs.get("message", "").strip()
+    user_msg = (message or kwargs.get("message", "")).strip()
     if not user_msg:
         return
 
-    # Immediately push user message into history
     s.messages.append({"role": "user", "content": user_msg})
     s.loading = True
 
     try:
-        # Non-blocking async API call to your LLM or LangGraph agent
+        # Non-blocking async call to your LLM or agent backend
         async with httpx.AsyncClient(timeout=120.0) as client:
             resp = await client.post(
                 "http://127.0.0.1:8000/chat/invoke",
-                json={"id": str(s.session_id), "message": user_msg}
+                json={"id": str(s.session_id), "message": user_msg},
             )
             resp.raise_for_status()
             reply = resp.json().get("response", "No response received.")
@@ -169,14 +193,14 @@ def home():
             suggestions=[
                 "How do I reset my password?",
                 "What are your business hours?",
-                "Show cluster compute telemetry"
+                "Show cluster compute telemetry",
             ],
-            loading=s.loading,  # Triggers pulsing typing dots + button spinner
+            loading=s.loading,
             height="650px",
-            show_clear=True
+            show_clear=True,
         ),
         max_width="lg",
-        padding="lg"
+        padding="lg",
     )
 
 if __name__ == "__main__":
@@ -187,73 +211,75 @@ if __name__ == "__main__":
 
 ## Recipe 3: Universal Tabular Data Sniffing
 
-Pass tabular data directly into `DataTable` without manual conversion.
+Pass tabular data directly into `DataTable` — pandas, Polars, DuckDB relations, Arrow tables, lists of dicts, and Pydantic models are normalized automatically.
 
 ```python
 import polars as pl
 import duckdb
 import pandas as pd
-from pydataui import App, DataTable, Card, Col, Heading
+from pydataui import App
+from pydataui.components import Card, DataTable, Heading
+from pydataui.components.layout import Col
 
 app = App(title="Data Sniffing")
 
-# Polars
 pl_df = pl.DataFrame({
     "model": ["Llama-3-8B", "Mistral-7B", "Phi-3-Mini"],
     "params_b": [8.03, 7.24, 3.82],
-    "mmlu": [68.4, 62.7, 69.1]
+    "mmlu": [68.4, 62.7, 69.1],
 })
 
-# DuckDB Relation
 duck_conn = duckdb.connect(":memory:")
-duck_rel = duck_conn.sql("SELECT 'Worker-01' as node, 98.4 as load_pct UNION ALL SELECT 'Worker-02', 45.2")
+duck_rel = duck_conn.sql(
+    "SELECT 'Worker-01' AS node, 98.4 AS load_pct "
+    "UNION ALL SELECT 'Worker-02', 45.2"
+)
 
-# Pandas
 pd_df = pd.DataFrame({
     "optimizer": ["AdamW", "Lion", "Sophia"],
-    "lr": [0.0001, 0.00005, 0.0002]
+    "lr": [0.0001, 0.00005, 0.0002],
 })
 
 @app.page("/")
 def home():
     return Col(
         Heading("Universal Data Display", level=1),
-        Card("Polars DataFrame", [DataTable(pl_df)]),
-        Card("DuckDB PyRelation", [DataTable(duck_rel)]),
-        Card("Pandas DataFrame", [DataTable(pd_df)])
+        Card(title="Polars DataFrame", children=[DataTable(data=pl_df)]),
+        Card(title="DuckDB Relation", children=[DataTable(data=duck_rel)]),
+        Card(title="Pandas DataFrame", children=[DataTable(data=pd_df)]),
     )
 ```
 
 ---
 
-## Recipe 4: Pythonic Spatial Layouts
+## Recipe 4: Spatial Layouts
 
-Use declarative layout shorthands instead of raw Tailwind string hacking.
+Compose dashboards with layout primitives and data widgets instead of raw CSS strings.
 
 ```python
-from pydataui import App, Row, Col, Grid, Spacer, Card, MetricCard, Text, Button
+from pydataui import App
+from pydataui.components import Card, Grid, MetricCard, Spacer, Text
+from pydataui.components.layout import Col, Row
 
-app = App()
+app = App(title="Cluster Overview")
 
 @app.page("/")
 def home():
     return Col(
-        # Top KPI Metrics Row
         Row(
-            MetricCard("Active Workers", 16, delta="+4 scaled"),
-            MetricCard("Throughput", "2,450 req/s", delta="+14.2%"),
-            MetricCard("Error Rate", "0.002%", delta="-0.01%"),
-            gap="4"
+            MetricCard(title="Active Workers", value=16, change="+4 scaled", trend="up"),
+            MetricCard(title="Throughput", value="2,450 req/s", change="+14.2%", trend="up"),
+            MetricCard(title="Error Rate", value="0.002%", change="-0.01%", trend="down"),
+            gap="4",
         ),
         Spacer(size=8),
-        # 3-Column Responsive Grid
         Grid(
-            Card("Node Alpha", [Text("Status: Healthy")]),
-            Card("Node Beta", [Text("Status: Training")]),
-            Card("Node Gamma", [Text("Status: Idle")]),
+            Card(title="Node Alpha", children=[Text("Status: Healthy")]),
+            Card(title="Node Beta", children=[Text("Status: Training")]),
+            Card(title="Node Gamma", children=[Text("Status: Idle")]),
             columns=3,
-            gap="6"
-        )
+            gap="6",
+        ),
     )
 ```
 
@@ -261,12 +287,13 @@ def home():
 
 ## Recipe 5: Dynamic Forms from Pydantic Models
 
-Generate Shadcn-styled validated forms straight from Pydantic v2 classes.
+Generate validated forms straight from Pydantic v2 models with `ShadForm.from_pydantic`.
 
 ```python
 from enum import Enum
 from pydantic import BaseModel, Field
-from pydataui import App, state, ShadForm, Container
+from pydataui import App, ShadForm, state
+from pydataui.components import Container
 
 class ComputeTier(str, Enum):
     STANDARD = "standard"
@@ -278,29 +305,29 @@ class TrainingJob(BaseModel):
     learning_rate: float = Field(0.001, description="Learning rate")
     tier: ComputeTier = Field(ComputeTier.STANDARD, description="Compute tier")
 
-app = App()
+app = App(title="Training Jobs")
 s = state(job_submitted=None)
 
 @s.action
-def launch_job(**kwargs):
-    s.job_submitted = kwargs
+def launch_job(form_data: dict = None, **kwargs):
+    s.job_submitted = form_data or kwargs
 
 @app.page("/")
 def home():
     return Container(
         ShadForm.from_pydantic(
             TrainingJob,
-            title="Launch SLM Job",
-            on_submit=launch_job
+            on_submit=launch_job,
+            submit_label="Launch SLM Job",
         )
     )
 ```
 
 ---
 
-## Recipe 6: Multi-Page Directory Routing
+## Recipe 6: Multi-Page Directory Routing (`pages/`)
 
-Create a `pages/` directory next to your `app.py`. PyDataUI auto-discovers each page:
+Create a `pages/` directory next to `app.py`. PyDataUI's `App(auto_discover=True)` auto-discovers numbered files, `[slug].py` dynamic routes, nested `_layout.py` files, and `not_found.py` / `error.py` boundaries.
 
 ```text
 my_app/
@@ -312,8 +339,10 @@ my_app/
 ```
 
 Inside `pages/01_dashboard.py`:
+
 ```python
-from pydataui import Col, Heading, Text
+from pydataui.components import Heading, Text
+from pydataui.components.layout import Col
 
 TITLE = "Analytics Dashboard"
 ICON = "chart-bar"
@@ -323,15 +352,32 @@ PUBLIC = True
 def render():
     return Col(
         Heading("Analytics", level=1),
-        Text("Real-time telemetry overview.")
+        Text("Real-time telemetry overview."),
     )
+```
+
+Or register explicit routes with `@app.page`:
+
+```python
+from pydataui import App
+from pydataui.components import Container, Heading
+
+app = App(title="Ops Console")
+
+@app.page("/")
+def home():
+    return Container(Heading("Operations Console"))
+
+@app.page("/pipeline/{pipeline_id}")
+def pipeline_detail(pipeline_id: str):
+    return Container(Heading(f"Pipeline: {pipeline_id}"))
 ```
 
 ---
 
 ## Recipe 7: Dual-Surface Terminal UI (TUI) Mode
 
-Run your app without a browser in remote SSH, tmux, or Kubernetes pods:
+Run your declarative app without a browser over SSH, tmux, or Kubernetes pods:
 
 ```bash
 # Launch interactive terminal UI
@@ -341,21 +387,19 @@ pydataui run --tui app.py
 pydataui tui --once app.py
 ```
 
-- When `Chat` is present, launches conversational terminal chat:
-  - `You > hello`
-  - `Customer Support AI is thinking...`
-  - `Customer Support AI: Hello! How can I assist you?`
-  - Single keypress `q` or `quit` exits immediately.
+- When a `Chat` component is present, the TUI launches conversational chat mode (`You > hello`, suggestion indices `1`, `2`, ...).
+- Press `q` or `quit` to exit cleanly.
 
 ---
 
 ## Recipe 8: FastAPI Native Mounting
 
-Mount PyDataUI directly into existing FastAPI backends:
+Mount PyDataUI inside an existing FastAPI backend — or expose FastAPI APIs from a standalone PyDataUI app:
 
 ```python
 from fastapi import FastAPI
-from pydataui import App, Container, Text, mount
+from pydataui import App, mount
+from pydataui.components import Container, Text
 
 api = FastAPI(title="Backend Microservice")
 dashboard = App(title="Admin Panel")
@@ -364,15 +408,25 @@ dashboard = App(title="Admin Panel")
 def admin_home():
     return Container(Text("Welcome to the Admin Panel"))
 
-# API Route
 @api.get("/api/v1/health")
 def health():
     return {"status": "ok"}
 
-# Mount PyDataUI at /dashboard
+# Mount PyDataUI at /dashboard (1 process, 1 port)
 mount(api, dashboard, path="/dashboard")
 
 # Run: uvicorn server:api --port 8000
+```
+
+For a standalone PyDataUI app, use the native FastAPI instance directly:
+
+```python
+@dashboard.api("/api/v1/health", method="GET", public=True)
+def health():
+    return {"status": "ok"}
+
+# Add FastAPI routers, dependencies, or middleware via dashboard.fastapi
+dashboard.fastapi.add_middleware(...)
 ```
 
 ---
@@ -394,208 +448,323 @@ CMD ["pydataui", "run", "app.py", "--host", "0.0.0.0", "--port", "8000", "--work
 ```
 
 ### Production Checklist
-- [x] Configure reverse proxy (`nginx` or AWS ALB) to forward `X-Forwarded-For` and `X-Forwarded-Proto`.
-- [x] Enable HTTPS for encrypted cookie transmission.
-- [x] Run with multiple Uvicorn workers (`--workers 4`).
-- [x] Pre-validate routes with `pydataui check app.py`.
-
+- [ ] Configure reverse proxy (`nginx` or AWS ALB) to forward `X-Forwarded-For` and `X-Forwarded-Proto`.
+- [ ] Enable HTTPS for encrypted cookie transmission.
+- [ ] Run with multiple Uvicorn workers (`--workers 4`) and a shared session backend (`storage="redis://..."` or `sqlite:///...`).
+- [ ] Pre-validate routes with `pydataui check app.py`.
+- [ ] Restrict `/docs` in production if needed (`docs_roles=["admin"]` or `docs_url=None`).
 
 ---
 
-## Recipe 10: Advanced Flexbox & Responsive CSS Grid Layouts
+## Recipe 10: Flexbox & Responsive CSS Grid Layouts
 
-Build modern, auto-wrapping dashboard layouts without writing CSS media queries.
+Build modern, auto-wrapping dashboard layouts with layout components.
 
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import (
+    Badge, Button, Container, Flex, Grid, Heading, MetricCard, Spacer,
+)
 
-pdu.set_page_config(title="Cluster Telemetry", layout="wide", theme="zinc", dark_mode=True)
+app = App(title="Cluster Telemetry", theme="zinc")
 
-# 1. Navigation Header with Flexbox distribution
-with pdu.flex(direction="row", justify="between", align="center", gap=4):
-    with pdu.row(align="center", gap=3):
-        pdu.subheader("Production Cluster Alpha")
-        pdu.badge("US-EAST-1", color="zinc", variant="outline")
-        pdu.badge("32/32 PODS HEALTHY", color="emerald", variant="subtle")
-    
-    with pdu.row(align="center", gap=2):
-        pdu.button("Drain Nodes", type="destructive")
-        pdu.button("+ Deploy Pod", type="primary")
-
-pdu.spacer(height=16)
-
-# 2. Responsive CSS Grid: Cards automatically wrap when screen or card reaches 260px width!
-with pdu.grid(min_column_width="260px", gap=4):
-    pdu.stat_card("Active Pods", "32 / 32", change="100% OK", sparkline=[10, 10, 10, 10], color="emerald")
-    pdu.stat_card("P99 Latency", "8.2 ms", change="-2.1ms", sparkline=[14, 12, 10, 8], color="indigo")
-    pdu.stat_card("VRAM Allocated", "1,180 GB", change="+12%", sparkline=[60, 75, 85, 92], color="amber")
-    pdu.stat_card("Token Throughput", "18.4k t/s", change="+24.8%", sparkline=[12, 15, 17, 18], color="rose")
+@app.page("/")
+def home():
+    return Container(
+        # 1. Navigation header with Flexbox distribution
+        Flex(
+            Flex(
+                Heading("Production Cluster Alpha", level=2),
+                Badge("US-EAST-1", variant="secondary"),
+                Badge("32/32 PODS HEALTHY", variant="success"),
+                align="center",
+                gap="md",
+            ),
+            Flex(
+                Button("Drain Nodes", variant="danger"),
+                Button("+ Deploy Pod", variant="primary"),
+                align="center",
+                gap="sm",
+            ),
+            justify="between",
+            align="center",
+        ),
+        Spacer(size=16),
+        # 2. Responsive grid: cards wrap automatically
+        Grid(
+            MetricCard(title="Active Pods", value="32 / 32", change="100% OK", trend="up"),
+            MetricCard(title="P99 Latency", value="8.2 ms", change="-2.1ms", trend="down"),
+            MetricCard(title="VRAM Allocated", value="1,180 GB", change="+12%", trend="up"),
+            MetricCard(title="Token Throughput", value="18.4k t/s", change="+24.8%", trend="up"),
+            columns=4,
+            gap="lg",
+        ),
+        max_width="7xl",
+        padding="lg",
+    )
 
 if __name__ == "__main__":
-    pdu.run(port=8000)
+    app.run(port=8000)
 ```
 
 ---
 
 ## Recipe 11: Absolute Floating Badges & Sticky Action Bars
 
-Combine relative parent containers with absolute children and viewport-docked action bars.
+Combine relative parents, absolute children, and viewport-docked containers.
 
 ```python
-import pydataui as pdu
+from pydataui import App
+from pydataui.components import (
+    Badge, Box, Button, Card, Container, Flex, Heading, LineChart, Text,
+)
 
-pdu.set_page_config(title="Incident Remediation", theme="slate")
+app = App(title="Incident Remediation", theme="slate")
 
-# Relative Card with Absolute Floating Badge
-with pdu.card(position="relative"):
-    # Pinned to the top-right corner of this card
-    pdu.badge("HOTSPOT DETECTED", color="rose", position="absolute", top="14px", right="14px")
-    pdu.title("Worker Node 04")
-    pdu.caption("High thermal signature detected during distributed LLM checkpointing.")
-    pdu.line_chart([65, 72, 80, 85, 94, 98, 82], color="rose")
-
-# Sticky Docked Viewport Action Bar (docked to bottom of browser window)
-with pdu.pinned(position="bottom"):
-    with pdu.flex(justify="between", align="center", class_name="max-w-4xl mx-auto py-2"):
-        pdu.text("⚠️ 3 worker nodes require kernel updates before next training run.")
-        with pdu.row(gap=2):
-            pdu.button("Ignore for 24h", type="outline")
-            pdu.button("Apply Batch Update", type="primary")
+@app.page("/")
+def home():
+    return Container(
+        # Relative Card with Absolute Floating Badge
+        Card(
+            Badge(
+                "HOTSPOT DETECTED",
+                variant="danger",
+                position="absolute",
+                top="14px",
+                right="14px",
+            ),
+            Heading("Worker Node 04", level=2),
+            Text("High thermal signature detected during distributed LLM checkpointing."),
+            LineChart(
+                labels=["09:00", "09:05", "09:10", "09:15", "09:20", "09:25"],
+                datasets=[{"label": "Temperature °C", "data": [65, 72, 80, 85, 94, 98]}],
+            ),
+            position="relative",
+        ),
+        # Sticky action bar docked to bottom of viewport
+        Box(
+            Flex(
+                Text("⚠️ 3 worker nodes require kernel updates before next training run."),
+                Flex(
+                    Button("Ignore for 24h", variant="outline"),
+                    Button("Apply Batch Update", variant="primary"),
+                    gap="sm",
+                ),
+                justify="between",
+                align="center",
+                class_name="max-w-4xl mx-auto py-2",
+            ),
+            position="sticky",
+            bottom="0",
+        ),
+        max_width="5xl",
+        padding="lg",
+    )
 
 if __name__ == "__main__":
-    pdu.run(port=8000)
+    app.run(port=8000)
 ```
 
 ---
 
-## Recipe 12: Headless Multi-Step Interactive Wizard
+## Recipe 12: Multi-Step Interactive Wizard
 
-Create checkout flows, multi-stage data pipelines, and AI interview wizards in 1 line by setting `hide_tab_buttons=True`:
+Drive onboarding, checkout, and pipeline wizards with state and conditional component trees.
 
 ```python
-import pydataui as pdu
+from pydataui import App, state
+from pydataui.components import (
+    Alert, Badge, Button, Card, Container, Flex, Grid, Heading, Input, Select, Text,
+)
 
-pdu.set_page_config(title="SaaS Onboarding Wizard", theme="violet")
+app = App(title="SaaS Onboarding Wizard", theme="violet")
 
-# Initialize current step in session_state
-if "step" not in pdu.session_state:
-    pdu.session_state["step"] = 0
+s = state(
+    step=0,
+    full_name="",
+    work_email="",
+    company="",
+    team_size="1-10",
+    plan="Pro",
+)
 
-# Multi-Step Tabs with navigation buttons completely hidden
-steps = pdu.tabs(["Account", "Organization", "Billing", "Finish"], hide_tab_buttons=True)
+STEPS = ["Account", "Organization", "Billing", "Finish"]
 
-# Step 0: Account Details
-with steps[0]:
-    with pdu.card(title="Step 1: Account Information", subtitle="Create your admin login"):
-        pdu.text_input("Full Name", key="wiz_name")
-        pdu.text_input("Work Email", key="wiz_email")
-        pdu.button("Next: Organization →", type="primary", on_click=lambda: pdu.session_state.update({"step": 1}))
+@s.action
+def next_step():
+    s.step = min(s.step + 1, 3)
 
-# Step 1: Organization Details
-with steps[1]:
-    with pdu.card(title="Step 2: Organization Setup"):
-        pdu.text_input("Company Name", key="wiz_company")
-        pdu.selectbox("Team Size", ["1-10", "11-50", "51-200", "200+"])
-        with pdu.row(justify="between"):
-            pdu.button("← Back", on_click=lambda: pdu.session_state.update({"step": 0}))
-            pdu.button("Next: Billing →", type="primary", on_click=lambda: pdu.session_state.update({"step": 2}))
+@s.action
+def prev_step():
+    s.step = max(s.step - 1, 0)
 
-# Step 2: Plan Selection
-with steps[2]:
-    with pdu.card(title="Step 3: Select Plan"):
-        with pdu.grid(columns=2, gap=4):
-            pdu.pricing_card("Pro", "$49", features=["Up to 10 nodes", "Shared cluster"])
-            pdu.pricing_card("Enterprise", "$199", features=["Unlimited nodes", "Dedicated VPC"], highlighted=True)
-        with pdu.row(justify="between"):
-            pdu.button("← Back", on_click=lambda: pdu.session_state.update({"step": 1}))
-            pdu.button("Complete Setup 🚀", type="primary", on_click=lambda: pdu.session_state.update({"step": 3}))
+@s.action
+def go_to(step: int):
+    s.step = step
 
-# Step 3: Success Screen
-with steps[3]:
-    pdu.success("🎉 Welcome aboard! Your cluster workspace is provisioned.")
-    pdu.button("Launch Dashboard", type="primary", on_click=lambda: pdu.switch_page("/dashboard"))
+@s.action
+def choose_plan(plan: str):
+    s.plan = plan
+
+def step_indicator():
+    return Flex(
+        *[
+            Badge(f"{i + 1}. {label}", variant="primary" if i == s.step else "secondary")
+            for i, label in enumerate(STEPS)
+        ],
+        gap="sm",
+    )
+
+@app.page("/")
+def home():
+    if s.step == 0:
+        body = Card(
+            title="Step 1: Account Information",
+            subtitle="Create your admin login",
+            children=[
+                Input(label="Full Name", bind=s.full_name),
+                Input(label="Work Email", type="email", bind=s.work_email),
+                Button("Next: Organization →", on_click=next_step, variant="primary"),
+            ],
+        )
+    elif s.step == 1:
+        body = Card(
+            title="Step 2: Organization Setup",
+            children=[
+                Input(label="Company Name", bind=s.company),
+                Select(label="Team Size", options=["1-10", "11-50", "51-200", "200+"], bind=s.team_size),
+                Flex(
+                    Button("← Back", on_click=prev_step),
+                    Button("Next: Billing →", on_click=next_step, variant="primary"),
+                    justify="between",
+                ),
+            ],
+        )
+    elif s.step == 2:
+        body = Card(
+            title="Step 3: Select Plan",
+            children=[
+                Grid(
+                    Card(
+                        Heading("Pro — $49/mo", level=3),
+                        Text("Up to 10 nodes • Shared cluster"),
+                        Button("Choose Pro", on_click=lambda: choose_plan("Pro"), variant="outline"),
+                    ),
+                    Card(
+                        Heading("Enterprise — $199/mo", level=3),
+                        Text("Unlimited nodes • Dedicated VPC"),
+                        Button("Choose Enterprise", on_click=lambda: choose_plan("Enterprise"), variant="primary"),
+                    ),
+                    columns=2,
+                    gap="md",
+                ),
+                Flex(
+                    Button("← Back", on_click=prev_step),
+                    Button("Complete Setup 🚀", on_click=next_step, variant="primary"),
+                    justify="between",
+                ),
+            ],
+        )
+    else:
+        body = Card(
+            title="You're all set!",
+            children=[
+                Alert(f"Workspace provisioned on the {s.plan} plan.", variant="success"),
+                Button("Start over", on_click=lambda: go_to(0), variant="outline"),
+            ],
+        )
+
+    return Container(step_indicator(), body, max_width="3xl", padding="lg")
 
 if __name__ == "__main__":
-    pdu.run(port=8000)
+    app.run(port=8000)
 ```
 
 ---
 
-## Recipe 13: Commercial FinTech Executive Dashboard
+## Recipe 13: FinTech Executive Dashboard
 
-Renders ARR/MRR velocity, customer cohorts, and pure inline SVG sparklines in ~0.001ms.
+Compose KPI cards, filters, and tabular ledgers declaratively.
 
 ```python
-import pydataui as pdu
 import pandas as pd
+from pydataui import App
+from pydataui.components import (
+    Alert, Button, Card, Container, DataFrameTable, Flex, Grid, Heading, MetricCard,
+)
 
-pdu.set_page_config(title="ApexPay FinTech Analytics", layout="wide", theme="emerald")
+app = App(title="ApexPay FinTech Analytics", theme="emerald")
 
-pdu.title("ApexPay Revenue Operations & Cohorts")
-pdu.success("Stripe Webhook Sync: Active • 99.99% Gateway Uptime")
-
-# 1. Executive Stat Cards with inline Sparklines
-with pdu.grid(columns=4, gap=4):
-    pdu.stat_card("Annual Run Rate (ARR)", "$1,840,500", change="+24.8%", sparkline=[90, 110, 130, 145, 160, 184], icon="💳", color="emerald")
-    pdu.stat_card("Monthly Recurring (MRR)", "$154,200", change="+18.2%", sparkline=[92, 104, 118, 132, 145, 154], icon="📈", color="emerald")
-    pdu.stat_card("Active Accounts", "2,840", change="+142 mo", sparkline=[2200, 2400, 2600, 2840], icon="👥", color="indigo")
-    pdu.stat_card("Net Retention Rate", "118.4%", change="TOP 5%", sparkline=[112, 114, 116, 118], icon="⚡", color="amber")
-
-pdu.spacer(height=20)
-
-# 2. Date Filtering & Revenue Cohorts Table
-with pdu.flex(direction="row", justify="between", align="center"):
-    pdu.subheader("Revenue Ingestion Ledger")
-    with pdu.row(align="center", gap=2):
-        pdu.date_input("Audit Window", value="2026-11-18", key="ledger_date")
-        pdu.button("Export CSV", type="outline")
-
-df = pd.DataFrame({
+ledger = pd.DataFrame({
     "Transaction ID": [f"tx-894{i}" for i in range(1, 6)],
     "Customer": ["Acme Corp", "BioHealth AI", "FinFlow Inc", "DataMesh Labs", "ScaleOps"],
     "Tier": ["Enterprise", "Pro", "Pro", "Enterprise", "Pro"],
     "Amount": ["$12,400", "$4,900", "$4,900", "$15,200", "$4,900"],
-    "Status": ["Settled", "Settled", "Settled", "Processing", "Settled"]
+    "Status": ["Settled", "Settled", "Settled", "Processing", "Settled"],
 })
-pdu.write(df)
+
+@app.page("/")
+def home():
+    return Container(
+        Heading("ApexPay Revenue Operations & Cohorts", level=1),
+        Alert("Stripe Webhook Sync: Active • 99.99% Gateway Uptime", variant="success"),
+        Grid(
+            MetricCard(title="Annual Run Rate (ARR)", value="$1,840,500", change="+24.8%", trend="up"),
+            MetricCard(title="Monthly Recurring (MRR)", value="$154,200", change="+18.2%", trend="up"),
+            MetricCard(title="Active Accounts", value="2,840", change="+142 mo", trend="up"),
+            MetricCard(title="Net Retention Rate", value="118.4%", change="TOP 5%", trend="up"),
+            columns=4,
+            gap="lg",
+        ),
+        Card(
+            title="Revenue Ingestion Ledger",
+            children=[
+                Flex(
+                    Heading("Transactions", level=3),
+                    Button("Export CSV", variant="outline"),
+                    justify="between",
+                    align="center",
+                ),
+                DataFrameTable(ledger),
+            ],
+        ),
+        max_width="7xl",
+        padding="lg",
+    )
 
 if __name__ == "__main__":
-    pdu.run(port=8000)
+    app.run(port=8000)
 ```
 
 ---
 
 ## Recipe 14: FastAPI Production Hardening & Swagger Filtering
 
-Access the native FastAPI engine directly to integrate background tasks, add CORS middleware, and harden Swagger UI for production.
+Configure secure Swagger UI, attach CORS middleware, and include FastAPI routers on `app.fastapi`.
 
 ```python
-import pydataui as pdu
 from fastapi import APIRouter, BackgroundTasks
 from starlette.middleware.cors import CORSMiddleware
+from pydataui import App
+from pydataui.components import Container, Heading, Text
 
-# 1. Configure production Swagger UI security
-pdu.set_page_config(
+app = App(
     title="Production Hardened App",
-    # Enable search filtering in Swagger UI
+    theme="linear",
     swagger_ui_parameters={"filter": True, "syntaxHighlight.theme": "monokai"},
-    # Only allow users with the 'admin' role to view /docs
-    docs_roles=["admin"]
+    docs_roles=["admin"],  # restrict /docs to users with the admin role
 )
 
-# 2. Access the native FastAPI application
-fastapi_app = pdu.get_fastapi()
-
-# 3. Attach standard Starlette / FastAPI middlewares
-fastapi_app.add_middleware(
+# 1. Attach standard Starlette / FastAPI middleware
+app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://mycompany.com"],
     allow_credentials=True,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
-# 4. Attach APIRouter with Starlette BackgroundTasks
+# 2. Attach an APIRouter with BackgroundTasks
 router = APIRouter(prefix="/v1")
 
 def audit_log_worker(event: str):
@@ -606,12 +775,16 @@ def trigger_audit(bg: BackgroundTasks):
     bg.add_task(audit_log_worker, "User initiated cluster security scan")
     return {"status": "enqueued", "queue": "background"}
 
-fastapi_app.include_router(router)
+app.fastapi.include_router(router)
 
-# 5. Build procedural UI
-pdu.title("Hardened Operations Center")
-pdu.write("All requests secured with CORS and authenticated Swagger UI.")
+# 3. Declarative operations page
+@app.page("/")
+def home():
+    return Container(
+        Heading("Hardened Operations Center", level=1),
+        Text("All requests secured with CORS and authenticated Swagger UI."),
+    )
 
 if __name__ == "__main__":
-    pdu.run(port=8000)
+    app.run(port=8000)
 ```

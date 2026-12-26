@@ -1,6 +1,6 @@
 # PyDataUI v0.3.0 — Migration & Developer Experience Guide
 
-PyDataUI v0.3.0 modernizes the framework backend to standard **FastAPI / Starlette ASGI** by default, introduces **native mounting inside existing FastAPI applications**, provides a **Streamlit-like simplified developer experience (`import pydataui as ui`)**, and adds **advanced Python-first components (`Markdown`, `CodeEditor`, `Chat`)** while maintaining **100% backward compatibility** with all existing PyDataUI code.
+PyDataUI v0.3.0 modernizes the framework backend to standard **FastAPI / Starlette ASGI** by default, introduces **native mounting inside existing FastAPI applications**, and adds **advanced Python-first components (`Markdown`, `CodeEditor`, `Chat`)** for declarative apps while maintaining **100% backward compatibility** with all existing PyDataUI code.
 
 ---
 
@@ -33,19 +33,32 @@ PyDataUI v0.3.0 modernizes the framework backend to standard **FastAPI / Starlet
      ```
    - Preserves mount path prefixes for static assets, HTMX fragments, and reactive event callbacks.
 
-4. **Simplified Developer Experience (`import pydataui as ui`)**:
-   - Build complete interactive apps with simple procedural scripts:
+4. **Declarative Developer Experience (`App`, `State` / `state()`, `@s.action`, `@app.page`)**:
+   - Build complete interactive apps with declarative component trees and typed state:
      ```python
-     import pydataui as ui
+     from pydataui import App, state
+     from pydataui.components import Container, Heading, MetricCard, Button
 
-     ui.title("Sales Intelligence Dashboard")
-     ui.metric("Revenue", "$48,250", change="+14.2%")
-     ui.button("Refresh Pipeline", on_click=lambda: print("Refreshing..."))
+     app = App(title="Sales Intelligence Dashboard")
+
+     s = state(refreshing=False)
+
+     @s.action
+     def refresh_pipeline():
+         s.refreshing = True
+
+     @app.page("/")
+     def home():
+         return Container(
+             Heading("Sales Intelligence Dashboard", level=1),
+             MetricCard(title="Revenue", value="$48,250", delta="+14.2%", delta_type="increase"),
+             Button("Refresh Pipeline", on_click=refresh_pipeline),
+         )
 
      if __name__ == "__main__":
-         ui.run()
+         app.run()
      ```
-   - Regular Python functions can be passed directly as `on_click` callbacks without requiring custom state classes or JavaScript.
+   - Event handlers bind directly to `@s.action` functions or `State` methods without requiring JavaScript.
 
 5. **Advanced Python-First Components**:
    - `Markdown`: Render rich markdown with code fences and tables without client-side dependencies.
@@ -55,7 +68,7 @@ PyDataUI v0.3.0 modernizes the framework backend to standard **FastAPI / Starlet
 6. **Ecosystem Compatibility**:
    - Seamless co-hosting with LangGraph / LangChain async streaming endpoints.
    - Native Pydantic validation on custom API endpoints (`@app.api("/endpoint", method="POST")`).
-   - Pandas and Polars DataFrame support in `ui.dataframe()`.
+   - Pandas and Polars DataFrame support in the `DataTable` component.
 
 ---
 
@@ -114,22 +127,35 @@ mount(api, dash, path="/operations")
 ### 2. Streamlined AI Chatbot with LangGraph or Gemini
 
 ```python
-import pydataui as ui
+from pydataui import App, state
+from pydataui.components import Container, Chat
 
-messages = [
+app = App(title="AI Assistant")
+
+s = state(messages=[
     {"role": "assistant", "content": "Hello! I am your AI assistant. How can I help?"}
-]
+])
 
+@s.action
 def on_message_send(message: str):
-    messages.append({"role": "user", "content": message})
+    s.messages.append({"role": "user", "content": message})
     # Process with LangGraph or LLM here
-    messages.append({"role": "assistant", "content": f"Echo: {message}"})
+    s.messages.append({"role": "assistant", "content": f"Echo: {message}"})
 
-ui.title("AI Assistant")
-ui.chat(messages=messages, on_send=on_message_send)
+@app.page("/")
+def home():
+    return Container(
+        Chat(
+            messages=s.messages,
+            title="AI Assistant",
+            placeholder="Type a message...",
+            on_send=on_message_send,
+        ),
+        max_width="lg",
+    )
 
 if __name__ == "__main__":
-    ui.run()
+    app.run()
 ```
 
 ---
